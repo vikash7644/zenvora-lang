@@ -8,7 +8,7 @@ pub(crate) enum Op {
 }
 
 /// Decode a hexadecimal string payload from a verified QORVYNT bytecode file.
-pub(super) fn hex_decode(input: &str) -> Result<String, String> {
+pub(crate) fn hex_decode(input: &str) -> Result<String, String> {
     if input == "-" {
         return Ok(String::new());
     }
@@ -34,7 +34,7 @@ pub(super) fn hex_decode(input: &str) -> Result<String, String> {
 }
 
 /// Parse and verify a QORVYNT Bytecode v2 artifact into executable QVM ops.
-pub(super) fn deserialize_v2(source: &str) -> Result<Vec<Op>, String> {
+pub(crate) fn deserialize_v2(source: &str) -> Result<Vec<Op>, String> {
     let file = crate::bytecode_v2::parse_v2_file(source)?;
     crate::bytecode_v2::verify_v2_file(&file)?;
     let mut code = Vec::with_capacity(file.instructions.len());
