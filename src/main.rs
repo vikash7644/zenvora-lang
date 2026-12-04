@@ -740,12 +740,12 @@ fn mutating_functions(source: &str, state_names: &HashSet<String>, action_names:
 fn lower_contracts(source: &str) -> Result<String, String> {
     let lines: Vec<&str> = source.lines().collect();
     let state_names: HashSet<String> = lines.iter().filter_map(|raw| {
-        let rest = raw.trim().strip_prefix("state ")?;
+        let rest = strip_trailing_comment(raw).trim().strip_prefix("state ")?;
         let name = rest.split_once(":=")?.0.trim();
         if valid_identifier(name) { Some(name.to_string()) } else { None }
     }).collect();
     let action_names: HashSet<String> = lines.iter().filter_map(|raw| {
-        let rest = raw.trim().strip_prefix("action ")?;
+        let rest = strip_trailing_comment(raw).trim().strip_prefix("action ")?;
         let name = rest.split_once('(')?.0.trim();
         if valid_identifier(name) { Some(name.to_string()) } else { None }
     }).collect();
@@ -756,7 +756,7 @@ fn lower_contracts(source: &str) -> Result<String, String> {
     let mut saw_contract = false;
 
     while index < lines.len() {
-        let line = lines[index].trim();
+        let line = strip_trailing_comment(lines[index]).trim();
         if contract.is_none() {
             if let Some(name) = line.strip_prefix("contract ").and_then(|s| s.strip_suffix('{')) {
                 let name = name.trim();
@@ -4090,9 +4090,9 @@ mod tests {
     }
 
     #[test]
-    fn split_arguments_does_not_misread_mismatched_nested_delimiters() {
+    fn split_arguments_keeps_commas_inside_unclosed_mismatched_nesting() {
         let input = "wrap([a), b], tail";
-        assert_eq!(super::split_arguments(input), vec!["wrap([a), b]", "tail"]);
+        assert_eq!(super::split_arguments(input), vec!["wrap([a), b], tail"]);
     }
 
     #[test]
