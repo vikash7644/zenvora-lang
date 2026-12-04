@@ -297,8 +297,8 @@ fn split_arguments(input: &str) -> Vec<&str> {
         }
         match ch {
             '"' => in_string = true,
-            '(' => depth += 1,
-            ')' => depth -= 1,
+            '(' | '[' => depth += 1,
+            ')' | ']' => depth -= 1,
             ',' if depth == 0 => { args.push(input[start..i].trim()); start = i + ch.len_utf8(); }
             _ => {}
         }
@@ -4075,6 +4075,15 @@ fn main() {
 mod tests {
     use super::{compile, compile_core, lex, read_chain_key, run_chain_command, run_with_output, Op};
     use ed25519_dalek::Signer;
+
+    #[test]
+    fn split_arguments_respects_nested_parentheses_brackets_and_quoted_commas() {
+        let input = r#"items[index[0, 1]], "x,y", wrap(a, b), tail"#;
+        assert_eq!(
+            super::split_arguments(input),
+            vec!["items[index[0, 1]]", r#""x,y""#, "wrap(a, b)", "tail"],
+        );
+    }
 
     #[test]
     fn local_signed_chain_cli_keygen_transfer_and_replay_work_end_to_end() {
