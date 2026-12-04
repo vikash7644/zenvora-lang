@@ -280,7 +280,7 @@ enum BlockFrame {
 
 fn split_arguments(input: &str) -> Vec<&str> {
     let mut args = Vec::new();
-    let mut depth = 0i32;
+    let mut delimiters: Vec<char> = Vec::new();
     let mut start = 0usize;
     let mut in_string = false;
     let mut escaped = false;
@@ -297,9 +297,10 @@ fn split_arguments(input: &str) -> Vec<&str> {
         }
         match ch {
             '"' => in_string = true,
-            '(' => depth += 1,
-            ')' => depth -= 1,
-            ',' if depth == 0 => { args.push(input[start..i].trim()); start = i + ch.len_utf8(); }
+            '(' | '[' => delimiters.push(ch),
+            ')' if delimiters.last() == Some(&'(') => { delimiters.pop(); }
+            ']' if delimiters.last() == Some(&'[') => { delimiters.pop(); }
+            ',' if delimiters.is_empty() => { args.push(input[start..i].trim()); start = i + ch.len_utf8(); }
             _ => {}
         }
     }
@@ -341,6 +342,27 @@ fn with_source_column(raw_line: &str, trimmed_line: &str, expression: &str, erro
     error
 }
 
+fn strip_trailing_comment(line: &str) -> &str {
+    let mut in_string = false;
+    let mut escaped = false;
+    for (index, ch) in line.char_indices() {
+        if in_string {
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == '"' {
+                in_string = false;
+            }
+        } else if ch == '"' {
+            in_string = true;
+        } else if ch == '#' {
+            return &line[..index];
+        }
+    }
+    line
+}
+
 fn compile_core(source: &str) -> Result<Vec<Op>, String> {
     if source.len() > MAX_SOURCE_BYTES {
         return Err(format!("source exceeds safety limit ({MAX_SOURCE_BYTES} bytes)"));
@@ -349,7 +371,7 @@ fn compile_core(source: &str) -> Result<Vec<Op>, String> {
     let mut blocks: Vec<BlockFrame> = Vec::new();
 
     for (line_no, raw) in source.lines().enumerate() {
-        let line = raw.trim().trim_end_matches(';').trim();
+        let line = strip_trailing_comment(raw).trim().trim_end_matches(';').trim();
         if line.is_empty() || line.starts_with('#') { continue; }
         if code.len() >= MAX_BYTECODE_INSTRUCTIONS {
             return Err(format!("line {}: compiled instruction count exceeds safety limit ({MAX_BYTECODE_INSTRUCTIONS})", line_no + 1));
@@ -488,7 +510,10 @@ fn compile_core(source: &str) -> Result<Vec<Op>, String> {
             continue;
         }
 
-        if !line.starts_with("define ") {
+        let is_expression_statement = ["show ", "print(", "call ", "return ", "if ", "repeat "]
+            .iter()
+            .any(|prefix| line.starts_with(prefix));
+        if !line.starts_with("define ") && !is_expression_statement {
             if let Some((left, right)) = line.split_once(":=") {
                 let left = left.trim();
                 if left.contains('[') {
@@ -715,12 +740,12 @@ fn mutating_functions(source: &str, state_names: &HashSet<String>, action_names:
 fn lower_contracts(source: &str) -> Result<String, String> {
     let lines: Vec<&str> = source.lines().collect();
     let state_names: HashSet<String> = lines.iter().filter_map(|raw| {
-        let rest = raw.trim().strip_prefix("state ")?;
+        let rest = strip_trailing_comment(raw).trim().strip_prefix("state ")?;
         let name = rest.split_once(":=")?.0.trim();
         if valid_identifier(name) { Some(name.to_string()) } else { None }
     }).collect();
     let action_names: HashSet<String> = lines.iter().filter_map(|raw| {
-        let rest = raw.trim().strip_prefix("action ")?;
+        let rest = strip_trailing_comment(raw).trim().strip_prefix("action ")?;
         let name = rest.split_once('(')?.0.trim();
         if valid_identifier(name) { Some(name.to_string()) } else { None }
     }).collect();
@@ -731,7 +756,7 @@ fn lower_contracts(source: &str) -> Result<String, String> {
     let mut saw_contract = false;
 
     while index < lines.len() {
-        let line = lines[index].trim();
+        let line = strip_trailing_comment(lines[index]).trim();
         if contract.is_none() {
             if let Some(name) = line.strip_prefix("contract ").and_then(|s| s.strip_suffix('{')) {
                 let name = name.trim();
@@ -2452,7 +2477,7 @@ fn contract_abi_and_artifact(source: &str) -> Result<serde_json::Value, String> 
     let mut contract_depth = 0i32;
 
     for raw in source.lines() {
-        let line = raw.trim();
+        let line = strip_trailing_comment(raw).trim();
         if !in_contract {
             if let Some(name) = line.strip_prefix("contract ").and_then(|rest| rest.strip_suffix('{')) {
                 if contract_name.is_some() {
@@ -4056,6 +4081,27 @@ mod tests {
     use ed25519_dalek::Signer;
 
     #[test]
+    fn split_arguments_respects_nested_parentheses_brackets_and_quoted_commas() {
+        let input = r#"items[index[0, 1]], "x,y", wrap(a, b), tail"#;
+        assert_eq!(
+            super::split_arguments(input),
+            vec!["items[index[0, 1]]", r#""x,y""#, "wrap(a, b)", "tail"],
+        );
+    }
+
+    #[test]
+    fn split_arguments_keeps_commas_inside_unclosed_mismatched_nesting() {
+        let input = "wrap([a), b], tail";
+        assert_eq!(super::split_arguments(input), vec!["wrap([a), b], tail"]);
+    }
+
+    #[test]
+    fn expression_strings_containing_assignment_and_bracket_text_are_not_assignments() {
+        let output = execute("show \"literal[ := value\"\n").unwrap();
+        assert_eq!(output, vec!["literal[ := value"]);
+    }
+
+    #[test]
     fn local_signed_chain_cli_keygen_transfer_and_replay_work_end_to_end() {
         let base = std::env::temp_dir();
         let key_path = base.join(format!("qorvynt-cli-key-{}.qvk", std::process::id()));
@@ -4318,6 +4364,23 @@ mod tests {
     fn short_circuit_jumps_work_in_repeat_conditions() {
         let output = execute("define count := 0\nrepeat count < 3 and (count != 1 or true) {\ncount := count + 1\nshow count\n}\n").unwrap();
         assert_eq!(output, vec!["1", "2", "3"]);
+    }
+
+    #[test]
+    fn trailing_comments_are_ignored_outside_string_literals() {
+        let source = r#"define message := "inside # string := [literal]" # trailing definition comment
+show message # trailing output comment
+fn echo(value) {
+show value # trailing function comment
+}
+call echo("call # text") # trailing call comment
+show "escaped quote: \" # inside string" # trailing escaped-quote comment
+show "escaped slash: \\ # inside string" # trailing escaped-slash comment
+"#;
+        assert_eq!(
+            execute(source).unwrap(),
+            vec!["inside # string := [literal]", "call # text", "escaped quote: \" # inside string", "escaped slash: \\ # inside string"],
+        );
     }
 
     #[test]
@@ -4870,6 +4933,17 @@ mod tests {
         let source = "contract Counter {\nstate count := 0\naction increment(amount) {\nif amount > 0 {\ncount := count + amount\n} otherwise {\ncount := count - amount\n}\n}\nview current() {\nreturn count\n}\n}\n";
         let artifact = super::contract_abi_and_artifact(source).unwrap();
         assert_eq!(artifact["abi"]["methods"].as_array().unwrap().len(), 2);
+        assert_eq!(artifact["abi"]["methods"][1]["name"], "current");
+    }
+
+    #[test]
+    fn contract_artifact_accepts_trailing_comments_on_declarations() {
+        let source = "contract Counter { # contract comment with fake braces } {{{\nstate count := 0 # state comment with fake braces } {{\naction increment(amount) { # action comment\ncount := count + amount\n} # action closing comment } {{\nview current() { # view comment\nreturn count\n} # view closing comment } {{\n} # contract closing comment } {{\n";
+        let artifact = super::contract_abi_and_artifact(source).unwrap();
+        assert_eq!(artifact["contract"], "Counter");
+        assert_eq!(artifact["abi"]["states"][0]["name"], "count");
+        assert_eq!(artifact["abi"]["methods"].as_array().unwrap().len(), 2);
+        assert_eq!(artifact["abi"]["methods"][0]["name"], "increment");
         assert_eq!(artifact["abi"]["methods"][1]["name"], "current");
     }
 
