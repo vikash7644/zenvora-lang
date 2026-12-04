@@ -2477,7 +2477,7 @@ fn contract_abi_and_artifact(source: &str) -> Result<serde_json::Value, String> 
     let mut contract_depth = 0i32;
 
     for raw in source.lines() {
-        let line = raw.trim();
+        let line = strip_trailing_comment(raw).trim();
         if !in_contract {
             if let Some(name) = line.strip_prefix("contract ").and_then(|rest| rest.strip_suffix('{')) {
                 if contract_name.is_some() {
@@ -4933,6 +4933,17 @@ show "escaped slash: \\ # inside string" # trailing escaped-slash comment
         let source = "contract Counter {\nstate count := 0\naction increment(amount) {\nif amount > 0 {\ncount := count + amount\n} otherwise {\ncount := count - amount\n}\n}\nview current() {\nreturn count\n}\n}\n";
         let artifact = super::contract_abi_and_artifact(source).unwrap();
         assert_eq!(artifact["abi"]["methods"].as_array().unwrap().len(), 2);
+        assert_eq!(artifact["abi"]["methods"][1]["name"], "current");
+    }
+
+    #[test]
+    fn contract_artifact_accepts_trailing_comments_on_declarations() {
+        let source = "contract Counter { # contract comment\nstate count := 0 # state comment\naction increment(amount) { # action comment\ncount := count + amount\n}\nview current() { # view comment\nreturn count\n}\n}\n";
+        let artifact = super::contract_abi_and_artifact(source).unwrap();
+        assert_eq!(artifact["contract"], "Counter");
+        assert_eq!(artifact["abi"]["states"][0]["name"], "count");
+        assert_eq!(artifact["abi"]["methods"].as_array().unwrap().len(), 2);
+        assert_eq!(artifact["abi"]["methods"][0]["name"], "increment");
         assert_eq!(artifact["abi"]["methods"][1]["name"], "current");
     }
 
