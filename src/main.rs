@@ -4938,7 +4938,7 @@ show "escaped slash: \\ # inside string" # trailing escaped-slash comment
 
     #[test]
     fn contract_artifact_accepts_trailing_comments_on_declarations() {
-        let source = "contract Counter { # contract comment\nstate count := 0 # state comment\naction increment(amount) { # action comment\ncount := count + amount\n}\nview current() { # view comment\nreturn count\n}\n}\n";
+        let source = "contract Counter { # contract comment with fake braces } {{{\nstate count := 0 # state comment with fake braces } {{\naction increment(amount) { # action comment\ncount := count + amount\n} # action closing comment } {{\nview current() { # view comment\nreturn count\n} # view closing comment } {{\n} # contract closing comment } {{\n";
         let artifact = super::contract_abi_and_artifact(source).unwrap();
         assert_eq!(artifact["contract"], "Counter");
         assert_eq!(artifact["abi"]["states"][0]["name"], "count");
