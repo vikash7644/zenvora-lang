@@ -280,7 +280,7 @@ enum BlockFrame {
 
 fn split_arguments(input: &str) -> Vec<&str> {
     let mut args = Vec::new();
-    let mut depth = 0i32;
+    let mut delimiters: Vec<char> = Vec::new();
     let mut start = 0usize;
     let mut in_string = false;
     let mut escaped = false;
@@ -297,9 +297,10 @@ fn split_arguments(input: &str) -> Vec<&str> {
         }
         match ch {
             '"' => in_string = true,
-            '(' | '[' => depth += 1,
-            ')' | ']' => depth -= 1,
-            ',' if depth == 0 => { args.push(input[start..i].trim()); start = i + ch.len_utf8(); }
+            '(' | '[' => delimiters.push(ch),
+            ')' if delimiters.last() == Some(&'(') => { delimiters.pop(); }
+            ']' if delimiters.last() == Some(&'[') => { delimiters.pop(); }
+            ',' if delimiters.is_empty() => { args.push(input[start..i].trim()); start = i + ch.len_utf8(); }
             _ => {}
         }
     }
@@ -4086,6 +4087,12 @@ mod tests {
             super::split_arguments(input),
             vec!["items[index[0, 1]]", r#""x,y""#, "wrap(a, b)", "tail"],
         );
+    }
+
+    #[test]
+    fn split_arguments_does_not_misread_mismatched_nested_delimiters() {
+        let input = "wrap([a), b], tail";
+        assert_eq!(super::split_arguments(input), vec!["wrap([a), b]", "tail"]);
     }
 
     #[test]
