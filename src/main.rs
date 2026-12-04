@@ -4090,7 +4090,7 @@ mod tests {
 
     #[test]
     fn expression_strings_containing_assignment_and_bracket_text_are_not_assignments() {
-        let output = execute("show \\"literal[ := value\\"\\n").unwrap();
+        let output = execute("show \"literal[ := value\"\n").unwrap();
         assert_eq!(output, vec!["literal[ := value"]);
     }
 
