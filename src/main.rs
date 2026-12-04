@@ -509,7 +509,10 @@ fn compile_core(source: &str) -> Result<Vec<Op>, String> {
             continue;
         }
 
-        if !line.starts_with("define ") {
+        let is_expression_statement = ["show ", "print(", "call ", "return ", "if ", "repeat "]
+            .iter()
+            .any(|prefix| line.starts_with(prefix));
+        if !line.starts_with("define ") && !is_expression_statement {
             if let Some((left, right)) = line.split_once(":=") {
                 let left = left.trim();
                 if left.contains('[') {
@@ -4083,6 +4086,12 @@ mod tests {
             super::split_arguments(input),
             vec!["items[index[0, 1]]", r#""x,y""#, "wrap(a, b)", "tail"],
         );
+    }
+
+    #[test]
+    fn expression_strings_containing_assignment_and_bracket_text_are_not_assignments() {
+        let output = execute("show \\"literal[ := value\\"\\n").unwrap();
+        assert_eq!(output, vec!["literal[ := value"]);
     }
 
     #[test]
