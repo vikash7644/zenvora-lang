@@ -4367,11 +4367,11 @@ fn echo(value) {
 show value # trailing function comment
 }
 call echo("call # text") # trailing call comment
-show "escaped quote: \\" # inside string" # trailing escaped-quote comment
+show "escaped quote: \" # inside string" # trailing escaped-quote comment
 "#;
         assert_eq!(
             execute(source).unwrap(),
-            vec!["inside # string := [literal]", "call # text", "escaped quote: \\" # inside string"],
+            vec!["inside # string := [literal]", "call # text", "escaped quote: \" # inside string"],
         );
     }
 
