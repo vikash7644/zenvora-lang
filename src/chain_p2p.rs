@@ -619,6 +619,11 @@ mod tests {
             super::hex_encode(&[172; 32]), super::hex_encode(&validator_public), validator_address
         );
         std::fs::write(&key_path, key_file).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&key_path, std::fs::Permissions::from_mode(0o600)).unwrap();
+        }
         let request = json!({
             "method":"sign_block",
             "header":super::hex_encode(&header.canonical_bytes().unwrap()),
