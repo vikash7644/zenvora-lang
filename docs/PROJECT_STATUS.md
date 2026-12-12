@@ -1,7 +1,7 @@
 # QORVYNT Lang — Mission Status and Completion Gate
 
 Last audited: 2026-11-21  
-Scope: QORVYNT compiler work on the `qorvynt/qvm-compiler-cli` pull request; this ledger is a working checklist, not a claim that the project is complete.
+Scope: QORVYNT compiler stabilization tracked in [PR #92](https://github.com/vikash7644/zenvora-lang/pull/92); this ledger is a working checklist, not a claim that the project is complete.
 
 ## Status meanings
 
