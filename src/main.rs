@@ -5336,10 +5336,10 @@ show index_of(array(7, "x", true), false)
         let _ = std::fs::remove_file(&path);
         let path_text = path.to_string_lossy().to_string();
 
-        let init = vec!["zv".to_string(), "--chain-init".to_string(), path_text.clone(), "alice".to_string(), "1000".to_string()];
+        let init = vec!["qorvynt".to_string(), "--chain-init".to_string(), path_text.clone(), "alice".to_string(), "1000".to_string()];
         super::run_chain_command(&init).unwrap();
 
-        let transfer = vec!["zv".to_string(), "--chain-transfer".to_string(), path_text.clone(), "alice".to_string(), "bob".to_string(), "125".to_string()];
+        let transfer = vec!["qorvynt".to_string(), "--chain-transfer".to_string(), path_text.clone(), "alice".to_string(), "bob".to_string(), "125".to_string()];
         super::run_chain_command(&transfer).unwrap();
 
         let restored = super::chain_runtime::ChainRuntime::load_from_file(&path).unwrap();
@@ -5347,7 +5347,7 @@ show index_of(array(7, "x", true), false)
         assert_eq!(restored.balance("bob"), 125);
         assert_eq!(restored.receipts().len(), 1);
 
-        let duplicate_init = vec!["zv".to_string(), "--chain-init".to_string(), path_text, "alice".to_string(), "500".to_string()];
+        let duplicate_init = vec!["qorvynt".to_string(), "--chain-init".to_string(), path_text, "alice".to_string(), "500".to_string()];
         assert!(super::run_chain_command(&duplicate_init).unwrap_err().contains("refusing to overwrite"));
         std::fs::remove_file(path).unwrap();
     }
