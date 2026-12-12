@@ -1,6 +1,6 @@
-# Zenvora Lang v0.8.0 — implementation status
+# QORVYNT v0.8.0 — implementation status
 
-Zenvora Lang is an independent programming-language project for the Zenvora ecosystem. This branch contains a Rust source compiler, stack-based bytecode VM, versioned bytecode loader, relative source-module loader, standard-library helpers, an experimental contract DSL, and a local Zenvora Chain execution/persistence prototype. It is still an early prototype, not a production smart-contract language.
+QORVYNT is an independent programming-language project. This branch contains a Rust source compiler, stack-based bytecode VM, versioned bytecode loader, relative source-module loader, standard-library helpers, an experimental contract DSL, and a related local chain execution/persistence prototype. It is still an early prototype, not a production smart-contract language.
 
 ## Build, test, and run
 
@@ -41,7 +41,7 @@ Use `cargo test --all-targets` as the authoritative test result for the checked-
 
 ## Language features
 
-```zv
+```qorvynt
 define age := 20
 
 if age >= 18 {
