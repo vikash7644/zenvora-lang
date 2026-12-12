@@ -41,7 +41,7 @@ If you cannot run Rust locally, you can still submit a focused change and clearl
 
 ## Documentation and examples
 
-- Use `.qv` for executable Zenvora Lang programs.
+- Use `.qv` for executable QORVYNT programs.
 - Keep examples minimal and runnable; avoid documenting syntax that the compiler does not accept.
 - State clearly when behavior is experimental, local-only, or a design proposal.
 - Update the README or `docs/language-v0.1.md` when the public feature inventory changes.
