@@ -3337,8 +3337,30 @@ fn run_signed_transfer_cli(
 }
 
 fn read_chain_key(path: &str) -> Result<SigningKey, String> {
+    ensure_chain_key_file_permissions(path)?;
     let content = std::fs::read_to_string(path)
         .map_err(|error| format!("cannot read key file: {error}"))?;
+}
+
+/// Refuse to load a Unix wallet key if group or other users can read or modify it.
+/// This is a permission check, not encryption or protection against a compromised account.
+fn ensure_chain_key_file_permissions(path: &str) -> Result<(), String> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let metadata = std::fs::metadata(path)
+            .map_err(|error| format!("cannot inspect key file permissions: {error}"))?;
+        let mode = metadata.permissions().mode();
+        if mode & 0o077 != 0 {
+            return Err(format!(
+                "key file permissions are too open ({:04o}); restrict access with chmod 600",
+                mode & 0o777
+            ));
+        }
+    }
+    let _ = path;
+    Ok(())
+}
     let mut lines = content.lines();
     if lines.next() != Some("ZENVORA_KEY_V1") {
         return Err("unsupported or malformed QORVYNT key file".into());
@@ -4099,6 +4121,21 @@ mod tests {
     fn expression_strings_containing_assignment_and_bracket_text_are_not_assignments() {
         let output = execute("show \"literal[ := value\"\n").unwrap();
         assert_eq!(output, vec!["literal[ := value"]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn chain_key_loader_rejects_group_or_world_accessible_key_files() {
+        use std::os::unix::fs::PermissionsExt;
+        let path = std::env::temp_dir().join(format!("qorvynt-insecure-key-{}.qvk", std::process::id()));
+        let path_text = path.to_string_lossy().to_string();
+        let _ = std::fs::remove_file(&path);
+        run_chain_command(&vec!["qorvynt".into(), "--chain-keygen".into(), path_text.clone()]).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+        let result = read_chain_key(&path_text);
+        assert!(result.unwrap_err().contains("permissions are too open"));
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+        std::fs::remove_file(path).unwrap();
     }
 
     #[test]
