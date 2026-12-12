@@ -4132,8 +4132,11 @@ mod tests {
         let _ = std::fs::remove_file(&path);
         run_chain_command(&vec!["qorvynt".into(), "--chain-keygen".into(), path_text.clone()]).unwrap();
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
-        let result = read_chain_key(&path_text);
-        assert!(result.unwrap_err().contains("permissions are too open"));
+        let error = match read_chain_key(&path_text) {
+            Ok(_) => panic!("insecure key-file permissions must be rejected"),
+            Err(error) => error,
+        };
+        assert!(error.contains("permissions are too open"));
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
         std::fs::remove_file(path).unwrap();
     }
