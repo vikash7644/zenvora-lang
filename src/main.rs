@@ -3340,27 +3340,6 @@ fn read_chain_key(path: &str) -> Result<SigningKey, String> {
     ensure_chain_key_file_permissions(path)?;
     let content = std::fs::read_to_string(path)
         .map_err(|error| format!("cannot read key file: {error}"))?;
-}
-
-/// Refuse to load a Unix wallet key if group or other users can read or modify it.
-/// This is a permission check, not encryption or protection against a compromised account.
-fn ensure_chain_key_file_permissions(path: &str) -> Result<(), String> {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let metadata = std::fs::metadata(path)
-            .map_err(|error| format!("cannot inspect key file permissions: {error}"))?;
-        let mode = metadata.permissions().mode();
-        if mode & 0o077 != 0 {
-            return Err(format!(
-                "key file permissions are too open ({:04o}); restrict access with chmod 600",
-                mode & 0o777
-            ));
-        }
-    }
-    let _ = path;
-    Ok(())
-}
     let mut lines = content.lines();
     if lines.next() != Some("ZENVORA_KEY_V1") {
         return Err("unsupported or malformed QORVYNT key file".into());
@@ -3383,6 +3362,26 @@ fn ensure_chain_key_file_permissions(path: &str) -> Result<(), String> {
         return Err("key file address does not match public key".into());
     }
     Ok(signing_key)
+}
+
+/// Refuse to load a Unix wallet key if group or other users can read or modify it.
+/// This is a permission check, not encryption or protection against a compromised account.
+fn ensure_chain_key_file_permissions(path: &str) -> Result<(), String> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let metadata = std::fs::metadata(path)
+            .map_err(|error| format!("cannot inspect key file permissions: {error}"))?;
+        let mode = metadata.permissions().mode();
+        if mode & 0o077 != 0 {
+            return Err(format!(
+                "key file permissions are too open ({:04o}); restrict access with chmod 600",
+                mode & 0o777
+            ));
+        }
+    }
+    let _ = path;
+    Ok(())
 }
 
 fn decode_hex_bytes(value: &str) -> Result<Vec<u8>, String> {
