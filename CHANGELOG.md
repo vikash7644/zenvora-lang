@@ -4,6 +4,8 @@ Notable changes to QORVYNT are recorded here.
 
 ## Unreleased
 
+- Fixed top-level function-header parsing so trailing `#` comments after `fn ... {` are ignored; added regression coverage.
+
 - Fixed the browser playground's same-line `} otherwise {` parsing and function-call executor scope; added regression coverage for nested branches and recursive functions.
 - Main CI now packages the VS Code syntax-highlighting extension as a `.vsix` artifact and uploads it for manual installation; Marketplace publishing remains separate.
 - Fixed `examples/science.qv` to construct integer arrays with the supported `array(...)` builtin rather than unsupported bracket-array syntax. Added a CI sweep that executes every checked-in `.qv` example with the optimized release CLI.
