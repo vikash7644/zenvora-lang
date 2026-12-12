@@ -18,6 +18,10 @@ There is no guaranteed response or remediation SLA for this experimental project
 - Do not commit wallet key files, private seeds, API tokens, passwords, or production credentials.
 - Chain consensus, peer authentication, contract execution, and key management remain experimental and require independent security review before production use.
 
+## Automated repository checks
+
+Pull requests and scheduled runs use RustSec `cargo audit` dependency checks, CodeQL static analysis for Rust, and Gitleaks secret scanning. These checks are defense-in-depth, not a security certification; findings still require review and remediation. Local `.qvk` wallet key files are excluded by `.gitignore`, but developers must verify that no key or credential is staged before committing.
+
 ## Safe testing
 
 Use disposable local test data and test keys only. Keep test nodes bound to loopback or an isolated trusted network. Never test against real funds or production infrastructure.
