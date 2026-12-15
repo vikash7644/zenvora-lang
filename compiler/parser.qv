@@ -2439,6 +2439,12 @@ fn execute_plan_code(code, initial_env, initial_output, functions, call_depth) {
         }
       }
     }
+    if len(stack) > 65536 {
+      err := "operand stack exceeds safety limit (65536 values)"
+    }
+    if len(output) > 100000 {
+      err := "VM output exceeds safety limit (100000 items)"
+    }
     pc := pc + 1
   }
   if pc < len(code) and err == "" and not returned {
