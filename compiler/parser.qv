@@ -258,7 +258,49 @@ fn find_block_end(tokens, open_pos) {
   return map("pos", pos, "error", "")
 }
 
+fn validate_parser_nesting(tokens) {
+  define depth := 0
+  define unary_depth := 0
+  define i := 0
+  repeat i < len(tokens) {
+    define value := get(at(tokens, i), "value")
+    if value == "(" or value == "[" or value == "{" {
+      depth := depth + 1
+      if depth > 256 {
+        return "parser nesting exceeds safety limit (256)"
+      }
+    } otherwise {
+      if value == ")" or value == "]" or value == "}" {
+        if depth > 0 {
+          depth := depth - 1
+        }
+      }
+    }
+    if value == "-" or value == "!" or value == "not" {
+      unary_depth := unary_depth + 1
+      if unary_depth > 256 {
+        return "parser unary nesting exceeds safety limit (256)"
+      }
+    } otherwise {
+      unary_depth := 0
+    }
+    i := i + 1
+  }
+  return ""
+}
+
 fn parse_program(tokens) {
+  define nesting_error := validate_parser_nesting(tokens)
+  if nesting_error != "" {
+    return map("ast", array(), "error", nesting_error)
+  }
+  return parse_program_depth(tokens, 0)
+}
+
+fn parse_program_depth(tokens, depth) {
+  if depth > 256 {
+    return map("ast", array(), "error", "parser block nesting exceeds safety limit (256)")
+  }
   define ast := array()
   define pos := 0
   define err := ""
@@ -307,7 +349,7 @@ fn parse_program(tokens) {
           } otherwise {
             define body_close := get(body_end, "pos")
             define fn_body_tokens := collect_tokens(tokens, p + 1, body_close)
-            define fn_body_result := parse_program(fn_body_tokens)
+            define fn_body_result := parse_program_depth(fn_body_tokens, depth + 1)
             if get(fn_body_result, "error") != "" {
               err := get(fn_body_result, "error")
             } otherwise {
@@ -330,7 +372,7 @@ fn parse_program(tokens) {
           } otherwise {
             define close_pos := get(block_end, "pos")
             define body_tokens := collect_tokens(tokens, open_pos + 1, close_pos)
-            define body_result := parse_program(body_tokens)
+            define body_result := parse_program_depth(body_tokens, depth + 1)
             if get(body_result, "error") != "" {
               err := get(body_result, "error")
             } otherwise {
@@ -345,7 +387,7 @@ fn parse_program(tokens) {
                 } otherwise {
                   define else_close := get(else_end, "pos")
                   define else_tokens := collect_tokens(tokens, else_open + 1, else_close)
-                  define else_result := parse_program(else_tokens)
+                  define else_result := parse_program_depth(else_tokens, depth + 1)
                   if get(else_result, "error") != "" {
                     err := get(else_result, "error")
                   } otherwise {
