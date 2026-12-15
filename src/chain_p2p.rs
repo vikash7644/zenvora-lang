@@ -53,6 +53,7 @@ fn serve_inner(
     port: u16,
 ) -> Result<(), String> {
     let ip: IpAddr = bind_ip.parse().map_err(|_| "bind IP must be a valid IPv4 or IPv6 address")?;
+    ensure_loopback_bind(ip)?;
     let address = SocketAddr::from((ip, port));
     let listener = TcpListener::bind(address)
         .map_err(|error| format!("cannot bind P2P listener at {address}: {error}"))?;
@@ -203,6 +204,15 @@ pub fn request_block_signature(
     }))?;
     hex_decode(response.get("consensusProof").and_then(Value::as_str)
         .ok_or_else(|| "validator peer response is missing consensus proof".to_string())?)
+}
+
+/// The current P2P protocol has no peer authentication or transport encryption.
+/// Refuse public-interface listeners until an authenticated transport is implemented.
+fn ensure_loopback_bind(ip: IpAddr) -> Result<(), String> {
+    if !ip.is_loopback() {
+        return Err("unauthenticated P2P is restricted to loopback; public network binding is disabled".into());
+    }
+    Ok(())
 }
 
 fn request_peer(peer: SocketAddr, request: &Value) -> Result<Value, String> {
@@ -1051,6 +1061,21 @@ mod tests {
         std::fs::remove_file(local_path).unwrap();
     }
 
+
+    #[test]
+    fn p2p_listener_accepts_loopback_addresses() {
+        assert!(super::ensure_loopback_bind("127.0.0.1".parse().unwrap()).is_ok());
+        assert!(super::ensure_loopback_bind("::1".parse().unwrap()).is_ok());
+    }
+
+    #[test]
+    fn p2p_listener_rejects_public_bind_addresses_without_peer_authentication() {
+        for address in ["0.0.0.0", "192.0.2.10", "::"] {
+            let ip = address.parse().unwrap();
+            let error = super::ensure_loopback_bind(ip).unwrap_err();
+            assert!(error.contains("restricted to loopback"), "unexpected error: {error}");
+        }
+    }
 
     #[test]
     fn peer_frame_rejects_zero_and_oversized_lengths_before_reading_payload() {
