@@ -468,6 +468,10 @@ fn token(k, v, l, c) {
 fn lex(source) {
   define out := array()
   define n := char_count(source)
+  # Keep the self-hosted frontend's input bound aligned with the Rust host.
+  if n > 16777216 {
+    return map("tokens", out, "error", "source exceeds safety limit (16777216 characters)")
+  }
   define i := 0
   define line := 1
   define col := 1
