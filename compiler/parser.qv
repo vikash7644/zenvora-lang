@@ -2714,8 +2714,19 @@ define malformed_main_list_plan := map("format", "QORVYNT_BYTECODE_PLAN_1", "mai
 define malformed_main_list_result := verify_bytecode_plan(malformed_main_list_plan)
 define malformed_function_record_plan := map("format", "QORVYNT_BYTECODE_PLAN_1", "main", array(), "functions", array("not-a-map"))
 define malformed_function_record_result := verify_bytecode_plan(malformed_function_record_plan)
-if not get(malformed_instruction_result, "ok") and get(malformed_instruction_result, "error") == "main: malformed instruction record" and not get(string_jump_result, "ok") and get(string_jump_result, "error") == "main: invalid jump target" and not get(function_bad_jump_result, "ok") and get(function_bad_jump_result, "error") == "function broken: invalid jump target" and not get(malformed_main_list_result, "ok") and get(malformed_main_list_result, "error") == "main: malformed instruction list" and not get(malformed_function_record_result, "ok") and get(malformed_function_record_result, "error") == "malformed function record" {
+# Metadata regressions: opcode types, function names, and parameter-list shapes
+# must be rejected before string concatenation or VM execution.
+define malformed_opcode_plan := map("format", "QORVYNT_BYTECODE_PLAN_1", "main", array(map("op", 7)), "functions", array())
+define malformed_opcode_result := verify_bytecode_plan(malformed_opcode_plan)
+define malformed_function_name_plan := map("format", "QORVYNT_BYTECODE_PLAN_1", "main", array(), "functions", array(map("name", 7, "parameters", array(), "code", array())))
+define malformed_function_name_result := verify_bytecode_plan(malformed_function_name_plan)
+define empty_function_name_plan := map("format", "QORVYNT_BYTECODE_PLAN_1", "main", array(), "functions", array(map("name", "", "parameters", array(), "code", array())))
+define empty_function_name_result := verify_bytecode_plan(empty_function_name_plan)
+define malformed_function_params_plan := map("format", "QORVYNT_BYTECODE_PLAN_1", "main", array(), "functions", array(map("name", "broken", "parameters", "not-an-array", "code", array())))
+define malformed_function_params_result := verify_bytecode_plan(malformed_function_params_plan)
+if not get(malformed_instruction_result, "ok") and get(malformed_instruction_result, "error") == "main: malformed instruction record" and not get(string_jump_result, "ok") and get(string_jump_result, "error") == "main: invalid jump target" and not get(function_bad_jump_result, "ok") and get(function_bad_jump_result, "error") == "function broken: invalid jump target" and not get(malformed_main_list_result, "ok") and get(malformed_main_list_result, "error") == "main: malformed instruction list" and not get(malformed_function_record_result, "ok") and get(malformed_function_record_result, "error") == "malformed function record" and not get(malformed_opcode_result, "ok") and get(malformed_opcode_result, "error") == "main: malformed bytecode opcode" and not get(malformed_function_name_result, "ok") and get(malformed_function_name_result, "error") == "malformed function name" and not get(empty_function_name_result, "ok") and get(empty_function_name_result, "error") == "malformed function name" and not get(malformed_function_params_result, "ok") and get(malformed_function_params_result, "error") == "function broken: malformed or excessive parameter list" {
   show "QORVYNT_PLAN_VERIFIER_MALFORMED_RECORD_AND_TARGET_PASS"
+  show "QORVYNT_PLAN_VERIFIER_METADATA_TYPES_PASS"
 } otherwise {
   show "QORVYNT_PLAN_VERIFIER_MALFORMED_RECORD_AND_TARGET_FAIL"
   show malformed_instruction_result
@@ -2723,4 +2734,8 @@ if not get(malformed_instruction_result, "ok") and get(malformed_instruction_res
   show function_bad_jump_result
   show malformed_main_list_result
   show malformed_function_record_result
+  show malformed_opcode_result
+  show malformed_function_name_result
+  show empty_function_name_result
+  show malformed_function_params_result
 }
