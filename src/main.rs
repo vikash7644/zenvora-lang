@@ -1696,15 +1696,19 @@ where
     let mut pc = 0usize;
     let mut call_stack: Vec<(usize, HashMap<String, Value>)> = Vec::new();
     let mut steps = 0usize;
+    let mut recent_pcs: Vec<usize> = Vec::with_capacity(16);
     const MAX_STEPS: usize = 1_000_000;
     const MAX_CALL_DEPTH: usize = 1_024;
     if code.len() > MAX_BYTECODE_INSTRUCTIONS {
         return Err(format!("program instruction count exceeds safety limit ({MAX_BYTECODE_INSTRUCTIONS})"));
     }
     while pc < code.len() {
+        if recent_pcs.len() == 16 { recent_pcs.remove(0); }
+        recent_pcs.push(pc);
         steps += 1;
         if steps > MAX_STEPS {
-            return Err(format!("execution exceeded safety limit ({MAX_STEPS} instructions) at bytecode pc {pc} of {} instructions (opcode: {:?}, call depth: {})", code.len(), code.get(pc), call_stack.len()));
+            let return_pcs: Vec<usize> = call_stack.iter().map(|(return_pc, _)| *return_pc).collect();
+            return Err(format!("execution exceeded safety limit ({MAX_STEPS} instructions) at bytecode pc {pc} of {} instructions (opcode: {:?}, call depth: {}, recent pcs: {:?}, return pcs: {:?})", code.len(), code.get(pc), call_stack.len(), recent_pcs, return_pcs));
         }
         if let Some(meter) = gas_meter.as_deref_mut() {
             let cost = match code.get(pc) {
