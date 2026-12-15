@@ -483,7 +483,8 @@ fn lex(source) {
   define k := ""
   define err := ""
   define closed := false
-  repeat i < n and err == "" {
+  # Bound token allocation as well as source length, matching the Rust host.
+  repeat i < n and err == "" and len(out) < 1000000 {
     c := char_at(source, i)
     if space(c) {
       if c == "\n" {
@@ -621,6 +622,9 @@ fn lex(source) {
         }
       }
     }
+  }
+  if i < n and err == "" {
+    err := "token count exceeds safety limit (1000000 tokens)"
   }
   return map("tokens", out, "error", err)
 }
