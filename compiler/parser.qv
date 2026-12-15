@@ -1625,6 +1625,9 @@ fn verify_code(code) {
       return "malformed instruction record"
     }
     define op := get(instruction, "op")
+    if type_of(op) != "string" {
+      return "malformed bytecode opcode"
+    }
     if not is_allowed_opcode(op) {
       return "unsupported bytecode opcode: " + op
     }
@@ -1662,9 +1665,17 @@ fn verify_bytecode_plan(plan) {
     if type_of(fn_record) != "map" {
       return map("ok", false, "error", "malformed function record")
     }
+    define fn_name := get(fn_record, "name")
+    define fn_params := get(fn_record, "parameters")
+    if type_of(fn_name) != "string" or fn_name == "" {
+      return map("ok", false, "error", "malformed function name")
+    }
+    if type_of(fn_params) != "array" or len(fn_params) > 1024 {
+      return map("ok", false, "error", "function " + fn_name + ": malformed or excessive parameter list")
+    }
     define fn_code := get(fn_record, "code")
     if type_of(fn_code) != "array" {
-      return map("ok", false, "error", "function " + get(fn_record, "name") + ": malformed instruction list")
+      return map("ok", false, "error", "function " + fn_name + ": malformed instruction list")
     }
     total_instructions := total_instructions + len(fn_code)
     if total_instructions > 1000000 {
@@ -1672,7 +1683,7 @@ fn verify_bytecode_plan(plan) {
     }
     define fn_error := verify_code(fn_code)
     if fn_error != "" {
-      return map("ok", false, "error", "function " + get(fn_record, "name") + ": " + fn_error)
+      return map("ok", false, "error", "function " + fn_name + ": " + fn_error)
     }
     pos := pos + 1
   }
