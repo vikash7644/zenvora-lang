@@ -32,4 +32,4 @@ jobs:
         run: cargo install cargo-audit --locked
 
       - name: Check Cargo.lock against RustSec advisories
-        run: cargo audit --locked
+        run: cargo audit
