@@ -1704,7 +1704,7 @@ where
     while pc < code.len() {
         steps += 1;
         if steps > MAX_STEPS {
-            return Err("execution exceeded safety limit (1,000,000 instructions)".into());
+            return Err(format!("execution exceeded safety limit ({MAX_STEPS} instructions) at bytecode pc {pc} of {} instructions", code.len()));
         }
         if let Some(meter) = gas_meter.as_deref_mut() {
             let cost = match code.get(pc) {
