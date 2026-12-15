@@ -57,7 +57,7 @@ fn serve_inner(
     let address = SocketAddr::from((ip, port));
     let listener = TcpListener::bind(address)
         .map_err(|error| format!("cannot bind P2P listener at {address}: {error}"))?;
-    println!("Zenvora peer service listening at {address}");
+    println!("QORVYNT peer service listening at {address}");
     println!("Block sync{} enabled. No peer authentication or full consensus; use only on a trusted network.",
         if pool_path.is_some() { " and transaction gossip" } else { "" });
     for incoming in listener.incoming() {
@@ -558,7 +558,7 @@ mod tests {
 
     #[test]
     fn peer_status_and_block_messages_are_bounded_and_well_formed() {
-        let path = std::env::temp_dir().join(format!("zenvora-peer-status-{}.zvb", std::process::id()));
+        let path = std::env::temp_dir().join(format!("qorvynt-peer-status-{}.zvb", std::process::id()));
         let path_text = path.to_string_lossy().to_string();
         let _ = std::fs::remove_file(&path);
         let (_, _, _) = build_store(&path_text, true);
@@ -576,8 +576,8 @@ mod tests {
     #[test]
     fn remote_validator_signs_only_a_valid_candidate_and_completes_quorum() {
         let suffix = std::process::id();
-        let store_path = std::env::temp_dir().join(format!("zenvora-peer-vote-{suffix}.zvb"));
-        let key_path = std::env::temp_dir().join(format!("zenvora-peer-vote-{suffix}.zvk"));
+        let store_path = std::env::temp_dir().join(format!("qorvynt-peer-vote-{suffix}.zvb"));
+        let key_path = std::env::temp_dir().join(format!("qorvynt-peer-vote-{suffix}.zvk"));
         let _ = std::fs::remove_file(&store_path);
         let _ = std::fs::remove_file(&key_path);
         let store_text = store_path.to_string_lossy().to_string();
@@ -654,10 +654,10 @@ mod tests {
     #[test]
     fn peer_gossip_submits_signed_transactions_to_remote_pool() {
         let suffix = std::process::id();
-        let local_store_path = std::env::temp_dir().join(format!("zenvora-gossip-local-{suffix}.zvb"));
-        let peer_store_path = std::env::temp_dir().join(format!("zenvora-gossip-peer-{suffix}.zvb"));
-        let local_pool_path = std::env::temp_dir().join(format!("zenvora-gossip-local-{suffix}.zvp"));
-        let peer_pool_path = std::env::temp_dir().join(format!("zenvora-gossip-peer-{suffix}.zvp"));
+        let local_store_path = std::env::temp_dir().join(format!("qorvynt-gossip-local-{suffix}.zvb"));
+        let peer_store_path = std::env::temp_dir().join(format!("qorvynt-gossip-peer-{suffix}.zvb"));
+        let local_pool_path = std::env::temp_dir().join(format!("qorvynt-gossip-local-{suffix}.zvp"));
+        let peer_pool_path = std::env::temp_dir().join(format!("qorvynt-gossip-peer-{suffix}.zvp"));
         for path in [&local_store_path, &peer_store_path, &local_pool_path, &peer_pool_path] {
             let _ = std::fs::remove_file(path);
         }
@@ -709,8 +709,8 @@ mod tests {
 
     #[test]
     fn peer_sync_replays_and_appends_remote_blocks() {
-        let remote_path = std::env::temp_dir().join(format!("zenvora-peer-remote-{}.zvb", std::process::id()));
-        let local_path = std::env::temp_dir().join(format!("zenvora-peer-local-{}.zvb", std::process::id()));
+        let remote_path = std::env::temp_dir().join(format!("qorvynt-peer-remote-{}.zvb", std::process::id()));
+        let local_path = std::env::temp_dir().join(format!("qorvynt-peer-local-{}.zvb", std::process::id()));
         let remote_text = remote_path.to_string_lossy().to_string();
         let local_text = local_path.to_string_lossy().to_string();
         let _ = std::fs::remove_file(&remote_path);
@@ -751,7 +751,7 @@ mod tests {
     #[test]
     fn peer_sync_rejects_invalid_block_without_persisting_partial_state() {
         let local_path = std::env::temp_dir().join(format!(
-            "zenvora-peer-invalid-block-{}.zvb",
+            "qorvynt-peer-invalid-block-{}.zvb",
             std::process::id()
         ));
         let local_text = local_path.to_string_lossy().to_string();
@@ -861,7 +861,7 @@ mod tests {
     #[test]
     fn peer_sync_rejects_same_chain_id_with_different_genesis_identity() {
         let local_path = std::env::temp_dir().join(format!(
-            "zenvora-peer-genesis-mismatch-{}.zvb",
+            "qorvynt-peer-genesis-mismatch-{}.zvb",
             std::process::id()
         ));
         let local_text = local_path.to_string_lossy().to_string();
@@ -907,7 +907,7 @@ mod tests {
     #[test]
     fn peer_sync_rejects_mismatched_genesis_state_fingerprint() {
         let local_path = std::env::temp_dir().join(format!(
-            "zenvora-peer-genesis-state-mismatch-{}.zvb",
+            "qorvynt-peer-genesis-state-mismatch-{}.zvb",
             std::process::id()
         ));
         let local_text = local_path.to_string_lossy().to_string();
@@ -956,7 +956,7 @@ mod tests {
     #[test]
     fn peer_sync_rejects_status_without_genesis_state_fingerprint() {
         let local_path = std::env::temp_dir().join(format!(
-            "zenvora-peer-genesis-state-missing-{}.zvb",
+            "qorvynt-peer-genesis-state-missing-{}.zvb",
             std::process::id()
         ));
         let local_text = local_path.to_string_lossy().to_string();
@@ -1003,7 +1003,7 @@ mod tests {
 
     #[test]
     fn peer_sync_rejects_incompatible_protocol_version_before_syncing() {
-        let local_path = std::env::temp_dir().join(format!("zenvora-peer-protocol-version-{}.zvb", std::process::id()));
+        let local_path = std::env::temp_dir().join(format!("qorvynt-peer-protocol-version-{}.zvb", std::process::id()));
         let local_text = local_path.to_string_lossy().to_string();
         let _ = std::fs::remove_file(&local_path);
         let (_, store, _) = build_store(&local_text, false);
@@ -1033,7 +1033,7 @@ mod tests {
 
     #[test]
     fn peer_sync_rejects_status_without_protocol_version() {
-        let local_path = std::env::temp_dir().join(format!("zenvora-peer-protocol-missing-{}.zvb", std::process::id()));
+        let local_path = std::env::temp_dir().join(format!("qorvynt-peer-protocol-missing-{}.zvb", std::process::id()));
         let local_text = local_path.to_string_lossy().to_string();
         let _ = std::fs::remove_file(&local_path);
         let (_, store, _) = build_store(&local_text, false);
