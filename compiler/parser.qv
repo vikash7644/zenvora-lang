@@ -1612,6 +1612,12 @@ fn is_allowed_opcode(op) {
 }
 
 fn verify_code(code) {
+  if type_of(code) != "array" {
+    return "malformed instruction list"
+  }
+  if len(code) > 1000000 {
+    return "instruction count exceeds safety limit (1000000)"
+  }
   define pos := 0
   repeat pos < len(code) {
     define instruction := get(code, pos)
@@ -1634,18 +1640,37 @@ fn verify_code(code) {
 }
 
 fn verify_bytecode_plan(plan) {
-  if get(plan, "format") != "QORVYNT_BYTECODE_PLAN_1" {
-    return map("ok", false, "error", "unknown bytecode plan format")
+  if type_of(plan) != "map" or get(plan, "format") != "QORVYNT_BYTECODE_PLAN_1" {
+    return map("ok", false, "error", "unknown or malformed bytecode plan format")
   }
-  define main_error := verify_code(get(plan, "main"))
+  define main_code := get(plan, "main")
+  define functions := get(plan, "functions")
+  if type_of(functions) != "array" {
+    return map("ok", false, "error", "malformed function list")
+  }
+  if len(functions) > 100000 {
+    return map("ok", false, "error", "function count exceeds safety limit (100000)")
+  }
+  define main_error := verify_code(main_code)
   if main_error != "" {
     return map("ok", false, "error", "main: " + main_error)
   }
-  define functions := get(plan, "functions")
+  define total_instructions := len(main_code)
   define pos := 0
   repeat pos < len(functions) {
     define fn_record := get(functions, pos)
-    define fn_error := verify_code(get(fn_record, "code"))
+    if type_of(fn_record) != "map" {
+      return map("ok", false, "error", "malformed function record")
+    }
+    define fn_code := get(fn_record, "code")
+    if type_of(fn_code) != "array" {
+      return map("ok", false, "error", "function " + get(fn_record, "name") + ": malformed instruction list")
+    }
+    total_instructions := total_instructions + len(fn_code)
+    if total_instructions > 1000000 {
+      return map("ok", false, "error", "total instruction count exceeds safety limit (1000000)")
+    }
+    define fn_error := verify_code(fn_code)
     if fn_error != "" {
       return map("ok", false, "error", "function " + get(fn_record, "name") + ": " + fn_error)
     }
