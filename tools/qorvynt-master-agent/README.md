@@ -1,6 +1,6 @@
 # QORVYNT Master Agent
 
-Status: **scaffold committed; build, authorization and deployment not yet verified**.
+Status: **scaffold committed; build, connector authorization and deployment not yet verified**.
 
 This is a separate Eve agent application for coordinating verified engineering work in `vikash7644/zenvora-lang`. It does not modify the QORVYNT compiler or VM.
 
@@ -8,13 +8,16 @@ This is a separate Eve agent application for coordinating verified engineering w
 
 - `agent/agent.ts`: Eve agent configuration.
 - `agent/instructions.md`: mission, workstreams, security boundaries and required workflow.
-- `agent/extensions/github.ts`: repository-scoped GitHub Tools extension configuration.
-- `channels/github.ts`: GitHub channel entrypoint using Vercel Connect credentials.
+- `agent/extensions/github.ts`: repository-scoped GitHub Tools extension with explicit approval required for every exposed write tool.
+- `agent/task-contract.ts`: bounded task validator and write-scope preflight helpers.
+- `agent/task-contract.test.mjs`: Node.js regression tests for task and path validation.
 - `.github/workflows/qorvynt-master-agent.yml`: dependency-install and Eve build workflow.
 - `DEPLOYMENT.md`: cloud setup, authorization and acceptance-test checklist.
 - `ARCHITECTURE.md`, `OPERATING_RULES.md`, `TASKS.md`: design and implementation backlog.
 
-These files are a scaffold, not evidence of a working autonomous agent. A typed task-contract validator and Node.js guardrail tests now run before the Eve build; connector authorization, sandboxed execution and end-to-end autonomy remain unverified. The first build, connector authorization, cloud deployment, durable task state, sandboxed execution and end-to-end acceptance test remain unverified.
+The GitHub extension itself restricts repository and branch targets and requires human approval for branch creation, file writes and PR creation. The task-contract helpers are currently a separate preflight library: **they are not yet wired into the extension's actual write-call execution path**, so path-level checks must not be described as a runtime-enforced boundary yet.
+
+This remains a scaffold, not a working autonomous agent. Connector authorization, sandboxed execution, durable task state, deployment and end-to-end autonomy are unverified.
 
 ## Mission
 
@@ -48,7 +51,8 @@ Do not put GitHub tokens, model keys, private keys or other secrets in this repo
 The agent is not ready until it can:
 - build successfully in CI with captured logs;
 - read repository metadata, branches, files, open PRs and CI results;
-- create an isolated feature branch and commit changes;
+- create an isolated feature branch and commit changes after approval;
+- validate every changed path against a task's explicit scope in the actual write execution path;
 - run validation in an isolated sandbox and preserve exit status/logs;
 - open a draft PR with test evidence;
 - refuse to merge, release, transact or deploy production without explicit owner approval;
@@ -56,6 +60,6 @@ The agent is not ready until it can:
 
 ## Security boundaries
 
-The GitHub extension is scoped to `vikash7644/zenvora-lang` and branches matching `qorvynt-agent/*`. The bootstrap branch hosting this scaffold is a one-time setup branch; agent-created work must use the guarded prefix.
+The GitHub extension is scoped to `vikash7644/zenvora-lang` and branches matching `qorvynt-agent/*`. Every currently exposed write tool requires human approval. The bootstrap branch hosting this scaffold is a one-time setup branch; agent-created work must use the guarded prefix.
 
 No merge, release, production deployment, mainnet transaction, paid-service activation or secret change is authorized by this scaffold.
