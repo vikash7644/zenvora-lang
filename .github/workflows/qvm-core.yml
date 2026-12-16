@@ -6,7 +6,7 @@ on:
       - "Cargo.toml"
       - "Cargo.lock"
       - "src/qvm.rs"
-      - "src/qvm/**"
+      - "src/**/*.rs"
       - "qvm-core/**"
       - ".github/workflows/qvm-core.yml"
   push:
