@@ -6,10 +6,15 @@ import { activeTask } from '../lib/active-task.js';
 import { authorizeTaskWrite, authorizeWriteTarget } from '../task-contract.js';
 
 const githubFileWriter = createOrUpdateFile({
-  connectGithubToken('github/qorvynt-master-agent', {
+  token: connectGithubToken('github/qorvynt-master-agent', {
     include: ['createOrUpdateFile'],
   }),
-  { needsApproval: true },
+  context: { owner: 'vikash7644', repo: 'zenvora-lang' },
+  guardrails: {
+    repositories: ['vikash7644/zenvora-lang'],
+    branches: ['qorvynt-agent/*'],
+  },
+  requireApproval: true,
 });
 
 export default defineTool({
