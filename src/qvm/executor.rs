@@ -4,13 +4,18 @@
 //! verified runtime primitives and gas accounting from the crate root while
 //! keeping bytecode execution behind the QVM module boundary.
 
+use std::collections::HashMap;
+
 use super::{Op, Value};
 use super::super::{
+    binding_map_size, binding_size, builtin, contract_gas, ensure_value_depth,
+    pop_stack_value, push_stack_value, runtime_state_bytes_after_sizes,
+    runtime_state_bytes_after_update, set_indexed_value, value_to_string,
     MAX_BYTECODE_INSTRUCTIONS, MAX_BYTECODE_STRING_BYTES, MAX_CALL_ARGUMENTS,
     MAX_RUNTIME_STATE_BYTES, MAX_STACK_VALUES,
 };
 
-pub(super) fn run_with_output_metered<F>(
+pub(crate) fn run_with_output_metered<F>(
     code: &[Op],
     output: &mut F,
     mut gas_meter: Option<&mut contract_gas::GasMeter>,
