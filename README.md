@@ -28,6 +28,8 @@ These files describe proposals and a local-development prototype, not a producti
 
 ## Project status and completion checklist
 
+- [The QORVYNT ecosystem roadmap](docs/MOJO_PARITY_ROADMAP.md) — staged path from the current prototype to a mature general-purpose language and tooling ecosystem.
+
 The live implementation checklist, known limitations, and CI completion gates are tracked in [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md). A queued workflow is not considered a passing check.
 
 ## Repository contents
