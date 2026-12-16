@@ -10,7 +10,7 @@ This is a separate Eve agent application for coordinating verified engineering w
 - `agent/instructions.md`: mission, workstreams, security boundaries and required workflow.
 - `agent/extensions/github.ts`: repository-scoped GitHub Tools extension with explicit approval required for every exposed write tool.
 - `agent/task-contract.ts`: bounded task validator and exact-file / explicit-directory scope checks.
-- `agent/lib/active-task.ts` and `agent/tools/register_task.ts`: durable per-session task state, activated only after human approval.
+- `agent/lib/active-task.ts`, `agent/tools/register_task.ts` and `agent/tools/close_task.ts`: per-session task state, activated and closed only after human approval.
 - `agent/tools/github__createOrUpdateFile.ts`: wraps the GitHub SDK writer and denies writes outside the active task scope before the GitHub request.
 - `agent/task-contract.test.mjs`: Node.js regression tests for task and path validation.
 - `.github/workflows/qorvynt-master-agent.yml`: dependency-install and Eve build workflow.
