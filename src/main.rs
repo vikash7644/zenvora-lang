@@ -4079,7 +4079,7 @@ mod tests {
         let suffix = std::process::id();
         let source_path = base.join(format!("qorvynt-qvm-{suffix}.qv"));
         let bytecode_path = base.join(format!("qorvynt-qvm-{suffix}.qvmb"));
-        std::fs::write(&source_path, "define answer := 6 * 7\nshow answer\n").unwrap();
+        std::fs::write(&source_path, "define answer := 6 * 7\ndefine values := array(2, 4, 6)\nshow answer\nshow sum(values)\nshow twice(21)\nfn twice(value) {\n    return value * 2\n}\n").unwrap();
         let source_text = source_path.to_string_lossy().to_string();
         let bytecode_text = bytecode_path.to_string_lossy().to_string();
 
@@ -4088,7 +4088,7 @@ mod tests {
         assert!(serialized.starts_with("QORVYNT_BYTECODE 2\n"));
         let mut output = Vec::new();
         super::qvm::execute_with_output(&bytecode_text, &mut |line| output.push(line)).unwrap();
-        assert_eq!(output, vec!["42"]);
+        assert_eq!(output, vec!["42", "12", "42"]);
 
         std::fs::write(&bytecode_path, "QORVYNT_BYTECODE 1\nPUSH 42\nPRINT\n").unwrap();
         assert!(super::qvm::execute_with_output(&bytecode_text, &mut |_| {}).unwrap_err().contains("Bytecode v2"));
