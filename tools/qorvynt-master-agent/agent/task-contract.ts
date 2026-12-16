@@ -116,11 +116,20 @@ export function validateEngineeringTask(input: unknown): string[] {
 
 /** Both repository identity and branch prefix must pass before a write is attempted. */
 export function authorizeWriteTarget(repository: string, branch: string, allowedRepositories: readonly string[] = ['vikash7644/zenvora-lang']): boolean {
-  return allowedRepositories.includes(repository) &&
-    branch.startsWith(TASK_BRANCH_PREFIX) &&
-    branch.length > TASK_BRANCH_PREFIX.length &&
-    !branch.includes('..') &&
-    !branch.endsWith('/');
+  if (!allowedRepositories.includes(repository) || !branch.startsWith(TASK_BRANCH_PREFIX)) return false;
+  const suffix = branch.slice(TASK_BRANCH_PREFIX.length);
+  if (!suffix || suffix.startsWith('/') || suffix.endsWith('/') || suffix.includes('//')) return false;
+  // Restrict agent branches to portable Git ref characters and safe path segments.
+  return /^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(suffix) &&
+    suffix.split('/').every((segment) =>
+      segment.length > 0 &&
+      segment !== '.' &&
+      segment !== '..' &&
+      !segment.endsWith('.') &&
+      !segment.endsWith('.lock')
+    ) &&
+    !suffix.includes('..') &&
+    !suffix.includes('@{');
 }
 
 /** A task path must be explicitly allowed by an exact path or directory entry. */
