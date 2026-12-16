@@ -40,6 +40,6 @@ export default defineTool({
           ? 'GitHub write denied: repository or branch is outside the approved QORVYNT agent scope.'
           : `GitHub write denied: "${filePath ?? 'missing path'}" is outside task ${task.id} allowed_paths or the task is not queued.`);
     }
-    return githubFileWriter.execute(input);
+    return githubFileWriter.execute(input, ctx);
   },
 });
