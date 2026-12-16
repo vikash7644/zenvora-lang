@@ -19,7 +19,7 @@ mod bytecode_v2;
 mod qvm;
 use qvm::{Op, Value};
 use qorvynt_qvm_core::{
-    binding_map_size, binding_size, ensure_value_depth, infer_function_return_kinds, load_variable, ExecutionBudget, OperandStack,
+    binding_map_size, binding_size, ensure_value_depth, infer_function_return_kinds, ExecutionBudget, OperandStack, VariableEnvironment,
     pop_call_frame, push_call_frame,
     runtime_state_bytes_after_sizes, runtime_state_bytes_after_update, value_depth, value_size,
     value_to_string, verify_bytecode, CallFrame, MAX_CALL_DEPTH as QVM_MAX_CALL_DEPTH, MAX_STACK_VALUES,
@@ -1585,9 +1585,7 @@ where
         meter.charge(contract_gas::BASE_EXECUTION_GAS)?;
     }
     let mut stack = OperandStack::default();
-    let mut runtime_state_bytes = 0usize;
-    let mut vars: HashMap<String, Value> = HashMap::new();
-    let mut globals: HashMap<String, Value> = HashMap::new();
+    let mut environment = VariableEnvironment::default();
     let mut pc = 0usize;
     let mut call_stack: Vec<CallFrame> = Vec::new();
     let mut execution_budget = ExecutionBudget::new(1_000_000);
@@ -1613,58 +1611,16 @@ where
             Op::Push(n) => stack.push(Value::Int(*n))?,
             Op::PushString(value) => stack.push(Value::Str(value.clone()))?,
             Op::PushBool(value) => stack.push(Value::Bool(*value))?,
-            Op::Load(name) => { let value = load_variable(&vars, &globals, name).cloned().ok_or_else(|| format!("undefined variable '{name}'"))?; stack.push(value)?; },
-            Op::Store(name) => {
-                let value = stack.pop("VM stack underflow")?;
-                if let Some(old) = vars.get(name) {
-                    let next = runtime_state_bytes_after_update(runtime_state_bytes, name, Some(old), &value)?;
-                    vars.insert(name.clone(), value);
-                    runtime_state_bytes = next;
-                } else if let Some(old) = globals.get(name) {
-                    let next = runtime_state_bytes_after_update(runtime_state_bytes, name, Some(old), &value)?;
-                    globals.insert(name.clone(), value);
-                    runtime_state_bytes = next;
-                } else {
-                    return Err(format!("assignment to undefined variable '{name}'; use 'define' first"));
-                }
-            }
-            Op::Declare(name) => {
-                let value = stack.pop("VM stack underflow")?;
-                if call_stack.is_empty() {
-                    let next = runtime_state_bytes_after_update(runtime_state_bytes, name, globals.get(name), &value)?;
-                    globals.insert(name.clone(), value);
-                    runtime_state_bytes = next;
-                } else {
-                    let next = runtime_state_bytes_after_update(runtime_state_bytes, name, vars.get(name), &value)?;
-                    vars.insert(name.clone(), value);
-                    runtime_state_bytes = next;
-                }
-            }
+            Op::Load(name) => { let value = environment.load(name).cloned().ok_or_else(|| format!("undefined variable '{name}'"))?; stack.push(value)?; },
+            Op::Store(name) => { let value = stack.pop("VM stack underflow")?; environment.store(name, value)?; }
+            Op::Declare(name) => { let value = stack.pop("VM stack underflow")?; environment.declare(name.clone(), value, call_stack.is_empty())?; }
             Op::Print => match stack.pop("VM stack underflow")? {
                 Value::Int(n) => output(format!("{n}")),
                 Value::Str(value) => output(value),
                 Value::Bool(value) => output(format!("{value}")),
                 value @ (Value::Array(_) | Value::Map(_)) => output(value_to_string(&value)),
             },
-            Op::SetIndex(name) => {
-                let value = stack.pop("VM stack underflow while reading indexed value")?;
-                let index = stack.pop("VM stack underflow while reading collection index")?;
-                let old_binding = load_variable(&vars, &globals, name)
-                    .ok_or_else(|| format!("undefined variable '{name}'"))?;
-                let old_binding_size = binding_size(name, old_binding);
-                if vars.contains_key(name) {
-                    let collection = vars.get_mut(name).ok_or_else(|| format!("undefined variable '{name}'"))?;
-                    set_indexed_value(collection, index, value)?;
-                } else {
-                    let collection = globals.get_mut(name).ok_or_else(|| format!("undefined variable '{name}'"))?;
-                    set_indexed_value(collection, index, value)?;
-                }
-                let updated = load_variable(&vars, &globals, name)
-                    .ok_or_else(|| format!("undefined variable '{name}'"))?;
-                ensure_value_depth(updated)?;
-                let next = runtime_state_bytes_after_sizes(runtime_state_bytes, old_binding_size, binding_size(name, updated))?;
-                runtime_state_bytes = next;
-            }
+            Op::SetIndex(name) => { let value = stack.pop("VM stack underflow while reading indexed value")?; let index = stack.pop("VM stack underflow while reading collection index")?; environment.set_indexed(name, index, value, set_indexed_value)?; }
             Op::Index => {
                 let index = stack.pop("VM stack underflow while reading collection index")?;
                 let collection = stack.pop("VM stack underflow while reading collection")?;
@@ -1733,38 +1689,23 @@ where
                 let mut values = Vec::with_capacity(*arg_count);
                 for _ in 0..*arg_count { values.push(stack.pop("VM stack underflow while reading function arguments")?); }
                 values.reverse();
-                let added_bytes = params.iter().zip(values.iter()).map(|(name, value)| binding_size(name, value))
-                    .fold(0usize, |total, size| total.saturating_add(size));
-                let next_state_bytes = runtime_state_bytes.saturating_add(added_bytes);
-                if next_state_bytes > MAX_RUNTIME_STATE_BYTES {
-                    return Err(format!("live variable/call-frame values exceed safety limit ({MAX_RUNTIME_STATE_BYTES} estimated bytes)"));
-                }
-                let mut local_vars = HashMap::new();
-                for (name, value) in params.iter().zip(values) { local_vars.insert(name.clone(), value); }
-                let caller_vars = std::mem::replace(&mut vars, local_vars);
+                let caller_vars = environment.enter_function(params, values)?;
                 push_call_frame(&mut call_stack, pc + 1, caller_vars, QVM_MAX_CALL_DEPTH)?;
-                runtime_state_bytes = next_state_bytes;
                 pc = *target;
                 continue;
             }
             Op::Return => {
-                let local_bytes = binding_map_size(&vars);
                 let frame = pop_call_frame(&mut call_stack)?;
                 let return_pc = frame.return_pc;
-                let caller_vars = frame.caller_vars;
-                runtime_state_bytes = runtime_state_bytes.saturating_sub(local_bytes);
-                vars = caller_vars;
+                environment.restore_caller(frame.caller_vars);
                 pc = return_pc;
                 continue;
             }
             Op::ReturnValue => {
                 let value = stack.pop("VM stack underflow in return expression")?;
-                let local_bytes = binding_map_size(&vars);
                 let frame = pop_call_frame(&mut call_stack)?;
                 let return_pc = frame.return_pc;
-                let caller_vars = frame.caller_vars;
-                runtime_state_bytes = runtime_state_bytes.saturating_sub(local_bytes);
-                vars = caller_vars;
+                environment.restore_caller(frame.caller_vars);
                 stack.push(value)?;
                 pc = return_pc;
                 continue;
