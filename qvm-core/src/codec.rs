@@ -176,6 +176,9 @@ impl<'a> Reader<'a> {
         self.pos = end;
         Ok(part)
     }
+    fn remaining(&self) -> usize {
+        self.bytes.len().saturating_sub(self.pos)
+    }
     fn byte(&mut self) -> VmResult<u8> {
         Ok(self.take(1)?[0])
     }
@@ -209,8 +212,8 @@ impl<'a> Reader<'a> {
             2 => Ok(Value::String(self.string()?)),
             3 => {
                 let n = self.u32()?;
-                if n > MAX_COLLECTION_ITEMS {
-                    return Err(invalid("array item count exceeds limit"));
+                if n > MAX_COLLECTION_ITEMS || n > self.remaining() {
+                    return Err(invalid("array item count exceeds available artifact data"));
                 }
                 let mut items = Vec::with_capacity(n);
                 for _ in 0..n {
@@ -220,8 +223,8 @@ impl<'a> Reader<'a> {
             }
             4 => {
                 let n = self.u32()?;
-                if n > MAX_COLLECTION_ITEMS {
-                    return Err(invalid("map item count exceeds limit"));
+                if n > MAX_COLLECTION_ITEMS || n > self.remaining() / 5 {
+                    return Err(invalid("map item count exceeds available artifact data"));
                 }
                 let mut items = BTreeMap::new();
                 for _ in 0..n {
@@ -254,8 +257,8 @@ pub fn decode_program(bytes: &[u8]) -> VmResult<Program> {
     }
     let entry = r.u32()?;
     let count = r.u32()?;
-    if count == 0 || count > MAX_INSTRUCTIONS {
-        return Err(invalid("invalid instruction count"));
+    if count == 0 || count > MAX_INSTRUCTIONS || count > r.remaining() {
+        return Err(invalid("invalid instruction count for available artifact data"));
     }
     let mut instructions = Vec::with_capacity(count);
     for _ in 0..count {
