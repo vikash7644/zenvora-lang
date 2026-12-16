@@ -1,0 +1,83 @@
+//! Reusable, compiler-independent core types for the QORVYNT virtual machine.
+//!
+//! This crate intentionally contains no source compiler, CLI, filesystem access,
+//! host I/O, or execution policy. It is the first extraction boundary for the
+//! standalone QVM. The executor and verified artifact loader remain in the
+//! reference CLI until their dependencies can be separated safely.
+
+use std::collections::BTreeMap;
+
+/// Values carried by the QORVYNT VM operand stack and variable environment.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Value {
+    Int(i64),
+    Str(String),
+    Bool(bool),
+    Array(Vec<Value>),
+    Map(BTreeMap<String, Value>),
+}
+
+/// Instruction representation shared by the QORVYNT compiler and VM.
+///
+/// Jump destinations are instruction indexes. The bytecode verifier must validate
+/// every destination before an instruction sequence is executed.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Op {
+    Push(i64),
+    PushString(String),
+    PushBool(bool),
+    Load(String),
+    Store(String),
+    Declare(String),
+    Add,
+    Sub,
+    Mul,
+    Div,
+    Neg,
+    Not,
+    And,
+    Or,
+    Print,
+    Eq,
+    Ne,
+    Lt,
+    Le,
+    Gt,
+    Ge,
+    Index,
+    SetIndex(String),
+    JumpIfFalse(usize),
+    JumpIfFalseKeep(usize),
+    JumpIfTrueKeep(usize),
+    Jump(usize),
+    Call(String, usize),
+    Builtin(String, usize),
+    CallTarget {
+        target: usize,
+        params: Vec<String>,
+        arg_count: usize,
+    },
+    Return,
+    ReturnValue,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Op, Value};
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn runtime_values_are_cloneable_and_comparable() {
+        let mut map = BTreeMap::new();
+        map.insert("answer".to_string(), Value::Int(42));
+        let value = Value::Map(map);
+        assert_eq!(value.clone(), value);
+    }
+
+    #[test]
+    fn instruction_values_preserve_jump_targets() {
+        let instruction = Op::JumpIfFalse(7);
+        assert_eq!(instruction, Op::JumpIfFalse(7));
+        assert_ne!(instruction, Op::JumpIfFalse(8));
+    }
+}
