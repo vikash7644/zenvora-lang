@@ -4,6 +4,8 @@
 
 #[path = "qvm_core_embedded/environment.rs"]
 pub mod environment;
+#[path = "qvm_core_embedded/call_stack.rs"]
+pub mod call_stack;
 #[path = "qvm_core_embedded/codec.rs"]
 pub mod codec;
 #[path = "qvm_core_embedded/error.rs"]
@@ -23,6 +25,7 @@ pub mod verifier;
 #[path = "qvm_core_embedded/vm.rs"]
 pub mod vm;
 
+pub use call_stack::{CallFrame, CallStack};
 pub use codec::{decode_program, encode_program};
 pub use environment::Environment;
 pub use error::{VmError, VmResult};
