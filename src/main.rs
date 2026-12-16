@@ -18,7 +18,7 @@ mod tx_pool;
 mod bytecode_v2;
 mod qvm;
 use qvm::{Op, Value};
-use qorvynt_qvm_core::{binding_map_size, binding_size, ensure_value_depth, pop_stack_value, push_stack_value, runtime_state_bytes_after_sizes, runtime_state_bytes_after_update, value_size};
+use qorvynt_qvm_core::{binding_map_size, binding_size, ensure_value_depth, pop_stack_value, push_stack_value, runtime_state_bytes_after_sizes, runtime_state_bytes_after_update, value_size, MAX_RUNTIME_STATE_BYTES};
 mod contract_state;
 mod contract_runtime;
 mod contract_gas;
