@@ -32,7 +32,7 @@ The deployment must have:
 - durable task state and run observability;
 - GitHub permissions limited to feature branches and draft pull requests.
 
-The agent-root same-name override `agent/tools/github__createOrUpdateFile.ts` checks the durable active task, exact repository (`vikash7644/zenvora-lang`), `qorvynt-agent/*` branch and target path before calling the GitHub SDK writer. The SDK writer retains repository/branch guardrails. The root-level wrapper owns the single per-file-write approval gate (avoiding a duplicate nested prompt); extension approval remains configured for the other exposed write tools. A task must first be registered through `register_task`, which requires human approval. Directory scopes use an explicit `/**` suffix; entries without it authorize exact file paths only. The SDK writer retains repository/branch guardrails. The source implementation builds successfully in GitHub Actions, but live connector authorization and disposable-branch allow/deny tests are still required before treating runtime enforcement as verified.
+The agent-root same-name override `agent/tools/github__createOrUpdateFile.ts` checks the session active task (queued or running), exact repository (`vikash7644/zenvora-lang`), `qorvynt-agent/*` branch and target path before calling the GitHub SDK writer. The SDK writer retains repository/branch guardrails. The root-level wrapper owns the single per-file-write approval gate (avoiding a duplicate nested prompt); extension approval remains configured for the other exposed write tools. A task must first be registered through `register_task`, which requires human approval. Directory scopes use an explicit `/**` suffix; entries without it authorize exact file paths only. The SDK writer retains repository/branch guardrails. The latest lifecycle commits do not yet have a confirmed CI run. Live connector authorization and disposable-branch allow/deny tests are still required before treating runtime enforcement as verified.
 
 Do not add credentials to `.env.example`, GitHub files, issue comments, or logs.
 
@@ -52,7 +52,7 @@ Record the run ID, branch, commit, draft PR URL, approval events and test logs. 
 
 ## Current state
 
-The source includes durable task registration and a file-write wrapper that checks task path, repository and branch before delegating to the SDK writer. On PR head `cd12ec3319d0876efbf228403f81b5842ad0fa01`, GitHub Actions confirmed:
+The source includes session-scoped task registration and a file-write wrapper that checks task path, repository and branch before delegating to the SDK writer. Historical CI on PR head `cd12ec3319d0876efbf228403f81b5842ad0fa01` confirmed (these runs predate the latest lifecycle commits):
 
 - Master Agent build `49755816658`: TypeScript check, 8 task-contract regression tests and Eve build passed.
 - QORVYNT CI `49755816730`: main compiler/bytecode VM, interpreter regression and editor-support jobs passed.
