@@ -4,7 +4,7 @@
 //! from the repository's existing textual Bytecode v2 format.
 use std::collections::BTreeMap;
 
-use crate::{verify, Instruction, Program, Value, VmError, VmResult};
+use super::{verify, Instruction, Program, Value, VmError, VmResult};
 
 const MAGIC: &[u8; 4] = b"QVM\0";
 const VERSION: u16 = 1;
