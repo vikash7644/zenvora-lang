@@ -3,7 +3,11 @@ import { createOrUpdateFile } from '@github-tools/sdk/eve';
 import { defineTool } from 'eve/tools';
 import { always } from 'eve/tools/approval';
 import { activeTask } from '../lib/active-task.js';
-import { authorizeTaskWrite, authorizeWriteTarget } from '../task-contract.js';
+import {
+  authorizeTaskWrite,
+  authorizeWriteTarget,
+  resolveGitHubWriteTarget,
+} from '../task-contract.js';
 
 const githubFileWriter = createOrUpdateFile({
   token: connectGithubToken('github/qorvynt-master-agent', {
@@ -24,22 +28,24 @@ export default defineTool({
   approval: always(),
   async execute(input, ctx) {
     const task = activeTask.get();
-    const filePath = typeof input === 'object' && input !== null && 'path' in input && typeof input.path === 'string'
-      ? input.path
-      : null;
-    const repository = typeof input === 'object' && input !== null && 'owner' in input && typeof input.owner === 'string' && 'repo' in input && typeof input.repo === 'string'
-      ? `${input.owner}/${input.repo}`
-      : null;
-    const branch = typeof input === 'object' && input !== null && 'branch' in input && typeof input.branch === 'string'
-      ? input.branch
-      : '';
-    if (!repository || !authorizeWriteTarget(repository, branch) || !filePath || !authorizeTaskWrite(task, filePath)) {
+    const target = resolveGitHubWriteTarget(input);
+
+    if (!task || !target ||
+        !authorizeWriteTarget(target.repository, target.branch) ||
+        !authorizeTaskWrite(task, target.filePath)) {
       throw new Error(!task
         ? 'GitHub write denied: no owner-approved active task exists in this session.'
-        : !repository || !authorizeWriteTarget(repository, branch)
-          ? 'GitHub write denied: repository or branch is outside the approved QORVYNT agent scope.'
-          : `GitHub write denied: "${filePath ?? 'missing path'}" is outside task ${task.id} allowed_paths or the task is not queued.`);
+        : !target || !authorizeWriteTarget(target.repository, target.branch)
+          ? 'GitHub write denied: repository or branch is outside the approved QORVYNT agent scope, or required branch/path fields are missing.'
+          : `GitHub write denied: "${target.filePath}" is outside task ${task.id} allowed_paths or the task is not queued.`);
     }
-    return githubFileWriter.execute(input, ctx);
+
+    // Supply locked defaults to the SDK as well as to the outer authorization check.
+    const normalizedInput = {
+      ...(typeof input === 'object' && input !== null ? input : {}),
+      owner: target.owner,
+      repo: target.repo,
+    };
+    return githubFileWriter.execute(normalizedInput, ctx);
   },
 });
