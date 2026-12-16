@@ -24,7 +24,9 @@ impl OperandStack {
         let size = value_size(&value);
         let next = self.bytes.saturating_add(size);
         if next > MAX_STACK_VALUE_BYTES {
-            return Err(format!("operand stack values exceed safety limit ({MAX_STACK_VALUE_BYTES} bytes)"));
+            return Err(format!(
+                "operand stack values exceed safety limit ({MAX_STACK_VALUE_BYTES} bytes)"
+            ));
         }
         self.values.push(value);
         self.bytes = next;
@@ -37,8 +39,12 @@ impl OperandStack {
         Ok(value)
     }
 
-    pub fn len(&self) -> usize { self.values.len() }
-    pub fn is_empty(&self) -> bool { self.values.is_empty() }
+    pub fn len(&self) -> usize {
+        self.values.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.values.is_empty()
+    }
 }
 
 
@@ -51,19 +57,24 @@ pub struct ExecutionBudget {
 
 impl ExecutionBudget {
     pub fn new(max_steps: usize) -> Self {
-        Self { steps: 0, max_steps }
+        Self {
+            steps: 0,
+            max_steps,
+        }
     }
 
     /// Account for one instruction and reject execution beyond the configured limit.
     pub fn tick(&mut self) -> Result<(), String> {
         self.steps = self.steps.saturating_add(1);
         if self.steps > self.max_steps {
-            return Err(format!("execution exceeded safety limit ({:,} instructions)", self.max_steps));
+            return Err(format!("execution exceeded safety limit ({} instructions)", self.max_steps));
         }
         Ok(())
     }
 
-    pub fn steps(&self) -> usize { self.steps }
+    pub fn steps(&self) -> usize {
+        self.steps
+    }
 }
 
 /// Saved caller state for a function invocation.
@@ -272,7 +283,9 @@ mod tests {
     #[test]
     fn operand_stack_owns_accounting_and_underflow() {
         let mut stack = OperandStack::default();
-        stack.push(Value::Array(vec![Value::Int(3), Value::Str("qv".into())])).unwrap();
+        stack
+            .push(Value::Array(vec![Value::Int(3), Value::Str("qv".into())]))
+            .unwrap();
         assert_eq!(stack.len(), 1);
         assert!(matches!(stack.pop("empty").unwrap(), Value::Array(_)));
         assert!(stack.is_empty());
