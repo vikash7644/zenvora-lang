@@ -1768,7 +1768,9 @@ where
             Op::ReturnValue => {
                 let value = pop_stack_value(&mut stack, &mut stack_value_bytes, "VM stack underflow in return expression")?;
                 let local_bytes = binding_map_size(&vars);
-                let (return_pc, caller_vars) = call_stack.pop().ok_or("return used outside a function call")?;
+                let frame = pop_call_frame(&mut call_stack)?;
+                let return_pc = frame.return_pc;
+                let caller_vars = frame.caller_vars;
                 runtime_state_bytes = runtime_state_bytes.saturating_sub(local_bytes);
                 vars = caller_vars;
                 push_stack_value(&mut stack, &mut stack_value_bytes, value)?;
