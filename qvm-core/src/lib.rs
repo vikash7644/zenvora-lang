@@ -1,0 +1,22 @@
+//! Shared, dependency-free data model for the QORVYNT virtual machine.
+//!
+//! This crate deliberately contains no compiler, parser, host I/O, or execution
+//! loop yet. It establishes a reusable type boundary for the next runtime
+//! extraction without changing the existing CLI execution semantics.
+
+/// Verified QORVYNT VM instruction representation.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Op {
+    Push(i64), PushString(String), PushBool(bool), Load(String), Store(String), Declare(String), Add, Sub, Mul, Div, Neg, Not, And, Or, Print,
+    Eq, Ne, Lt, Le, Gt, Ge, Index, SetIndex(String), JumpIfFalse(usize), JumpIfFalseKeep(usize), JumpIfTrueKeep(usize), Jump(usize), Call(String, usize), Builtin(String, usize), CallTarget { target: usize, params: Vec<String>, arg_count: usize }, Return, ReturnValue,
+}
+
+/// Values carried by the QORVYNT VM operand stack and variable environment.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Value {
+    Int(i64),
+    Str(String),
+    Bool(bool),
+    Array(Vec<Value>),
+    Map(std::collections::BTreeMap<String, Value>),
+}
