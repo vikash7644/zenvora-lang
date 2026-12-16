@@ -141,6 +141,24 @@ export function resolveGitHubWriteTarget(input: unknown): GitHubWriteTarget | nu
   return { owner, repo, repository: `${owner}/${repo}`, branch, filePath };
 }
 
+
+export type TaskClosureStatus = 'review' | 'done' | 'blocked';
+
+/** Validate an owner-approved task closure before its session scope is cleared. */
+export function validateTaskClosure(
+  task: EngineeringTask | null,
+  status: TaskClosureStatus,
+  evidence?: EngineeringTask['evidence'],
+): string[] {
+  if (task === null) return ['no active task exists'];
+  if (task.status !== 'queued') return [`task ${task.id} is not in a closable queued state`];
+  return validateEngineeringTask({
+    ...task,
+    status,
+    ...(evidence === undefined ? {} : { evidence }),
+  });
+}
+
 /** Both repository identity and branch prefix must pass before a write is attempted. */
 export function authorizeWriteTarget(repository: string, branch: string, allowedRepositories: readonly string[] = ['vikash7644/zenvora-lang']): boolean {
   if (!allowedRepositories.includes(repository) || !branch.startsWith(TASK_BRANCH_PREFIX)) return false;
