@@ -19,7 +19,7 @@ mod bytecode_v2;
 mod qvm;
 use qvm::{Op, Value};
 use qorvynt_qvm_core::{
-    binding_map_size, binding_size, ensure_value_depth, infer_function_return_kinds, OperandStack,
+    binding_map_size, binding_size, ensure_value_depth, infer_function_return_kinds, ExecutionBudget, OperandStack,
     pop_call_frame, push_call_frame,
     runtime_state_bytes_after_sizes, runtime_state_bytes_after_update, value_depth, value_size,
     value_to_string, verify_bytecode, CallFrame, MAX_CALL_DEPTH as QVM_MAX_CALL_DEPTH,
@@ -1590,16 +1590,12 @@ where
     let mut globals: HashMap<String, Value> = HashMap::new();
     let mut pc = 0usize;
     let mut call_stack: Vec<CallFrame> = Vec::new();
-    let mut steps = 0usize;
-    const MAX_STEPS: usize = 1_000_000;
+    let mut execution_budget = ExecutionBudget::new(1_000_000);
     if code.len() > MAX_BYTECODE_INSTRUCTIONS {
         return Err(format!("program instruction count exceeds safety limit ({MAX_BYTECODE_INSTRUCTIONS})"));
     }
     while pc < code.len() {
-        steps += 1;
-        if steps > MAX_STEPS {
-            return Err("execution exceeded safety limit (1,000,000 instructions)".into());
-        }
+        execution_budget.tick()?;
         if let Some(meter) = gas_meter.as_deref_mut() {
             let cost = match code.get(pc) {
                 Some(Op::Load(_)) => contract_gas::LOCAL_READ_GAS,
