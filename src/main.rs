@@ -18,7 +18,7 @@ mod tx_pool;
 mod bytecode_v2;
 mod qvm;
 use qvm::{Op, Value};
-use qorvynt_qvm_core::{binding_map_size, binding_size, ensure_value_depth, pop_stack_value, push_stack_value, runtime_state_bytes_after_sizes, runtime_state_bytes_after_update, value_size, value_to_string, MAX_RUNTIME_STATE_BYTES};
+use qorvynt_qvm_core::{binding_map_size, binding_size, check_map_capacity, ensure_value_depth, pop_stack_value, push_stack_value, runtime_state_bytes_after_sizes, runtime_state_bytes_after_update, set_indexed_value, value_size, value_to_string, MAX_COLLECTION_ITEMS, MAX_RUNTIME_STATE_BYTES};
 mod contract_state;
 mod contract_runtime;
 mod contract_gas;
@@ -1012,32 +1012,6 @@ fn compile_with_layout(source: &str) -> Result<(Vec<Op>, bytecode_v2::ProgramLay
 
 fn is_builtin(name: &str) -> bool { bytecode_v2::is_supported_builtin(name) }
 
-fn check_map_capacity(items: &std::collections::BTreeMap<String, Value>, key: &str) -> Result<(), String> {
-    if !items.contains_key(key) && items.len() >= MAX_COLLECTION_ITEMS {
-        return Err(format!("map exceeds safety limit ({MAX_COLLECTION_ITEMS} items)"));
-    }
-    Ok(())
-}
-
-fn set_indexed_value(collection: &mut Value, index: Value, value: Value) -> Result<(), String> {
-    match (collection, index) {
-        (Value::Array(items), Value::Int(index)) if index >= 0 => {
-            let slot = items.get_mut(index as usize).ok_or_else(|| format!("array index {index} out of bounds"))?;
-            *slot = value;
-            Ok(())
-        }
-        (Value::Array(_), Value::Int(index)) => Err(format!("array index {index} out of bounds")),
-        (Value::Array(_), _) => Err("type error: array index must be an integer".into()),
-        (Value::Map(items), Value::Str(key)) => {
-            check_map_capacity(items, &key)?;
-            items.insert(key, value);
-            Ok(())
-        }
-        (Value::Map(_), _) => Err("type error: map index must be a string".into()),
-        _ => Err("type error: indexed assignment expects an array or map".into()),
-    }
-}
-
 fn builtin(name: &str, args: Vec<Value>) -> Result<Value, String> {
     let value = builtin_unchecked(name, args)?;
     ensure_value_depth(&value)?;
@@ -1820,7 +1794,6 @@ const LEGACY_BYTECODE_HEADER: &str = "ZENVORA_BYTECODE 1";
 const MAX_SOURCE_BYTES: usize = 16 * 1024 * 1024;
 const MAX_SOURCE_TOKENS: usize = 1_000_000;
 const MAX_PARSE_NESTING: usize = 256;
-const MAX_COLLECTION_ITEMS: usize = 100_000;
 const MAX_BYTECODE_BYTES: usize = 16 * 1024 * 1024;
 const MAX_BYTECODE_INSTRUCTIONS: usize = 1_000_000;
 const MAX_BYTECODE_STRING_BYTES: usize = 1024 * 1024;
