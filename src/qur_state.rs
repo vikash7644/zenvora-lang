@@ -150,6 +150,8 @@ supply = 100000000
 /// Versioned commitment spanning native chain accounts, QUR tokens, and contract storage.
 /// This is a deterministic composition primitive; block execution/replay must still
 /// compute and verify it before it can be treated as a consensus state root.
+/// Combine native chain, token and contract roots for the future unified block state.
+#[allow(dead_code)] // Awaiting integration into deterministic chain replay.
 pub fn chain_execution_state_root(
     chain: &super::chain_runtime::ChainRuntime,
     ledger: &QurLedger,
@@ -170,6 +172,8 @@ pub fn chain_execution_state_root(
 
 /// Build a portable, root-checked snapshot for the QUR ledger + contract storage pair.
 /// This is suitable as an input to deterministic replay; it is not a consensus block format.
+/// Encode a portable token + contract snapshot for replay checkpoints.
+#[allow(dead_code)] // Awaiting integration into chain snapshot import/export.
 pub fn encode_execution_snapshot(
     ledger: &QurLedger,
     contracts: &ContractState,
@@ -184,6 +188,8 @@ pub fn encode_execution_snapshot(
 }
 
 /// Restore a bounded snapshot and verify its component-derived root before returning state.
+/// Decode and root-check a portable token + contract replay checkpoint.
+#[allow(dead_code)] // Awaiting integration into chain snapshot import/export.
 pub fn decode_execution_snapshot(
     value: &serde_json::Value,
 ) -> Result<(QurLedger, ContractState), String> {
