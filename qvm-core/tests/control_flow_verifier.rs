@@ -45,3 +45,14 @@ fn allows_a_conditional_branch_to_program_exit() {
         Instruction::Constant(Value::Bool(false)), Instruction::JumpIfFalse(2),
     ])).expect("the end of the instruction stream is a valid exit target");
 }
+
+#[test]
+fn max_stack_includes_operands_before_a_consuming_instruction() {
+    let verified = verify(program(vec![
+        Instruction::Constant(Value::Int(1)),
+        Instruction::Constant(Value::Int(2)),
+        Instruction::Add,
+        Instruction::Halt,
+    ])).expect("valid binary expression");
+    assert_eq!(verified.max_stack(), 2);
+}
