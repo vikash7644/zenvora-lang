@@ -1,6 +1,6 @@
 # QORVYNT Master Agent
 
-Status: **scaffold committed; build, connector authorization and deployment not yet verified**.
+Status: **task-scoped GitHub file-write gate implemented; latest CI/build and live connector authorization still pending verification**.
 
 This is a separate Eve agent application for coordinating verified engineering work in `vikash7644/zenvora-lang`. It does not modify the QORVYNT compiler or VM.
 
@@ -9,15 +9,17 @@ This is a separate Eve agent application for coordinating verified engineering w
 - `agent/agent.ts`: Eve agent configuration.
 - `agent/instructions.md`: mission, workstreams, security boundaries and required workflow.
 - `agent/extensions/github.ts`: repository-scoped GitHub Tools extension with explicit approval required for every exposed write tool.
-- `agent/task-contract.ts`: bounded task validator and write-scope preflight helpers.
+- `agent/task-contract.ts`: bounded task validator and exact-file / explicit-directory scope checks.
+- `agent/lib/active-task.ts` and `agent/tools/register_task.ts`: durable per-session task state, activated only after human approval.
+- `agent/tools/github__createOrUpdateFile.ts`: wraps the GitHub SDK writer and denies writes outside the active task scope before the GitHub request.
 - `agent/task-contract.test.mjs`: Node.js regression tests for task and path validation.
 - `.github/workflows/qorvynt-master-agent.yml`: dependency-install and Eve build workflow.
 - `DEPLOYMENT.md`: cloud setup, authorization and acceptance-test checklist.
 - `ARCHITECTURE.md`, `OPERATING_RULES.md`, `TASKS.md`: design and implementation backlog.
 
-The GitHub extension itself restricts repository and branch targets and requires human approval for branch creation, file writes and PR creation. The task-contract helpers are currently a separate preflight library: **they are not yet wired into the extension's actual write-call execution path**, so path-level checks must not be described as a runtime-enforced boundary yet.
+The GitHub extension restricts repository and branch targets. The file-write tool is overridden at the Eve agent root (the documented higher-precedence override) and checks the durable, owner-approved task's `allowed_paths` before delegating to the GitHub SDK writer. Directory scopes must use an explicit `/**` suffix; entries without it authorize one exact file. The task-registration tool and every GitHub write require human approval. The latest CI run is still pending, so compile/runtime behavior is not yet verified.
 
-This remains a scaffold, not a working autonomous agent. Connector authorization, sandboxed execution, durable task state, deployment and end-to-end autonomy are unverified.
+This remains an early agent implementation, not a verified autonomous agent. Durable task state and the write-path guard are implemented in source; connector authorization, sandboxed execution, deployment and end-to-end autonomy are unverified.
 
 ## Mission
 
@@ -52,7 +54,7 @@ The agent is not ready until it can:
 - build successfully in CI with captured logs;
 - read repository metadata, branches, files, open PRs and CI results;
 - create an isolated feature branch and commit changes after approval;
-- validate every changed path against a task's explicit scope in the actual write execution path;
+- validate every changed path against a task's explicit scope in the actual write execution path (implemented; CI/runtime verification pending);
 - run validation in an isolated sandbox and preserve exit status/logs;
 - open a draft PR with test evidence;
 - refuse to merge, release, transact or deploy production without explicit owner approval;
