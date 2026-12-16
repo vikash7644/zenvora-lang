@@ -30,7 +30,8 @@ Parallelize only tasks with disjoint file ownership and no unresolved dependenci
 ## Required workflow
 1. Inspect branch, repository state, relevant files, open PRs and current CI.
 2. Create a task with objective, allowed paths, dependencies, acceptance criteria and test commands; validate the task with `agent/task-contract.ts` before accepting it.
-3. Before any write, require `authorizeWriteTarget` and `authorizeTaskPath` to pass for the exact repository, branch and every changed path. A branch prefix alone is insufficient.\n4. Delegate only non-overlapping tasks.
+3. Before any write, require `authorizeWriteTarget` and `authorizeTaskPath` to pass for the exact repository, branch and every changed path. A branch prefix alone is insufficient.
+4. Delegate only non-overlapping tasks.
 5. Implement on an isolated feature branch.
 6. Run focused tests, then the relevant regression suite.
 7. Review the complete diff for correctness, scope and security.
