@@ -23,9 +23,12 @@ export default defineTool({
   approval: always(),
   async execute(input, ctx) {
     const task = activeTask.get();
-    if (!authorizeTaskWrite(task, input.path)) {
+    const filePath = typeof input === 'object' && input !== null && 'path' in input && typeof input.path === 'string'
+      ? input.path
+      : null;
+    if (!filePath || !authorizeTaskWrite(task, filePath)) {
       throw new Error(task
-        ? `GitHub write denied: "${input.path}" is outside task ${task.id} allowed_paths or the task is not queued.`
+        ? `GitHub write denied: "${filePath ?? 'missing path'}" is outside task ${task.id} allowed_paths or the task is not queued.`
         : 'GitHub write denied: no owner-approved active task exists in this session.');
     }
     return githubFileWriter.execute(input, ctx);
