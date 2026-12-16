@@ -20,9 +20,10 @@ test('accepts a bounded task contract', () => {
   assert.deepEqual(validateEngineeringTask(validTask), []);
 });
 
-test('rejects path traversal and absolute paths', () => {
-  assert.ok(validateEngineeringTask({ ...validTask, allowed_paths: ['../src/main.rs'] }).length > 0);
-  assert.ok(validateEngineeringTask({ ...validTask, allowed_paths: ['/tmp/evil'] }).length > 0);
+test('rejects path traversal, absolute paths and ambiguous path segments', () => {
+  for (const path of ['../src/main.rs', '/tmp/evil', '.', 'tests//parser', 'tests\\parser']) {
+    assert.ok(validateEngineeringTask({ ...validTask, allowed_paths: [path] }).length > 0, path);
+  }
 });
 
 test('done tasks require evidence', () => {
@@ -34,15 +35,34 @@ test('done tasks require evidence', () => {
   }), []);
 });
 
+test('rejects unknown nested evidence fields and malformed evidence results', () => {
+  assert.ok(validateEngineeringTask({
+    ...validTask,
+    evidence: [{ kind: 'test_output', reference: 'run:1', secret: 'unexpected' }],
+  }).some((error) => error.includes('evidence')));
+  assert.ok(validateEngineeringTask({
+    ...validTask,
+    evidence: [{ kind: 'test_output', reference: 'run:1', result: 42 }],
+  }).some((error) => error.includes('evidence')));
+});
+
+test('rejects unknown top-level task properties', () => {
+  assert.ok(validateEngineeringTask({ ...validTask, extra: true }).some((error) => error.includes('unexpected task property')));
+});
+
 test('write authorization requires exact repository and agent branch prefix', () => {
   assert.equal(authorizeWriteTarget('vikash7644/zenvora-lang', 'qorvynt-agent/parser-fix'), true);
   assert.equal(authorizeWriteTarget('vikash7644/zenvora-lang', 'main'), false);
   assert.equal(authorizeWriteTarget('other/repo', 'qorvynt-agent/parser-fix'), false);
   assert.equal(authorizeWriteTarget('vikash7644/zenvora-lang', 'qorvynt-agent/../main'), false);
+  assert.equal(authorizeWriteTarget('vikash7644/zenvora-lang', 'qorvynt-agent/'), false);
 });
 
 test('task paths are limited to explicit file or directory scopes', () => {
   assert.equal(authorizeTaskPath('tests/parser/cases.rs', ['tests/parser']), true);
   assert.equal(authorizeTaskPath('src/main.rs', ['tests/parser']), false);
   assert.equal(authorizeTaskPath('../secrets', ['.']), false);
+  assert.equal(authorizeTaskPath('tests/parser.rs', ['tests/parser']), false);
+  assert.equal(authorizeTaskPath('tests/parser/cases.rs', ['../tests']), false);
+  assert.equal(authorizeTaskPath('tests/parser/cases.rs', [42]), false);
 });
