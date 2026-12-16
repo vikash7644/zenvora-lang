@@ -8,6 +8,7 @@ use crate::Value;
 pub const MAX_VALUE_DEPTH: usize = 256;
 pub const MAX_VALUE_BYTES: usize = 16 * 1024 * 1024;
 pub const MAX_STACK_VALUE_BYTES: usize = 16 * 1024 * 1024;
+pub const MAX_STACK_VALUES: usize = 65_536;
 pub const MAX_RUNTIME_STATE_BYTES: usize = 64 * 1024 * 1024;
 
 pub const MAX_CALL_DEPTH: usize = 1_024;
@@ -21,6 +22,9 @@ pub struct OperandStack {
 
 impl OperandStack {
     pub fn push(&mut self, value: Value) -> Result<(), String> {
+        if self.values.len() >= MAX_STACK_VALUES {
+            return Err(format!("operand stack exceeds safety limit ({MAX_STACK_VALUES} values)"));
+        }
         let size = value_size(&value);
         let next = self.bytes.saturating_add(size);
         if next > MAX_STACK_VALUE_BYTES {
@@ -285,6 +289,17 @@ mod tests {
         assert!(pop_call_frame(&mut frames)
             .unwrap_err()
             .contains("outside a function"));
+    }
+
+    #[test]
+    fn operand_stack_rejects_too_many_values() {
+        let mut stack = OperandStack::default();
+        for _ in 0..MAX_STACK_VALUES {
+            stack.push(Value::Int(1)).unwrap();
+        }
+        let error = stack.push(Value::Int(2)).unwrap_err();
+        assert!(error.contains("operand stack exceeds safety limit"), "{error}");
+        assert_eq!(stack.len(), MAX_STACK_VALUES);
     }
 
     #[test]
