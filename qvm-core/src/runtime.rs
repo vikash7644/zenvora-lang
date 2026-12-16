@@ -12,6 +12,36 @@ pub const MAX_RUNTIME_STATE_BYTES: usize = 64 * 1024 * 1024;
 
 pub const MAX_CALL_DEPTH: usize = 1_024;
 
+/// Operand stack with centralized memory accounting and underflow handling.
+#[derive(Debug, Default)]
+pub struct OperandStack {
+    values: Vec<Value>,
+    bytes: usize,
+}
+
+impl OperandStack {
+    pub fn push(&mut self, value: Value) -> Result<(), String> {
+        let size = value_size(&value);
+        let next = self.bytes.saturating_add(size);
+        if next > MAX_STACK_VALUE_BYTES {
+            return Err(format!("operand stack values exceed safety limit ({MAX_STACK_VALUE_BYTES} bytes)"));
+        }
+        self.values.push(value);
+        self.bytes = next;
+        Ok(())
+    }
+
+    pub fn pop(&mut self, underflow: &str) -> Result<Value, String> {
+        let value = self.values.pop().ok_or_else(|| underflow.to_string())?;
+        self.bytes = self.bytes.saturating_sub(value_size(&value));
+        Ok(value)
+    }
+
+    pub fn len(&self) -> usize { self.values.len() }
+    pub fn is_empty(&self) -> bool { self.values.is_empty() }
+}
+
+
 /// Saved caller state for a function invocation.
 ///
 /// The active function's locals live in the VM's current environment; this frame
@@ -203,6 +233,16 @@ mod tests {
         assert!(pop_call_frame(&mut frames)
             .unwrap_err()
             .contains("outside a function"));
+    }
+
+    #[test]
+    fn operand_stack_owns_accounting_and_underflow() {
+        let mut stack = OperandStack::default();
+        stack.push(Value::Array(vec![Value::Int(3), Value::Str("qv".into())])).unwrap();
+        assert_eq!(stack.len(), 1);
+        assert!(matches!(stack.pop("empty").unwrap(), Value::Array(_)));
+        assert!(stack.is_empty());
+        assert_eq!(stack.pop("empty").unwrap_err(), "empty");
     }
 
     #[test]
