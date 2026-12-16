@@ -131,3 +131,8 @@ export function authorizeTaskPath(path: string, allowedPaths: readonly string[])
     (path === allowed || (allowed.endsWith('/**') && path.startsWith(`${allowed.slice(0, -3)}/`))),
   );
 }
+
+/** Deny file writes unless an approved queued task explicitly covers the target path. */
+export function authorizeTaskWrite(task: EngineeringTask | null, path: string): boolean {
+  return task !== null && task.status === 'queued' && authorizeTaskPath(path, task.allowed_paths);
+}
