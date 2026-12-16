@@ -1663,6 +1663,7 @@ fn run(code: &[Op]) -> Result<(), String> {
     run_with_output(code, &mut |line| println!("{line}"))
 }
 
+// Keep the CLI/reference runtime API stable while QVM owns instruction dispatch.
 fn run_with_output<F>(code: &[Op], output: &mut F) -> Result<(), String>
 where
     F: FnMut(String),
