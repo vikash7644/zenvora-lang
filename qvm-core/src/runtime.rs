@@ -23,7 +23,9 @@ pub struct OperandStack {
 impl OperandStack {
     pub fn push(&mut self, value: Value) -> Result<(), String> {
         if self.values.len() >= MAX_STACK_VALUES {
-            return Err(format!("operand stack exceeds safety limit ({MAX_STACK_VALUES} values)"));
+            return Err(format!(
+                "operand stack exceeds safety limit ({MAX_STACK_VALUES} values)"
+            ));
         }
         let size = value_size(&value);
         let next = self.bytes.saturating_add(size);
@@ -298,7 +300,10 @@ mod tests {
             stack.push(Value::Int(1)).unwrap();
         }
         let error = stack.push(Value::Int(2)).unwrap_err();
-        assert!(error.contains("operand stack exceeds safety limit"), "{error}");
+        assert!(
+            error.contains("operand stack exceeds safety limit"),
+            "{error}"
+        );
         assert_eq!(stack.len(), MAX_STACK_VALUES);
     }
 
