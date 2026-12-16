@@ -25,7 +25,7 @@ export default defineTool({
     const currentTask = activeTask.get();
     if (currentTask !== null) {
       throw new Error(
-        `Task registration denied: ${currentTask.id} is already active (status: ${currentTask.status}). Finish or explicitly reset the current task before registering another one.`,
+        `Task registration denied: ${currentTask.id} is already active (status: ${currentTask.status}). Start a fresh agent session before registering another task.`,
       );
     }
     const errors = validateEngineeringTask(input);
