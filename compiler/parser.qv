@@ -268,8 +268,13 @@ fn validate_parser_nesting(tokens) {
   define depth := 0
   define unary_depth := 0
   define i := 0
-  repeat i < len(tokens) {
-    define value := get(at(tokens, i), "value")
+  define token_count := len(tokens)
+  # This hot validation loop uses direct indexed reads instead of calling the
+  # tiny at() helper for every token; the compiler frontend has a strict VM
+  # instruction budget, so avoid a function call per token.
+  repeat i < token_count {
+    define current_token := get(tokens, i)
+    define value := get(current_token, "value")
     if value == "(" or value == "[" or value == "{" {
       depth := depth + 1
       if depth > 256 {
