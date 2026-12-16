@@ -18,7 +18,7 @@ mod tx_pool;
 mod bytecode_v2;
 mod qvm;
 use qvm::{Op, Value};
-use qorvynt_qvm_core::verify_bytecode;
+use qorvynt_qvm_core::{infer_function_return_kinds, verify_bytecode};
 mod contract_state;
 mod contract_runtime;
 mod contract_gas;
