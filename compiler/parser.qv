@@ -57,23 +57,23 @@ fn parse_postfix(tokens, pos) {
   }
   define base := get(base_result, "ast")
   define next := get(base_result, "pos")
-  repeat next < len(tokens) and (get(at(tokens, next), "value") == "(" or get(at(tokens, next), "value") == "[") {
+  repeat next < len(tokens) and (get(get(tokens, next), "value") == "(" or get(get(tokens, next), "value") == "[") {
     # Every postfix suffix must consume at least one token. Fail closed if a
     # future parser change accidentally leaves the cursor unchanged.
     define iteration_start := next
-    define opener := get(at(tokens, next), "value")
+    define opener := get(get(tokens, next), "value")
     define ln := get(base, "line")
     if opener == "(" {
       define args := array()
       next := next + 1
-      if next < len(tokens) and get(at(tokens, next), "value") != ")" {
+      if next < len(tokens) and get(get(tokens, next), "value") != ")" {
         define arg_result := parse_expr(tokens, next)
         if get(arg_result, "error") != "" {
           return arg_result
         }
         args := push(args, get(arg_result, "ast"))
         next := get(arg_result, "pos")
-        repeat next < len(tokens) and get(at(tokens, next), "value") == "," {
+        repeat next < len(tokens) and get(get(tokens, next), "value") == "," {
           next := next + 1
           define more_arg := parse_expr(tokens, next)
           if get(more_arg, "error") != "" {
@@ -83,7 +83,7 @@ fn parse_postfix(tokens, pos) {
           next := get(more_arg, "pos")
         }
       }
-      if next >= len(tokens) or get(at(tokens, next), "value") != ")" {
+      if next >= len(tokens) or get(get(tokens, next), "value") != ")" {
         return result("", next, "expected closing parenthesis in call")
       }
       base := node("call", "", base, args, ln)
@@ -95,7 +95,7 @@ fn parse_postfix(tokens, pos) {
         return index_result
       }
       next := get(index_result, "pos")
-      if next >= len(tokens) or get(at(tokens, next), "value") != "]" {
+      if next >= len(tokens) or get(get(tokens, next), "value") != "]" {
         return result("", next, "expected closing bracket after index")
       }
       base := node("index", "", base, get(index_result, "ast"), ln)
@@ -133,8 +133,8 @@ fn parse_mul(tokens, pos) {
   define left := get(left_result, "ast")
   define next := get(left_result, "pos")
   define ln := get(left, "line")
-  repeat next < len(tokens) and get(at(tokens, next), "line") == ln and (get(at(tokens, next), "value") == "*" or get(at(tokens, next), "value") == "/") {
-    define op := get(at(tokens, next), "value")
+  repeat next < len(tokens) and get(get(tokens, next), "line") == ln and (get(get(tokens, next), "value") == "*" or get(get(tokens, next), "value") == "/") {
+    define op := get(get(tokens, next), "value")
     define right_result := parse_unary(tokens, next + 1)
     if get(right_result, "error") != "" {
       return right_result
@@ -154,8 +154,8 @@ fn parse_add(tokens, pos) {
   define left := get(left_result, "ast")
   define next := get(left_result, "pos")
   define ln := get(left, "line")
-  repeat next < len(tokens) and get(at(tokens, next), "line") == ln and (get(at(tokens, next), "value") == "+" or get(at(tokens, next), "value") == "-") {
-    define op := get(at(tokens, next), "value")
+  repeat next < len(tokens) and get(get(tokens, next), "line") == ln and (get(get(tokens, next), "value") == "+" or get(get(tokens, next), "value") == "-") {
+    define op := get(get(tokens, next), "value")
     define right_result := parse_mul(tokens, next + 1)
     if get(right_result, "error") != "" {
       return right_result
@@ -175,8 +175,8 @@ fn parse_compare(tokens, pos) {
   define left := get(left_result, "ast")
   define next := get(left_result, "pos")
   define ln := get(left, "line")
-  repeat next < len(tokens) and get(at(tokens, next), "line") == ln and (get(at(tokens, next), "value") == "==" or get(at(tokens, next), "value") == "!=" or get(at(tokens, next), "value") == "<" or get(at(tokens, next), "value") == "<=" or get(at(tokens, next), "value") == ">" or get(at(tokens, next), "value") == ">=") {
-    define op := get(at(tokens, next), "value")
+  repeat next < len(tokens) and get(get(tokens, next), "line") == ln and (get(get(tokens, next), "value") == "==" or get(get(tokens, next), "value") == "!=" or get(get(tokens, next), "value") == "<" or get(get(tokens, next), "value") == "<=" or get(get(tokens, next), "value") == ">" or get(get(tokens, next), "value") == ">=") {
+    define op := get(get(tokens, next), "value")
     define right_result := parse_add(tokens, next + 1)
     if get(right_result, "error") != "" {
       return right_result
@@ -196,8 +196,8 @@ fn parse_and(tokens, pos) {
   define left := get(left_result, "ast")
   define next := get(left_result, "pos")
   define ln := get(left, "line")
-  repeat next < len(tokens) and get(at(tokens, next), "line") == ln and get(at(tokens, next), "value") == "and" {
-    define op := get(at(tokens, next), "value")
+  repeat next < len(tokens) and get(get(tokens, next), "line") == ln and get(get(tokens, next), "value") == "and" {
+    define op := get(get(tokens, next), "value")
     define right_result := parse_compare(tokens, next + 1)
     if get(right_result, "error") != "" {
       return right_result
@@ -216,7 +216,7 @@ fn parse_expr(tokens, pos) {
   define left := get(left_result, "ast")
   define next := get(left_result, "pos")
   define ln := get(left, "line")
-  repeat next < len(tokens) and get(at(tokens, next), "line") == ln and get(at(tokens, next), "value") == "or" {
+  repeat next < len(tokens) and get(get(tokens, next), "line") == ln and get(get(tokens, next), "value") == "or" {
     define right_result := parse_and(tokens, next + 1)
     if get(right_result, "error") != "" {
       return right_result
