@@ -11,23 +11,45 @@ const MAX_BYTECODE_INSTRUCTIONS: usize = 1_000_000;
 const MAX_STACK_VALUES: usize = 65_536;
 
 fn valid_identifier(name: &str) -> bool {
-    if name.is_empty() || !name.chars().enumerate().all(|(index, ch)| {
-        ch == '_' || ch.is_ascii_alphanumeric() && (index > 0 || !ch.is_ascii_digit())
-    }) {
+    if name.is_empty()
+        || !name.chars().enumerate().all(|(index, ch)| {
+            ch == '_' || ch.is_ascii_alphanumeric() && (index > 0 || !ch.is_ascii_digit())
+        })
+    {
         return false;
     }
     // These words are recognized by the lexer or statement parser and cannot
     // safely act as ordinary variable, function, parameter, or state names.
     !matches!(
         name,
-        "true" | "false" | "and" | "or" | "not" |
-        "define" | "show" | "print" | "if" | "otherwise" | "repeat" |
-        "break" | "continue" | "return" | "call" | "fn" | "use" |
-        "contract" | "state" | "action" | "view"
+        "true"
+            | "false"
+            | "and"
+            | "or"
+            | "not"
+            | "define"
+            | "show"
+            | "print"
+            | "if"
+            | "otherwise"
+            | "repeat"
+            | "break"
+            | "continue"
+            | "return"
+            | "call"
+            | "fn"
+            | "use"
+            | "contract"
+            | "state"
+            | "action"
+            | "view"
     )
 }
 
-pub fn infer_function_return_kinds(code: &[Op], entries: &[usize]) -> Result<HashSet<usize>, String> {
+pub fn infer_function_return_kinds(
+    code: &[Op],
+    entries: &[usize],
+) -> Result<HashSet<usize>, String> {
     // Infer return behavior from control flow, not from the mere presence of a
     // RETURN_VALUE opcode. Dead code after an unconditional return must not change a
     // function's call-site stack effect. Mixed reachable void/value returns are rejected
@@ -47,14 +69,24 @@ pub fn infer_function_return_kinds(code: &[Op], entries: &[usize]) -> Result<Has
                 Op::Return => saw_void_return = true,
                 Op::ReturnValue => saw_value_return = true,
                 Op::Jump(target) => {
-                    if *target >= entry && *target < end { pending.push(*target); }
+                    if *target >= entry && *target < end {
+                        pending.push(*target);
+                    }
                 }
-                Op::JumpIfFalse(target) | Op::JumpIfFalseKeep(target) | Op::JumpIfTrueKeep(target) => {
-                    if *target >= entry && *target < end { pending.push(*target); }
-                    if pc + 1 < end { pending.push(pc + 1); }
+                Op::JumpIfFalse(target)
+                | Op::JumpIfFalseKeep(target)
+                | Op::JumpIfTrueKeep(target) => {
+                    if *target >= entry && *target < end {
+                        pending.push(*target);
+                    }
+                    if pc + 1 < end {
+                        pending.push(pc + 1);
+                    }
                 }
                 _ => {
-                    if pc + 1 < end { pending.push(pc + 1); }
+                    if pc + 1 < end {
+                        pending.push(pc + 1);
+                    }
                 }
             }
         }
@@ -73,27 +105,44 @@ pub fn verify_bytecode(code: &[Op]) -> Result<(), String> {
         return Ok(());
     }
     if code.len() > MAX_BYTECODE_INSTRUCTIONS {
-        return Err(format!("bytecode instruction count exceeds safety limit ({MAX_BYTECODE_INSTRUCTIONS})"));
+        return Err(format!(
+            "bytecode instruction count exceeds safety limit ({MAX_BYTECODE_INSTRUCTIONS})"
+        ));
     }
 
-    let main_exit = code.iter().position(|op| matches!(op, Op::Jump(target) if *target == code.len()))
+    let main_exit = code
+        .iter()
+        .position(|op| matches!(op, Op::Jump(target) if *target == code.len()))
         .ok_or("bytecode verifier: missing main-program exit jump")?;
 
-    let mut entries: Vec<usize> = code.iter().filter_map(|op| {
-        if let Op::CallTarget { target, .. } = op { Some(*target) } else { None }
-    }).collect();
+    let mut entries: Vec<usize> = code
+        .iter()
+        .filter_map(|op| {
+            if let Op::CallTarget { target, .. } = op {
+                Some(*target)
+            } else {
+                None
+            }
+        })
+        .collect();
     entries.sort_unstable();
     entries.dedup();
 
     for entry in &entries {
         if *entry == 0 || *entry <= main_exit || *entry >= code.len() {
-            return Err(format!("bytecode verifier: invalid function entry point {entry}"));
+            return Err(format!(
+                "bytecode verifier: invalid function entry point {entry}"
+            ));
         }
     }
     let mut function_params: HashMap<usize, Vec<String>> = HashMap::new();
     for (index, op) in code.iter().enumerate() {
         match op {
-            Op::CallTarget { target, params, arg_count } => {
+            Op::CallTarget {
+                target,
+                params,
+                arg_count,
+            } => {
                 if entries.binary_search(target).is_err() {
                     return Err(format!("bytecode verifier: call at instruction {index} does not target a function entry"));
                 }
@@ -110,16 +159,27 @@ pub fn verify_bytecode(code: &[Op]) -> Result<(), String> {
                 let mut seen_params = HashSet::new();
                 for name in params {
                     if !valid_identifier(name) {
-                        return Err(format!("bytecode verifier: function entry {target} has invalid parameter name"));
+                        return Err(format!(
+                            "bytecode verifier: function entry {target} has invalid parameter name"
+                        ));
                     }
                     if !seen_params.insert(name) {
-                        return Err(format!("bytecode verifier: function entry {target} has duplicate parameter"));
+                        return Err(format!(
+                            "bytecode verifier: function entry {target} has duplicate parameter"
+                        ));
                     }
                 }
-            },
-            Op::Jump(target) | Op::JumpIfFalse(target) | Op::JumpIfFalseKeep(target) | Op::JumpIfTrueKeep(target)
+            }
+            Op::Jump(target)
+            | Op::JumpIfFalse(target)
+            | Op::JumpIfFalseKeep(target)
+            | Op::JumpIfTrueKeep(target)
                 if *target > code.len() =>
-                return Err(format!("bytecode verifier: jump at instruction {index} has invalid target {target}")),
+            {
+                return Err(format!(
+                    "bytecode verifier: jump at instruction {index} has invalid target {target}"
+                ))
+            }
             _ => {}
         }
     }
@@ -133,7 +193,9 @@ pub fn verify_bytecode(code: &[Op]) -> Result<(), String> {
     }
 
     for (start, end, is_main) in regions {
-        if start >= end { continue; }
+        if start >= end {
+            continue;
+        }
         let mut depths: HashMap<usize, usize> = HashMap::new();
         let mut pending = vec![(start, 0usize)];
         while let Some((pc, incoming_depth)) = pending.pop() {
@@ -144,7 +206,9 @@ pub fn verify_bytecode(code: &[Op]) -> Result<(), String> {
                 continue;
             }
             if pc < start || pc > end || pc >= code.len() {
-                return Err(format!("bytecode verifier: control flow escapes region at instruction {pc}"));
+                return Err(format!(
+                    "bytecode verifier: control flow escapes region at instruction {pc}"
+                ));
             }
             if let Some(previous) = depths.get(&pc) {
                 if *previous != incoming_depth {
@@ -157,30 +221,64 @@ pub fn verify_bytecode(code: &[Op]) -> Result<(), String> {
             let op = &code[pc];
             let (required, delta): (usize, isize) = match op {
                 Op::Push(_) | Op::PushString(_) | Op::PushBool(_) | Op::Load(_) => (0, 1),
-                Op::Store(_) | Op::Declare(_) | Op::Print | Op::Neg | Op::Not | Op::ReturnValue | Op::JumpIfFalse(_) => (1, -1),
+                Op::Store(_)
+                | Op::Declare(_)
+                | Op::Print
+                | Op::Neg
+                | Op::Not
+                | Op::ReturnValue
+                | Op::JumpIfFalse(_) => (1, -1),
                 Op::SetIndex(_) => (2, -2),
                 Op::Index => (2, -1),
-                Op::Add | Op::Sub | Op::Mul | Op::Div | Op::And | Op::Or | Op::Eq | Op::Ne | Op::Lt | Op::Le | Op::Gt | Op::Ge => (2, -1),
+                Op::Add
+                | Op::Sub
+                | Op::Mul
+                | Op::Div
+                | Op::And
+                | Op::Or
+                | Op::Eq
+                | Op::Ne
+                | Op::Lt
+                | Op::Le
+                | Op::Gt
+                | Op::Ge => (2, -1),
                 Op::JumpIfFalseKeep(_) | Op::JumpIfTrueKeep(_) => (1, 0),
                 Op::Jump(_) | Op::Return => (0, 0),
                 Op::Builtin(_, count) => (*count, 1 - *count as isize),
-                Op::CallTarget { target, arg_count, .. } => (*arg_count, -(*arg_count as isize) + if returns_value.contains(target) { 1 } else { 0 }),
-                Op::Call(name, _) => return Err(format!("bytecode verifier: unresolved call '{name}' at instruction {pc}")),
+                Op::CallTarget {
+                    target, arg_count, ..
+                } => (
+                    *arg_count,
+                    -(*arg_count as isize) + if returns_value.contains(target) { 1 } else { 0 },
+                ),
+                Op::Call(name, _) => {
+                    return Err(format!(
+                        "bytecode verifier: unresolved call '{name}' at instruction {pc}"
+                    ))
+                }
             };
             if incoming_depth < required {
-                return Err(format!("bytecode verifier: operand stack underflow at instruction {pc}"));
+                return Err(format!(
+                    "bytecode verifier: operand stack underflow at instruction {pc}"
+                ));
             }
             let outgoing_depth = if delta < 0 {
                 incoming_depth - (-delta) as usize
             } else {
-                incoming_depth.checked_add(delta as usize).ok_or("bytecode verifier: stack depth overflow")?
+                incoming_depth
+                    .checked_add(delta as usize)
+                    .ok_or("bytecode verifier: stack depth overflow")?
             };
             if outgoing_depth > MAX_STACK_VALUES {
-                return Err(format!("bytecode verifier: operand stack exceeds safety limit at instruction {pc}"));
+                return Err(format!(
+                    "bytecode verifier: operand stack exceeds safety limit at instruction {pc}"
+                ));
             }
 
             let mut enqueue = |target: usize, depth: usize| -> Result<(), String> {
-                if target == code.len() && is_main { return Ok(()); }
+                if target == code.len() && is_main {
+                    return Ok(());
+                }
                 if target < start || target >= end {
                     return Err(format!("bytecode verifier: jump at instruction {pc} escapes its code region to {target}"));
                 }
@@ -190,19 +288,30 @@ pub fn verify_bytecode(code: &[Op]) -> Result<(), String> {
             match op {
                 Op::Jump(target) => {
                     if is_main && pc == main_exit && *target == code.len() {
-                        if outgoing_depth != 0 { return Err(format!("bytecode verifier: main program exits with {outgoing_depth} value(s) left on the operand stack")); }
+                        if outgoing_depth != 0 {
+                            return Err(format!("bytecode verifier: main program exits with {outgoing_depth} value(s) left on the operand stack"));
+                        }
                         continue;
                     }
                     enqueue(*target, outgoing_depth)?;
                 }
-                Op::JumpIfFalse(target) | Op::JumpIfFalseKeep(target) | Op::JumpIfTrueKeep(target) => {
+                Op::JumpIfFalse(target)
+                | Op::JumpIfFalseKeep(target)
+                | Op::JumpIfTrueKeep(target) => {
                     enqueue(*target, outgoing_depth)?;
-                    if pc + 1 < end { pending.push((pc + 1, outgoing_depth)); }
-                    else if !is_main { return Err(format!("bytecode verifier: function falls through at instruction {pc}")); }
+                    if pc + 1 < end {
+                        pending.push((pc + 1, outgoing_depth));
+                    } else if !is_main {
+                        return Err(format!(
+                            "bytecode verifier: function falls through at instruction {pc}"
+                        ));
+                    }
                 }
                 Op::Return | Op::ReturnValue => {
                     if is_main {
-                        return Err(format!("bytecode verifier: return instruction outside a function at {pc}"));
+                        return Err(format!(
+                            "bytecode verifier: return instruction outside a function at {pc}"
+                        ));
                     }
                     let expected_depth = if matches!(op, Op::ReturnValue) { 1 } else { 0 };
                     if incoming_depth != expected_depth {
@@ -212,15 +321,25 @@ pub fn verify_bytecode(code: &[Op]) -> Result<(), String> {
                     }
                 }
                 Op::CallTarget { .. } => {
-                    if pc + 1 < end { pending.push((pc + 1, outgoing_depth)); }
-                    else if !is_main { return Err(format!("bytecode verifier: function falls through at instruction {pc}")); }
+                    if pc + 1 < end {
+                        pending.push((pc + 1, outgoing_depth));
+                    } else if !is_main {
+                        return Err(format!(
+                            "bytecode verifier: function falls through at instruction {pc}"
+                        ));
+                    }
                 }
                 _ => {
-                    if pc + 1 < end { pending.push((pc + 1, outgoing_depth)); }
-                    else if is_main {
-                        return Err(format!("bytecode verifier: main program falls through at instruction {pc}"));
+                    if pc + 1 < end {
+                        pending.push((pc + 1, outgoing_depth));
+                    } else if is_main {
+                        return Err(format!(
+                            "bytecode verifier: main program falls through at instruction {pc}"
+                        ));
                     } else {
-                        return Err(format!("bytecode verifier: function falls through at instruction {pc}"));
+                        return Err(format!(
+                            "bytecode verifier: function falls through at instruction {pc}"
+                        ));
                     }
                 }
             }
