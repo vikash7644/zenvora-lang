@@ -71,3 +71,38 @@ pub(super) fn execute(code: &[Op]) -> Result<Option<Vec<String>>, String> {
         .map_err(|error| format!("QVM core execution failed: {error}"))?;
     Ok(Some(execution.output))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::execute;
+    use crate::qvm::Op;
+
+    #[test]
+    fn executes_supported_integer_programs_in_standalone_core() {
+        let code = vec![Op::Push(20), Op::Push(22), Op::Add, Op::Print];
+        assert_eq!(execute(&code).unwrap(), Some(vec!["42".to_string()]));
+    }
+
+    #[test]
+    fn leaves_builtin_programs_on_legacy_executor() {
+        let code = vec![Op::Push(1), Op::Builtin("len".into(), 1), Op::Print];
+        assert_eq!(execute(&code).unwrap(), None);
+    }
+
+    #[test]
+    fn leaves_string_concatenation_on_legacy_executor() {
+        let code = vec![
+            Op::PushString("qor".into()),
+            Op::PushString("vynt".into()),
+            Op::Add,
+            Op::Print,
+        ];
+        assert_eq!(execute(&code).unwrap(), None);
+    }
+
+    #[test]
+    fn reports_checked_runtime_errors_from_core() {
+        let code = vec![Op::Push(9), Op::Push(0), Op::Div, Op::Print];
+        assert!(execute(&code).is_err());
+    }
+}
