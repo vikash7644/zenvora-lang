@@ -126,6 +126,23 @@ pub fn pop_call_frame(frames: &mut Vec<CallFrame>) -> Result<CallFrame, String> 
         .ok_or_else(|| "return used outside a function call".to_string())
 }
 
+/// Bounded function-call stack owned by the reusable QVM runtime.
+#[derive(Debug, Default)]
+pub struct CallStack {
+    frames: Vec<CallFrame>,
+}
+
+impl CallStack {
+    /// Save the caller and enforce the configured maximum nesting depth.
+    pub fn push(&mut self, return_pc: usize, caller_vars: HashMap<String, Value>, max_depth: usize) -> Result<(), String> {
+        push_call_frame(&mut self.frames, return_pc, caller_vars, max_depth)
+    }
+    /// Restore the most recent caller frame.
+    pub fn pop(&mut self) -> Result<CallFrame, String> { pop_call_frame(&mut self.frames) }
+    pub fn is_empty(&self) -> bool { self.frames.is_empty() }
+    pub fn len(&self) -> usize { self.frames.len() }
+}
+
 /// Resolve a variable using QORVYNT's local-before-global lookup rule.
 pub fn load_variable<'a>(
     locals: &'a HashMap<String, Value>,
@@ -436,6 +453,21 @@ mod tests {
         .unwrap();
         assert_eq!(env.load("items"), Some(&Value::Array(vec![Value::Int(2)])));
         assert_eq!(env.state_bytes, before);
+    }
+
+    #[test]
+    fn call_stack_owns_depth_limit_and_frame_restoration() {
+        let mut stack = CallStack::default();
+        let mut caller = HashMap::new();
+        caller.insert("x".to_string(), Value::Int(9));
+        stack.push(17, caller.clone(), 1).unwrap();
+        assert_eq!(stack.len(), 1);
+        assert!(stack.push(18, HashMap::new(), 1).is_err());
+        let frame = stack.pop().unwrap();
+        assert_eq!(frame.return_pc, 17);
+        assert_eq!(frame.caller_vars, caller);
+        assert!(stack.is_empty());
+        assert!(stack.pop().unwrap_err().contains("outside a function"));
     }
 
     #[test]
