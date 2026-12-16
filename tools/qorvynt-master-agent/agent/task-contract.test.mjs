@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   authorizeTaskPath,
+  resolveGitHubWriteTarget,
   authorizeTaskWrite,
   authorizeWriteTarget,
   validateEngineeringTask,
@@ -49,6 +50,22 @@ test('rejects unknown nested evidence fields and malformed evidence results', ()
 
 test('rejects unknown top-level task properties', () => {
   assert.ok(validateEngineeringTask({ ...validTask, extra: true }).some((error) => error.includes('unexpected task property')));
+});
+
+test('resolves omitted owner and repo to the locked QORVYNT repository', () => {
+  assert.deepEqual(resolveGitHubWriteTarget({
+    branch: 'qorvynt-agent/parser-fix',
+    path: 'src/parser.rs',
+  }), {
+    owner: 'vikash7644',
+    repo: 'zenvora-lang',
+    repository: 'vikash7644/zenvora-lang',
+    branch: 'qorvynt-agent/parser-fix',
+    filePath: 'src/parser.rs',
+  });
+  assert.equal(resolveGitHubWriteTarget({ branch: 'qorvynt-agent/fix' }) , null);
+  assert.equal(resolveGitHubWriteTarget({ owner: '', branch: 'qorvynt-agent/fix', path: 'src/lib.rs' }), null);
+  assert.equal(resolveGitHubWriteTarget({ owner: 42, branch: 'qorvynt-agent/fix', path: 'src/lib.rs' }), null);
 });
 
 test('write authorization requires exact repository and agent branch prefix', () => {
