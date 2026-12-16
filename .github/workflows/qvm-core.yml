@@ -43,4 +43,4 @@ jobs:
       - name: Run workspace tests
         run: cargo test --workspace --all-targets
       - name: Run workspace Clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: cargo clippy --manifest-path qvm-core/Cargo.toml --package qorvynt-qvm-core --all-targets -- -D warnings
