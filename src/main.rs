@@ -19,7 +19,7 @@ mod bytecode_v2;
 mod qvm;
 use qvm::{Op, Value};
 use qorvynt_qvm_core::{
-    binding_map_size, binding_size, ensure_value_depth, infer_function_return_kinds, ExecutionBudget, OperandStack,
+    binding_map_size, binding_size, ensure_value_depth, infer_function_return_kinds, load_variable, ExecutionBudget, OperandStack,
     pop_call_frame, push_call_frame,
     runtime_state_bytes_after_sizes, runtime_state_bytes_after_update, value_depth, value_size,
     value_to_string, verify_bytecode, CallFrame, MAX_CALL_DEPTH as QVM_MAX_CALL_DEPTH, MAX_STACK_VALUES,
@@ -1613,7 +1613,7 @@ where
             Op::Push(n) => stack.push(Value::Int(*n))?,
             Op::PushString(value) => stack.push(Value::Str(value.clone()))?,
             Op::PushBool(value) => stack.push(Value::Bool(*value))?,
-            Op::Load(name) => { let value = vars.get(name).or_else(|| globals.get(name)).cloned().ok_or_else(|| format!("undefined variable '{name}'"))?; stack.push(value)?; },
+            Op::Load(name) => { let value = load_variable(&vars, &globals, name).cloned().ok_or_else(|| format!("undefined variable '{name}'"))?; stack.push(value)?; },
             Op::Store(name) => {
                 let value = stack.pop("VM stack underflow")?;
                 if let Some(old) = vars.get(name) {
@@ -1649,7 +1649,7 @@ where
             Op::SetIndex(name) => {
                 let value = stack.pop("VM stack underflow while reading indexed value")?;
                 let index = stack.pop("VM stack underflow while reading collection index")?;
-                let old_binding = vars.get(name).or_else(|| globals.get(name))
+                let old_binding = load_variable(&vars, &globals, name)
                     .ok_or_else(|| format!("undefined variable '{name}'"))?;
                 let old_binding_size = binding_size(name, old_binding);
                 if vars.contains_key(name) {
@@ -1659,7 +1659,7 @@ where
                     let collection = globals.get_mut(name).ok_or_else(|| format!("undefined variable '{name}'"))?;
                     set_indexed_value(collection, index, value)?;
                 }
-                let updated = vars.get(name).or_else(|| globals.get(name))
+                let updated = load_variable(&vars, &globals, name)
                     .ok_or_else(|| format!("undefined variable '{name}'"))?;
                 ensure_value_depth(updated)?;
                 let next = runtime_state_bytes_after_sizes(runtime_state_bytes, old_binding_size, binding_size(name, updated))?;
