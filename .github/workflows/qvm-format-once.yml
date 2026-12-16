@@ -1,0 +1,31 @@
+name: One-time QVM formatter
+on:
+  push:
+    branches:
+      - qorvynt-agent/qvm-verifier-stage2
+    paths:
+      - "qvm-core/src/verifier.rs"
+      - ".github/workflows/qvm-format-once.yml"
+permissions:
+  contents: write
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - name: Format extracted verifier and commit formatter output
+        run: |
+          rustfmt qvm-core/src/verifier.rs
+          if ! git diff --quiet -- qvm-core/src/verifier.rs; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add qvm-core/src/verifier.rs
+            git commit -m "style(qvm): apply rustfmt to extracted verifier"
+            git push
+          fi
