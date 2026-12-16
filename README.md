@@ -56,6 +56,7 @@ The live implementation checklist, known limitations, and CI completion gates ar
 - `docs/technical_spec.md` — legacy draft architecture for the former chain prototype; planned migration to the separate BHYVORIX Chain repository.
 - `examples/token.qvt` — illustrative smart-contract DSL draft; not executable by the current compiler.
 - `website/` — static responsive ecosystem landing page.
+- `tools/qorvynt-master-agent/` — human-approved Eve engineering coordinator and task-scoped GitHub write guardrails (in development).
 
 ## See QORVYNT code in action
 
