@@ -1,13 +1,11 @@
 //! QORVYNT Virtual Machine artifact boundary.
 //!
-//! This module owns the QVM-specific compile/load/run entry points. The current
-//! instruction executor is still hosted by the Rust reference CLI; moving this
-//! boundary out first gives the runtime a stable seam for later extraction.
+//! Instruction and runtime-value types live in the compiler-independent
+//! `qorvynt-qvm-core` crate. The artifact loader and execution adapter remain
+//! in the reference CLI for now; the next extraction stage will move these
+//! behind a standalone runner API.
 
-mod bytecode;
-mod value;
-pub(crate) use bytecode::Op;
-pub(crate) use value::Value;
+pub(crate) use qorvynt_qvm_core::{Op, Value};
 
 use super::{deserialize_bytecode_v2, read_bytecode_source, run, write_bytecode_v2};
 
