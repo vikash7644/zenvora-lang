@@ -48,3 +48,44 @@ fn variables_are_scoped_to_execution() {
     assert_eq!(result.variables.get("answer"), Some(&Value::Int(7)));
     assert_eq!(result.output, vec!["7"]);
 }
+
+#[test]
+fn rejects_jump_targets_past_program_end() {
+    let p = Program::new(vec![I::Jump(3), I::Halt]);
+    assert!(verify(p).is_err());
+}
+
+#[test]
+fn permits_jump_to_program_end_as_exit() {
+    let p = Program::new(vec![I::Jump(1)]);
+    let verified = verify(p).unwrap();
+    let result = Vm::default().execute(&verified).unwrap();
+    assert!(result.output.is_empty());
+}
+
+#[test]
+fn division_by_zero_returns_runtime_error() {
+    let p = Program::new(vec![
+        I::Constant(Value::Int(9)),
+        I::Constant(Value::Int(0)),
+        I::Divide,
+        I::Halt,
+    ]);
+    assert!(Vm::default().execute(&verify(p).unwrap()).is_err());
+}
+
+#[test]
+fn updates_declared_variable() {
+    let p = Program::new(vec![
+        I::Constant(Value::Int(1)),
+        I::Declare("counter".into()),
+        I::Constant(Value::Int(2)),
+        I::Store("counter".into()),
+        I::Load("counter".into()),
+        I::Print,
+        I::Halt,
+    ]);
+    let result = Vm::default().execute(&verify(p).unwrap()).unwrap();
+    assert_eq!(result.output, vec!["2"]);
+    assert_eq!(result.variables.get("counter"), Some(&Value::Int(2)));
+}
