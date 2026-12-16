@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@github-tools/eve-extension": "^1.0.0",
+    "@github-tools/eve-extension": "^0.15.1",
     "@vercel/connect": "^2.7.0",
     "eve": "^1.0.0-rc.6"
   },
