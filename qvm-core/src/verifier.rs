@@ -1,4 +1,4 @@
-use crate::{
+use super::{
     error::{VmError, VmResult},
     instruction::{Instruction, Program},
 };
