@@ -6,6 +6,7 @@ It currently provides:
 - Public `Op` instruction and `Value` runtime types.
 - Recursive runtime value depth and estimated-size accounting.
 - Bounded operand-stack push/pop helpers with byte accounting.
+- Variable binding and call-frame state memory accounting.
 
 The interpreter execution loop, variable environments, builtins, bytecode decoder/verifier, compiler, host I/O, and standalone runner remain in the main `qorvynt` package. Do not describe this crate as a complete or independently runnable VM yet.
 
