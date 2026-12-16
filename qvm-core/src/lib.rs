@@ -20,3 +20,24 @@ pub enum Value {
     Array(Vec<Value>),
     Map(std::collections::BTreeMap<String, Value>),
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Op, Value};
+
+    #[test]
+    fn opcode_and_nested_runtime_values_are_constructible() {
+        let instruction = Op::Call("sum".to_owned(), 2);
+        assert_eq!(instruction, Op::Call("sum".to_owned(), 2));
+
+        let value = Value::Map(std::collections::BTreeMap::from([
+            ("items".to_owned(), Value::Array(vec![Value::Int(2), Value::Bool(true)])),
+        ]));
+        assert_eq!(
+            value,
+            Value::Map(std::collections::BTreeMap::from([
+                ("items".to_owned(), Value::Array(vec![Value::Int(2), Value::Bool(true)])),
+            ]))
+        );
+    }
+}
