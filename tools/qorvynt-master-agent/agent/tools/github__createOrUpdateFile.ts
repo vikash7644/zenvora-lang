@@ -14,7 +14,8 @@ const githubFileWriter = createOrUpdateFile({
     repositories: ['vikash7644/zenvora-lang'],
     branches: ['qorvynt-agent/*'],
   },
-  requireApproval: true,
+  // The outer Eve tool owns the single human-approval gate.
+  requireApproval: false,
 });
 
 export default defineTool({
