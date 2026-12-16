@@ -125,7 +125,6 @@ fn binary_artifact_rejects_unknown_version_and_opcode() {
     assert!(qorvynt_qvm_core::decode_program(&artifact).is_err());
 }
 
-
 #[test]
 fn binary_artifact_rejects_runtime_unsupported_set_index() {
     let program = Program::new(vec![

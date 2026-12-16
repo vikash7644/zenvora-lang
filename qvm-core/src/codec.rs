@@ -61,7 +61,9 @@ fn encode_value(out: &mut Vec<u8>, value: &Value, depth: usize) -> VmResult<()> 
             put_u32(out, items.len())?;
             for item in items {
                 encode_value(out, item, depth + 1)?;
-                if out.len() > MAX_ARTIFACT_BYTES { return Err(invalid("artifact exceeds size limit")); }
+                if out.len() > MAX_ARTIFACT_BYTES {
+                    return Err(invalid("artifact exceeds size limit"));
+                }
             }
         }
         Value::Map(items) => {
@@ -73,7 +75,9 @@ fn encode_value(out: &mut Vec<u8>, value: &Value, depth: usize) -> VmResult<()> 
             for (key, item) in items {
                 put_bytes(out, key.as_bytes())?;
                 encode_value(out, item, depth + 1)?;
-                if out.len() > MAX_ARTIFACT_BYTES { return Err(invalid("artifact exceeds size limit")); }
+                if out.len() > MAX_ARTIFACT_BYTES {
+                    return Err(invalid("artifact exceeds size limit"));
+                }
             }
         }
         Value::Null => out.push(5),
@@ -132,7 +136,11 @@ pub fn encode_program(program: &Program) -> VmResult<Vec<u8>> {
                 put_u32(&mut out, *n)?;
             }
             Instruction::Index => out.push(22),
-            Instruction::SetIndex => return Err(invalid("SetIndex is not supported by standalone QVM runtime")),
+            Instruction::SetIndex => {
+                return Err(invalid(
+                    "SetIndex is not supported by standalone QVM runtime",
+                ))
+            }
             Instruction::Jump(n) => {
                 out.push(24);
                 put_u32(&mut out, *n)?;
@@ -281,7 +289,11 @@ pub fn decode_program(bytes: &[u8]) -> VmResult<Program> {
                 Instruction::MakeArray(n)
             }
             22 => Instruction::Index,
-            23 => return Err(invalid("SetIndex is not supported by standalone QVM runtime")),
+            23 => {
+                return Err(invalid(
+                    "SetIndex is not supported by standalone QVM runtime",
+                ))
+            }
             24 => Instruction::Jump(r.u32()?),
             25 => Instruction::JumpIfFalse(r.u32()?),
             26 => Instruction::Print,
