@@ -42,6 +42,30 @@ impl OperandStack {
 }
 
 
+/// Per-execution instruction budget shared by QVM hosts.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExecutionBudget {
+    steps: usize,
+    max_steps: usize,
+}
+
+impl ExecutionBudget {
+    pub fn new(max_steps: usize) -> Self {
+        Self { steps: 0, max_steps }
+    }
+
+    /// Account for one instruction and reject execution beyond the configured limit.
+    pub fn tick(&mut self) -> Result<(), String> {
+        self.steps = self.steps.saturating_add(1);
+        if self.steps > self.max_steps {
+            return Err(format!("execution exceeded safety limit ({:,} instructions)", self.max_steps));
+        }
+        Ok(())
+    }
+
+    pub fn steps(&self) -> usize { self.steps }
+}
+
 /// Saved caller state for a function invocation.
 ///
 /// The active function's locals live in the VM's current environment; this frame
@@ -217,6 +241,16 @@ mod tests {
     use super::*;
     use crate::Value;
     use std::collections::BTreeMap;
+
+    #[test]
+    fn execution_budget_allows_limit_and_rejects_next_instruction() {
+        let mut budget = ExecutionBudget::new(2);
+        budget.tick().unwrap();
+        budget.tick().unwrap();
+        assert_eq!(budget.steps(), 2);
+        assert!(budget.tick().unwrap_err().contains("2 instructions"));
+        assert_eq!(budget.steps(), 3);
+    }
 
     #[test]
     fn call_frames_enforce_depth_and_restore_caller_state() {
