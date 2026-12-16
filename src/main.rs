@@ -20,9 +20,9 @@ mod qvm;
 use qvm::{Op, Value};
 use qorvynt_qvm_core::{
     binding_map_size, binding_size, ensure_value_depth, infer_function_return_kinds,
-    pop_call_frame, pop_stack_value, push_call_frame, push_stack_value, runtime_state_bytes_after_sizes,
-    runtime_state_bytes_after_update, value_depth, value_size, value_to_string,
-    verify_bytecode, CallFrame, MAX_CALL_DEPTH as QVM_MAX_CALL_DEPTH,
+    pop_call_frame, pop_stack_value, push_call_frame, push_stack_value,
+    runtime_state_bytes_after_sizes, runtime_state_bytes_after_update, value_depth, value_size,
+    value_to_string, verify_bytecode, CallFrame, MAX_CALL_DEPTH as QVM_MAX_CALL_DEPTH,
 };
 mod contract_state;
 mod contract_runtime;
