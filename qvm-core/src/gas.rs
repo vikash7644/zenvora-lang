@@ -1,4 +1,4 @@
-use crate::error::{VmError, VmResult};
+use super::error::{VmError, VmResult};
 
 #[derive(Debug, Clone)]
 pub struct GasMeter {
