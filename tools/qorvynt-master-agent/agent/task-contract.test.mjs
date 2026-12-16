@@ -57,6 +57,19 @@ test('write authorization requires exact repository and agent branch prefix', ()
   assert.equal(authorizeWriteTarget('other/repo', 'qorvynt-agent/parser-fix'), false);
   assert.equal(authorizeWriteTarget('vikash7644/zenvora-lang', 'qorvynt-agent/../main'), false);
   assert.equal(authorizeWriteTarget('vikash7644/zenvora-lang', 'qorvynt-agent/'), false);
+  for (const unsafe of [
+    'qorvynt-agent//nested',
+    'qorvynt-agent/nested/',
+    'qorvynt-agent/./nested',
+    'qorvynt-agent/nested/../main',
+    'qorvynt-agent/nested\\\\evil',
+    'qorvynt-agent/nested name',
+    'qorvynt-agent/nested/.lock',
+    'qorvynt-agent/nested/@{bad}',
+  ]) {
+    assert.equal(authorizeWriteTarget('vikash7644/zenvora-lang', unsafe), false, unsafe);
+  }
+  assert.equal(authorizeWriteTarget('vikash7644/zenvora-lang', 'qorvynt-agent/parser/fix-1'), true);
 });
 
 test('task paths are limited to explicit file or directory scopes', () => {
