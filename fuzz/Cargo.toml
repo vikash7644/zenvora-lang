@@ -16,3 +16,5 @@ path = "fuzz_targets/parse_v2.rs"
 test = false
 doc = false
 bench = false
+
+[workspace]
