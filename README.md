@@ -1,6 +1,6 @@
 # QORVYNT
 
-<p align="center"><img src="assets/qorvynt-logo.svg" alt="QORVYNT logo" width="420"></p>
+<p align="center"><img src="assets/qorvynt-logo.png" alt="QORVYNT logo" width="420"></p>
 
 ## Official website
 
