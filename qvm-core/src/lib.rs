@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 
 mod verifier;
 
-pub use verifier::verify_bytecode;
+pub use verifier::{infer_function_return_kinds, verify_bytecode};
 
 /// Values carried by the QORVYNT VM operand stack and variable environment.
 #[derive(Debug, Clone, PartialEq)]
