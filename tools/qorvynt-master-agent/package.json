@@ -6,7 +6,6 @@
   "scripts": {
     "dev": "eve dev",
     "build": "pnpm run typecheck && eve build",
-    "start": "eve start",
     "deploy": "eve deploy",
     "typecheck": "tsc --noEmit"
   },
