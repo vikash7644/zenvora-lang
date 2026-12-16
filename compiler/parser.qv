@@ -269,30 +269,45 @@ fn find_block_end(tokens, open_pos) {
 }
 
 fn validate_parser_nesting(tokens) {
-  define depth := 0
+  define delimiter_stack := array()
   define unary_depth := 0
   define i := 0
   define token_count := len(tokens)
-  # This hot validation loop uses direct indexed reads instead of calling the
-  # tiny at() helper for every token; the compiler frontend has a strict VM
-  # instruction budget, so avoid a function call per token.
+  # Only punctuation tokens participate: a string containing "[" is data,
+  # not a structural delimiter. Track delimiter types, not just total depth.
   repeat i < token_count {
     define current_token := get(tokens, i)
     define value := get(current_token, "value")
-    if value == "(" or value == "[" or value == "{" {
-      depth := depth + 1
-      if depth > 256 {
-        return "parser nesting exceeds safety limit (256)"
-      }
-    } otherwise {
-      if value == ")" or value == "]" or value == "}" {
-        if depth == 0 {
-          return "unexpected closing delimiter '" + value + "'"
+    define kind := get(current_token, "kind")
+    if kind == "punctuation" {
+      if value == "(" or value == "[" or value == "{" {
+        delimiter_stack := push(delimiter_stack, value)
+        if len(delimiter_stack) > 256 {
+          return "parser nesting exceeds safety limit (256)"
         }
-        depth := depth - 1
+      } otherwise {
+        if value == ")" or value == "]" or value == "}" {
+          if len(delimiter_stack) == 0 {
+            return "unexpected closing delimiter '" + value + "'"
+          }
+          define opened := get(delimiter_stack, len(delimiter_stack) - 1)
+          define expected := ")"
+          if opened == "[" {
+            expected := "]"
+          } otherwise {
+            if opened == "{" {
+              expected := "}"
+            }
+          }
+          if value != expected {
+            return "mismatched closing delimiter '" + value + "'; expected '" + expected + "'"
+          }
+          define popped_delimiter := pop_stack(delimiter_stack)
+          delimiter_stack := get(popped_delimiter, "stack")
+        }
       }
     }
-    if value == "-" or value == "!" or value == "not" {
+    if kind == "operator" and (value == "-" or value == "!" or value == "not") {
       unary_depth := unary_depth + 1
       if unary_depth > 256 {
         return "parser unary nesting exceeds safety limit (256)"
@@ -301,6 +316,9 @@ fn validate_parser_nesting(tokens) {
       unary_depth := 0
     }
     i := i + 1
+  }
+  if len(delimiter_stack) > 0 {
+    return "unclosed delimiter '" + get(delimiter_stack, len(delimiter_stack) - 1) + "'"
   }
   return ""
 }
