@@ -127,7 +127,7 @@ export function authorizeWriteTarget(repository: string, branch: string, allowed
 export function authorizeTaskPath(path: string, allowedPaths: readonly string[]): boolean {
   if (!isSafeRepoPath(path) || !Array.isArray(allowedPaths)) return false;
   return allowedPaths.some((allowed) =>
-    typeof allowed === 'string' && isSafeRepoPath(allowed) &&
+    typeof allowed === 'string' && isSafeTaskScope(allowed) &&
     (path === allowed || (allowed.endsWith('/**') && path.startsWith(`${allowed.slice(0, -3)}/`))),
   );
 }
