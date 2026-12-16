@@ -17,20 +17,21 @@ This backlog tracks the agent system itself. It distinguishes committed scaffold
 - [x] Add a JSON Schema for bounded engineering tasks, including allowed paths, acceptance criteria, test commands, risk, status and evidence.\n- [x] Add TypeScript task validation and explicit repository/branch/path authorization helpers.\n- [x] Add Node.js tests for task validation, evidence requirements, path traversal, branch scope and task path scope.\n- [x] Run the five task-contract tests locally: 5 passed, 0 failed (Node.js 22.16.0).\n- [x] Run strict TypeScript checking for the task-contract module locally: passed (TypeScript 5.8.3).\n- [x] Run task-contract tests before the Eve build in CI.
 - [x] Document that `qorvynt-agent/*` is a Git branch-name pattern, not a directory glob; require both branch and per-task path authorization.
 
-## Runtime and autonomy — pending
+## Runtime and autonomy — implementation in progress
 
-- [ ] Replace the mounted `github__createOrUpdateFile` tool in `agent/extensions/github/tools/` with an Eve `defineTool` override; Eve documents same-name tool replacement and importing the original definition from the extension package's `./tools` export.
-- [ ] Store the human-approved task contract in per-session durable state (`defineState`) and have the replacement write tool check the exact `path` against that contract's `allowed_paths` before delegating to the original execute function.
-- [ ] Add tests proving writes outside the approved task scope, traversal paths, and missing/expired task scope are denied before the original GitHub write executes; keep the extension's repo/branch guardrails and per-write approval enabled.
-- [ ] Verify the extension package actually exports `./tools` and confirm its exact tool definition/types against the pinned `@github-tools/eve-extension` version before implementing the replacement.
-
-- [ ] Verify the updated task-contract tests, TypeScript check and Eve build in GitHub Actions (new commit has no associated run yet).
+- [x] Verify Eve's documented extension override precedence and the GitHub SDK's named tool factory.
+- [x] Add per-session durable active-task state using Eve `defineState`.
+- [x] Add `register_task`, which validates the contract and requires owner approval before activating the task.
+- [x] Override `github__createOrUpdateFile` at the agent root; reject missing, non-queued or out-of-scope task writes before the SDK writer runs.
+- [x] Keep GitHub repository/branch guardrails and a separate human approval gate on every file write.
+- [x] Make directory scopes explicit with `/**`; plain allowed-path entries authorize exact files only.
+- [x] Add tests for active-task missing/blocked states, exact file scope, directory scope and traversal rejection.
+- [ ] Verify task-contract tests, TypeScript check and Eve build in the active GitHub Actions run.
+- [ ] Confirm the published package imports and override are accepted by the actual Eve build; no live runtime write test has run yet.
 - [ ] Configure and authorize the Vercel Connect GitHub connector `github/qorvynt-master-agent`.
 - [ ] Verify AI Gateway/model connection without committing secrets.
-- [ ] Provision durable task/session state with least-privilege access.
-- [ ] Verify the Eve runtime's actual subagent/delegation mechanism; do not infer it from role descriptions.
-- [ ] Provision isolated sandbox execution and capture command exit codes/logs.
-- [ ] Verify read-only GitHub inspection, then branch-limited write operations.
+- [ ] Verify isolated sandbox execution and capture command exit codes/logs.
+- [ ] Verify read-only GitHub inspection, then branch-limited writes in a disposable test branch.
 - [ ] Verify CI status/log inspection and safe retry classification.
 - [ ] Add independent diff/security review before draft PR readiness.
 - [ ] Deploy to the cloud runtime and record deployment URL and runtime identity.
