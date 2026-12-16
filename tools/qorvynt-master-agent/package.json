@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "eve dev",
-    "build": "pnpm run typecheck && eve build",
+    "build": "pnpm run typecheck && pnpm test && eve build",
     "deploy": "eve deploy",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test agent/task-contract.test.mjs"
   },
   "dependencies": {
     "@github-tools/eve-extension": "^0.15.1",
