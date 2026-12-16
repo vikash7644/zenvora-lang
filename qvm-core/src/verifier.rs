@@ -68,7 +68,7 @@ fn infer_function_return_kinds(code: &[Op], entries: &[usize]) -> Result<HashSet
     Ok(returns_value)
 }
 
-fn verify_bytecode(code: &[Op]) -> Result<(), String> {
+pub fn verify_bytecode(code: &[Op]) -> Result<(), String> {
     if code.is_empty() {
         return Ok(());
     }
