@@ -181,11 +181,14 @@ fn binary_artifact_round_trips_all_value_variants() {
 
     let mut map = BTreeMap::new();
     map.insert("empty".to_string(), Value::Null);
-    map.insert("nested".to_string(), Value::Array(vec![
-        Value::Int(-7),
-        Value::Bool(false),
-        Value::String("QORVYNT 🧠".to_string()),
-    ]));
+    map.insert(
+        "nested".to_string(),
+        Value::Array(vec![
+            Value::Int(-7),
+            Value::Bool(false),
+            Value::String("QORVYNT 🧠".to_string()),
+        ]),
+    );
 
     let values = vec![
         Value::Int(i64::MIN),
@@ -207,7 +210,10 @@ fn binary_artifact_round_trips_all_value_variants() {
 
     let program = Program::new(instructions);
     let artifact = qorvynt_qvm_core::encode_program(&program).unwrap();
-    assert_eq!(qorvynt_qvm_core::decode_program(&artifact).unwrap(), program);
+    assert_eq!(
+        qorvynt_qvm_core::decode_program(&artifact).unwrap(),
+        program
+    );
 }
 
 #[test]
