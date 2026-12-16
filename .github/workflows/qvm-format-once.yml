@@ -1,5 +1,9 @@
 name: One-time QVM formatter
 on:
+  pull_request:
+    paths:
+      - "qvm-core/src/verifier.rs"
+      - ".github/workflows/qvm-format-once.yml"
   push:
     branches:
       - qorvynt-agent/qvm-verifier-stage2
