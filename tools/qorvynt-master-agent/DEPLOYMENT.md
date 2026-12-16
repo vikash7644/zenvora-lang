@@ -19,7 +19,7 @@ The deploy command requires an authenticated Vercel account and a configured Eve
 
 Configure a Vercel Connect GitHub connector named `github/qorvynt-master-agent` and authorize access only to `vikash7644/zenvora-lang`.
 
-The channel in `agent/channels/github.ts` resolves credentials through `connectGitHubCredentials`. The extension in `agent/extensions/github.ts` uses the same connector identifier.
+The channel in `agent/channels/github.ts` resolves credentials through `connectGitHubCredentials` and uses `respondTo: 'admins'`, so only repository admins can start GitHub-channel turns. The extension in `agent/extensions/github.ts` uses the same connector identifier.
 
 The extension applies repository and branch guardrails and requires explicit human approval for each currently exposed write tool (`createBranch`, `createOrUpdateFile`, and `createPullRequest`). Verify those approval prompts in the deployed runtime before enabling normal operation.
 
