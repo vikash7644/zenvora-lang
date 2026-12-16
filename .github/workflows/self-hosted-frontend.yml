@@ -6,6 +6,8 @@ on:
       - "compiler/parser.qv"
       - ".github/workflows/self-hosted-frontend.yml"
       - "src/**"
+      - "src/qvm/**"
+      - "src/main.rs"
       - "Cargo.toml"
       - "Cargo.lock"
   push:
