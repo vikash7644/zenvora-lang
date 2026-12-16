@@ -9,7 +9,7 @@ Use a cloud development environment with Node.js 22 and pnpm:
 ```bash
 cd tools/qorvynt-master-agent
 pnpm install
-pnpm exec eve build
+pnpm run build
 pnpm exec eve deploy
 ```
 
