@@ -7,6 +7,10 @@
 
 use std::collections::BTreeMap;
 
+mod verifier;
+
+pub use verifier::verify_bytecode;
+
 /// Values carried by the QORVYNT VM operand stack and variable environment.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Value {
