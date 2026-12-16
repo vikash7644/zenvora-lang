@@ -54,3 +54,19 @@ fn standalone_runner_rejects_invalid_artifacts() {
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("invalid QVM artifact"));
 }
+
+#[test]
+fn standalone_runner_rejects_oversized_artifacts_before_reading() {
+    let path = artifact_path();
+    let file = fs::File::create(&path).unwrap();
+    file.set_len(16 * 1024 * 1024 + 1).unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_qvm-run"))
+        .arg(&path)
+        .output()
+        .expect("qvm-run binary should start");
+    let _ = fs::remove_file(&path);
+
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("16 MiB safety limit"));
+}
