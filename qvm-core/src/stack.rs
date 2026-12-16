@@ -1,4 +1,4 @@
-use crate::{
+use super::{
     error::{VmError, VmResult},
     limits::Limits,
     value::Value,
