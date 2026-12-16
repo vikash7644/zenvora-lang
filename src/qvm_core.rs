@@ -2,25 +2,28 @@
 //! and as an internal module of the reference CLI. Keeping one source tree
 //! avoids a crates.io dependency before the core is published.
 
-#[path = "../qvm-core/src/environment.rs"]
+#[path = "qvm_core_embedded/environment.rs"]
 pub mod environment;
-#[path = "../qvm-core/src/error.rs"]
+#[path = "qvm_core_embedded/codec.rs"]
+pub mod codec;
+#[path = "qvm_core_embedded/error.rs"]
 pub mod error;
-#[path = "../qvm-core/src/gas.rs"]
+#[path = "qvm_core_embedded/gas.rs"]
 pub mod gas;
-#[path = "../qvm-core/src/instruction.rs"]
+#[path = "qvm_core_embedded/instruction.rs"]
 pub mod instruction;
-#[path = "../qvm-core/src/limits.rs"]
+#[path = "qvm_core_embedded/limits.rs"]
 pub mod limits;
-#[path = "../qvm-core/src/stack.rs"]
+#[path = "qvm_core_embedded/stack.rs"]
 pub mod stack;
-#[path = "../qvm-core/src/value.rs"]
+#[path = "qvm_core_embedded/value.rs"]
 pub mod value;
-#[path = "../qvm-core/src/verifier.rs"]
+#[path = "qvm_core_embedded/verifier.rs"]
 pub mod verifier;
-#[path = "../qvm-core/src/vm.rs"]
+#[path = "qvm_core_embedded/vm.rs"]
 pub mod vm;
 
+pub use codec::{decode_program, encode_program};
 pub use environment::Environment;
 pub use error::{VmError, VmResult};
 pub use gas::GasMeter;
