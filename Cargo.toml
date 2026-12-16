@@ -16,7 +16,7 @@ name = "qorvynt"
 path = "src/main.rs"
 
 [dependencies]
-qorvynt-qvm-core = { path = "qvm-core" }
+qorvynt-qvm-core = { version = "0.1.0", path = "qvm-core" }
 sha2 = "0.10"
 ed25519-dalek = "2"
 getrandom = "0.2"
