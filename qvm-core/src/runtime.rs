@@ -1,4 +1,5 @@
 //! Bounded runtime value and operand-stack primitives shared by QORVYNT VM hosts.
+//! This module is host-agnostic and has no filesystem or I/O dependencies.
 
 use std::collections::HashMap;
 
