@@ -137,14 +137,9 @@ fn binary_artifact_rejects_runtime_unsupported_set_index() {
     assert!(qorvynt_qvm_core::encode_program(&program).is_err());
 }
 
-
 #[test]
 fn binary_artifact_encoding_is_deterministic() {
-    let program = Program::new(vec![
-        I::Constant(Value::Int(123)),
-        I::Print,
-        I::Halt,
-    ]);
+    let program = Program::new(vec![I::Constant(Value::Int(123)), I::Print, I::Halt]);
     let first = qorvynt_qvm_core::encode_program(&program).unwrap();
     let second = qorvynt_qvm_core::encode_program(&program).unwrap();
     assert_eq!(first, second);

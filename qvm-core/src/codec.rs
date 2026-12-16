@@ -258,7 +258,9 @@ pub fn decode_program(bytes: &[u8]) -> VmResult<Program> {
     let entry = r.u32()?;
     let count = r.u32()?;
     if count == 0 || count > MAX_INSTRUCTIONS || count > r.remaining() {
-        return Err(invalid("invalid instruction count for available artifact data"));
+        return Err(invalid(
+            "invalid instruction count for available artifact data",
+        ));
     }
     let mut instructions = Vec::with_capacity(count);
     for _ in 0..count {
