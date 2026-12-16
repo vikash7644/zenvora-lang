@@ -26,7 +26,9 @@ This backlog tracks the agent system itself. It distinguishes committed scaffold
 - [x] Keep GitHub repository/branch guardrails and a separate human approval gate on every file write.
 - [x] Make directory scopes explicit with `/**`; plain allowed-path entries authorize exact files only.
 - [x] Add tests for active-task missing/blocked states, exact file scope, directory scope and traversal rejection.
-- [ ] Verify task-contract tests, TypeScript check and Eve build in the active GitHub Actions run.
+- [x] Inspect failed Master Agent CI run #37 (commit `ecba610`): missing direct `zod` dependency and two `unknown` input type errors were reported.
+- [x] Add direct `zod` dependency and explicit validated-input narrowing to the task-registration and file-write tools.
+- [ ] Re-run task-contract tests, TypeScript check and Eve build on the corrected latest branch head (`7e480a5`); no workflow run is associated with that head yet.
 - [ ] Confirm the published package imports and override are accepted by the actual Eve build; no live runtime write test has run yet.
 - [ ] Configure and authorize the Vercel Connect GitHub connector `github/qorvynt-master-agent`.
 - [ ] Verify AI Gateway/model connection without committing secrets.
