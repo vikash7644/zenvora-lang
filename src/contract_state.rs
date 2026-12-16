@@ -157,7 +157,7 @@ impl ContractState {
         if metadata.len() > MAX_SNAPSHOT_BYTES {
             return Err("encoded contract snapshot exceeds size limit".into());
         }
-        let mut file = std::fs::File::open(path).map_err(|e| format!("cannot open contract snapshot: {e}"))?;
+        let file = std::fs::File::open(path).map_err(|e| format!("cannot open contract snapshot: {e}"))?;
         let mut bytes = Vec::with_capacity(metadata.len() as usize);
         file.take(MAX_SNAPSHOT_BYTES + 1).read_to_end(&mut bytes)
             .map_err(|e| format!("cannot read contract snapshot: {e}"))?;
@@ -203,7 +203,7 @@ impl ContractState {
         Ok(state)
     }
 
-    pub fn len(&self) -> usize { self.values.len() }
+    #[cfg(test)]
     pub fn is_empty(&self) -> bool { self.values.is_empty() }
 }
 
@@ -292,9 +292,6 @@ impl StateOverlay {
         self.writes.insert(key.to_owned(), None);
         Ok(())
     }
-
-    pub fn contract_id(&self) -> &str { &self.contract_id }
-    pub fn is_read_only(&self) -> bool { self.mode == AccessMode::View }
 }
 
 fn validate_contract_id(contract_id: &str) -> Result<(), String> {
