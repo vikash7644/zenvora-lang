@@ -70,10 +70,7 @@ fn enforces_array_item_limit() {
 fn enforces_value_byte_limit() {
     let mut limits = Limits::default();
     limits.max_string_bytes = 3;
-    let program = Program::new(vec![
-        I::Constant(Value::String("four".into())),
-        I::Halt,
-    ]);
+    let program = Program::new(vec![I::Constant(Value::String("four".into())), I::Halt]);
     let error = Vm::new(limits)
         .execute(&verify(program).unwrap())
         .unwrap_err();
@@ -90,11 +87,7 @@ fn enforces_value_byte_limit() {
 fn enforces_instruction_step_limit() {
     let mut limits = Limits::default();
     limits.max_steps = 1;
-    let program = Program::new(vec![
-        I::Constant(Value::Int(42)),
-        I::Print,
-        I::Halt,
-    ]);
+    let program = Program::new(vec![I::Constant(Value::Int(42)), I::Print, I::Halt]);
     let error = Vm::new(limits)
         .execute(&verify(program).unwrap())
         .unwrap_err();
@@ -105,11 +98,7 @@ fn enforces_instruction_step_limit() {
 fn enforces_gas_limit_independently_of_step_limit() {
     let mut limits = Limits::default();
     limits.max_gas = 1;
-    let program = Program::new(vec![
-        I::Constant(Value::Int(7)),
-        I::Print,
-        I::Halt,
-    ]);
+    let program = Program::new(vec![I::Constant(Value::Int(7)), I::Print, I::Halt]);
     let error = Vm::new(limits)
         .execute(&verify(program).unwrap())
         .unwrap_err();
