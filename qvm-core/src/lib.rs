@@ -12,7 +12,7 @@ mod verifier;
 
 pub use runtime::{
     OperandStack,
-    binding_map_size, binding_size, ensure_value_depth, pop_call_frame, pop_stack_value,
+    binding_map_size, binding_size, ExecutionBudget, ensure_value_depth, pop_call_frame, pop_stack_value,
     push_call_frame, push_stack_value, runtime_state_bytes_after_sizes,
     runtime_state_bytes_after_update, value_depth, value_size, value_to_string, CallFrame,
     MAX_CALL_DEPTH, MAX_RUNTIME_STATE_BYTES, MAX_STACK_VALUE_BYTES, MAX_VALUE_BYTES,
