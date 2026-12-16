@@ -20,7 +20,7 @@ mod qvm;
 use qvm::{Op, Value};
 use qorvynt_qvm_core::{
     ensure_value_depth, infer_function_return_kinds, ExecutionBudget, OperandStack, VariableEnvironment,
-    pop_call_frame, push_call_frame, value_to_string, verify_bytecode, CallFrame, MAX_CALL_DEPTH as QVM_MAX_CALL_DEPTH, MAX_STACK_VALUES,
+    value_to_string, verify_bytecode, CallStack, MAX_CALL_DEPTH as QVM_MAX_CALL_DEPTH, MAX_STACK_VALUES,
 };
 mod contract_state;
 mod contract_runtime;
@@ -1585,7 +1585,7 @@ where
     let mut stack = OperandStack::default();
     let mut environment = VariableEnvironment::default();
     let mut pc = 0usize;
-    let mut call_stack: Vec<CallFrame> = Vec::new();
+    let mut call_stack = CallStack::default();
     let mut execution_budget = ExecutionBudget::new(1_000_000);
     if code.len() > MAX_BYTECODE_INSTRUCTIONS {
         return Err(format!("program instruction count exceeds safety limit ({MAX_BYTECODE_INSTRUCTIONS})"));
@@ -1688,12 +1688,12 @@ where
                 for _ in 0..*arg_count { values.push(stack.pop("VM stack underflow while reading function arguments")?); }
                 values.reverse();
                 let caller_vars = environment.enter_function(params, values)?;
-                push_call_frame(&mut call_stack, pc + 1, caller_vars, QVM_MAX_CALL_DEPTH)?;
+                call_stack.push(pc + 1, caller_vars, QVM_MAX_CALL_DEPTH)?;
                 pc = *target;
                 continue;
             }
             Op::Return => {
-                let frame = pop_call_frame(&mut call_stack)?;
+                let frame = call_stack.pop()?;
                 let return_pc = frame.return_pc;
                 environment.restore_caller(frame.caller_vars);
                 pc = return_pc;
@@ -1701,7 +1701,7 @@ where
             }
             Op::ReturnValue => {
                 let value = stack.pop("VM stack underflow in return expression")?;
-                let frame = pop_call_frame(&mut call_stack)?;
+                let frame = call_stack.pop()?;
                 let return_pc = frame.return_pc;
                 environment.restore_caller(frame.caller_vars);
                 stack.push(value)?;
