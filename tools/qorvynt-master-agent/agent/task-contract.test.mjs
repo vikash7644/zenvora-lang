@@ -6,6 +6,7 @@ import {
   authorizeTaskWrite,
   authorizeWriteTarget,
   validateEngineeringTask,
+  validateTaskClosure,
 } from './task-contract.ts';
 
 const validTask = {
@@ -33,6 +34,16 @@ test('queued task registrations reject pre-filled execution evidence', () => {
     ...validTask,
     evidence: [{ kind: 'commit', reference: 'commit:abc123' }],
   }).some((error) => error.includes('queued tasks must not include execution evidence')));
+});
+
+test('task closure requires an active queued task and evidence for done', () => {
+  assert.ok(validateTaskClosure(null, 'review').some((error) => error.includes('no active task')));
+  assert.ok(validateTaskClosure({ ...validTask, status: 'blocked' }, 'review').length > 0);
+  assert.ok(validateTaskClosure(validTask, 'done').some((error) => error.includes('done tasks require evidence')));
+  assert.deepEqual(validateTaskClosure(validTask, 'done', [
+    { kind: 'test_output', reference: 'workflow:123/job:456', result: 'passed' },
+  ]), []);
+  assert.deepEqual(validateTaskClosure(validTask, 'review'), []);
 });
 
 test('done tasks require evidence', () => {
