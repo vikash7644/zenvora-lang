@@ -1,5 +1,7 @@
 # QORVYNT
 
+<p align="center"><img src="assets/qorvynt-logo.svg" alt="QORVYNT logo" width="420"></p>
+
 ## Official website
 
 - **QORVYNT website:** https://vikash7644.github.io/zenvora-lang/
