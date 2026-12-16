@@ -22,7 +22,7 @@ use qorvynt_qvm_core::{
     binding_map_size, binding_size, ensure_value_depth, infer_function_return_kinds, ExecutionBudget, OperandStack,
     pop_call_frame, push_call_frame,
     runtime_state_bytes_after_sizes, runtime_state_bytes_after_update, value_depth, value_size,
-    value_to_string, verify_bytecode, CallFrame, MAX_CALL_DEPTH as QVM_MAX_CALL_DEPTH,
+    value_to_string, verify_bytecode, CallFrame, MAX_CALL_DEPTH as QVM_MAX_CALL_DEPTH, MAX_STACK_VALUES,
 };
 mod contract_state;
 mod contract_runtime;
@@ -1806,9 +1806,6 @@ where
                 stack.push(value)?;
             }
         }
-        if stack.len() > MAX_STACK_VALUES {
-            return Err(format!("operand stack exceeds safety limit ({MAX_STACK_VALUES} values)"));
-        }
         pc += 1;
     }
     Ok(())
@@ -1829,7 +1826,6 @@ const MAX_BYTECODE_BYTES: usize = 16 * 1024 * 1024;
 const MAX_BYTECODE_INSTRUCTIONS: usize = 1_000_000;
 const MAX_BYTECODE_STRING_BYTES: usize = 1024 * 1024;
 const MAX_CALL_ARGUMENTS: usize = 1024;
-const MAX_STACK_VALUES: usize = 65_536;
 
 fn serialize_bytecode(code: &[Op]) -> Result<String, String> {
     let mut output = String::from(BYTECODE_HEADER);
