@@ -44,6 +44,11 @@ function isSafeRepoPath(path: string): boolean {
   return segments.every((segment) => segment.length > 0 && segment !== '.' && segment !== '..');
 }
 
+/** Directory scopes must be explicit (`directory/**`); all other entries are exact files. */
+function isSafeTaskScope(scope: string): boolean {
+  return scope.endsWith('/**') ? isSafeRepoPath(scope.slice(0, -3)) : isSafeRepoPath(scope);
+}
+
 /** Validate untrusted task input before it is accepted into the work queue. */
 export function validateEngineeringTask(input: unknown): string[] {
   if (!isRecord(input)) return ['task must be an object'];
@@ -68,7 +73,7 @@ export function validateEngineeringTask(input: unknown): string[] {
   } else {
     const seen = new Set<string>();
     for (const path of input.allowed_paths) {
-      if (typeof path !== 'string' || !isSafeRepoPath(path)) errors.push('allowed_paths contains an unsafe repository path');
+      if (typeof path !== 'string' || !isSafeTaskScope(path)) errors.push('allowed_paths contains an unsafe repository path');
       else if (seen.has(path)) errors.push(`allowed_paths contains duplicate path: ${path}`);
       else seen.add(path);
     }
@@ -123,6 +128,6 @@ export function authorizeTaskPath(path: string, allowedPaths: readonly string[])
   if (!isSafeRepoPath(path) || !Array.isArray(allowedPaths)) return false;
   return allowedPaths.some((allowed) =>
     typeof allowed === 'string' && isSafeRepoPath(allowed) &&
-    (path === allowed || path.startsWith(`${allowed}/`)),
+    (path === allowed || (allowed.endsWith('/**') && path.startsWith(`${allowed.slice(0, -3)}/`))),
   );
 }
