@@ -346,14 +346,9 @@ version = "0.8.0"
 dependencies = [
  "ed25519-dalek",
  "getrandom",
- "qorvynt-qvm-core",
  "serde_json",
  "sha2",
 ]
-
-[[package]]
-name = "qorvynt-qvm-core"
-version = "0.1.0"
 
 [[package]]
 name = "zeroize"
