@@ -11,6 +11,8 @@ pub struct ExecutionReceipt {
     pub state_root: [u8; 32],
 }
 
+/// Ordered invocation input retained for deterministic block replay integration.
+#[allow(dead_code)] // Wired into block validation once transaction envelopes carry contract calls.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ContractCall {
     pub invocation: String,
@@ -18,6 +20,8 @@ pub struct ContractCall {
     pub gas_limit: u64,
 }
 
+/// Receipt for a successfully replayed group of contract calls.
+#[allow(dead_code)] // Consumed by the upcoming block execution/receipt pipeline.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BlockExecutionReceipt {
     pub calls: Vec<ExecutionReceipt>,
@@ -26,6 +30,8 @@ pub struct BlockExecutionReceipt {
 
 /// Replay a block's ordered contract calls on a candidate copy. State is published only
 /// after every call succeeds and the deterministic final root matches the block commitment.
+/// Replay and atomically publish contract calls against an expected state root.
+#[allow(dead_code)] // Awaiting integration into chain block validation.
 pub fn replay_block(
     source: &str,
     contract_id: &str,
