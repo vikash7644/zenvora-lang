@@ -1,8 +1,8 @@
 //! QORVYNT Virtual Machine artifact boundary.
 //!
-//! This module owns the QVM-specific compile/load/run entry points. The current
-//! instruction executor is still hosted by the Rust reference CLI; moving this
-//! boundary out first gives the runtime a stable seam for later extraction.
+//! This module owns QVM artifact compilation, verified loading, and execution.
+//! The instruction loop lives in `executor`; shared value-budget and gas helpers
+//! are still crate-root dependencies and remain scheduled for the next isolation pass.
 
 mod bytecode;
 pub(super) mod executor;
