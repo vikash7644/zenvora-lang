@@ -1,8 +1,8 @@
 //! QVM instruction execution engine, hosted by the reference CLI for now.
 //!
 //! The runtime consumes shared instruction/value types and shared accounting
-//! primitives from `qorvynt-qvm-core`. Host-specific builtins and gas metering
-//! remain supplied by the parent CLI crate during this extraction stage.
+//! primitives from `qorvynt-qvm-core`. Builtins enter through an injected host
+//! callback; the CLI currently supplies that callback and the gas meter.
 
 use super::super::*;
 
@@ -14,23 +14,27 @@ pub(crate) fn run_with_output<F>(code: &[Op], output: &mut F) -> Result<(), Stri
 where
     F: FnMut(String),
 {
-    run_with_output_metered(code, output, None)
+    let mut host_builtin = |name: &str, args: Vec<Value>| super::super::builtin(name, args);
+    run_with_output_metered(code, output, &mut host_builtin, None)
 }
 
 pub(crate) fn run_with_gas<F>(code: &[Op], output: &mut F, meter: &mut contract_gas::GasMeter) -> Result<(), String>
 where
     F: FnMut(String),
 {
-    run_with_output_metered(code, output, Some(meter))
+    let mut host_builtin = |name: &str, args: Vec<Value>| super::super::builtin(name, args);
+    run_with_output_metered(code, output, &mut host_builtin, Some(meter))
 }
 
-fn run_with_output_metered<F>(
+fn run_with_output_metered<F, H>(
     code: &[Op],
     output: &mut F,
+    builtin_handler: &mut H,
     mut gas_meter: Option<&mut contract_gas::GasMeter>,
 ) -> Result<(), String>
 where
     F: FnMut(String),
+    H: FnMut(&str, Vec<Value>) -> Result<Value, String>,
 {
     if let Some(meter) = gas_meter.as_deref_mut() {
         meter.charge(contract_gas::BASE_EXECUTION_GAS)?;
@@ -178,7 +182,7 @@ where
                 let mut values = Vec::with_capacity(*arg_count);
                 for _ in 0..*arg_count { values.push(pop_stack_value(&mut stack, &mut stack_value_bytes, "VM stack underflow while reading builtin arguments")?); }
                 values.reverse();
-                push_stack_value(&mut stack, &mut stack_value_bytes, builtin(name, values)?)?;
+                push_stack_value(&mut stack, &mut stack_value_bytes, builtin_handler(name, values)?)?;
             }
             Op::CallTarget { target, params, arg_count } => {
                 if *arg_count > MAX_CALL_ARGUMENTS || params.len() > MAX_CALL_ARGUMENTS {
