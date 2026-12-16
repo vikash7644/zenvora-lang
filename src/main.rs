@@ -1695,7 +1695,7 @@ where
     let mut globals: HashMap<String, Value> = HashMap::new();
     let mut pc = 0usize;
     let mut call_stack: Vec<(usize, HashMap<String, Value>)> = Vec::new();
-    // Retain active call targets and arguments for actionable runaway-execution diagnostics.
+    // Retain active call targets without cloning potentially large argument values.
     let mut call_trace: Vec<usize> = Vec::new();
     let mut steps = 0usize;
     let mut recent_pcs: Vec<usize> = Vec::with_capacity(16);
