@@ -1,0 +1,27 @@
+name: QORVYNT Language Conformance
+on:
+  push:
+    branches: [main, qorvynt-master-agent/bootstrap]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: qorvynt-conformance-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  conformance:
+    name: Execute QORVYNT conformance programs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+      - name: Enforce canonical .qv extension
+        run: bash scripts/check_qv_extension.sh
+      - name: Run language conformance suite
+        run: bash scripts/test_conformance.sh

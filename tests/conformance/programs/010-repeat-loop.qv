@@ -1,0 +1,5 @@
+define i := 0
+repeat i < 4 {
+ i := i + 1
+ show i
+}

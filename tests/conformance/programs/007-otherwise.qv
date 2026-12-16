@@ -1,0 +1,6 @@
+define value := 2
+if value > 5 {
+ show 1
+} otherwise {
+ show 9
+}

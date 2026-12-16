@@ -1,0 +1,8 @@
+show add(20, 22)
+call greet()
+fn add(a, b) {
+ return a + b
+}
+fn greet() {
+ show 2026
+}

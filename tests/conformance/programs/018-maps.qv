@@ -1,0 +1,5 @@
+define user := map("name", "vikash", "level", 8)
+show get(user, "name")
+show get(user, "level")
+show contains(user, "name")
+show len(user)

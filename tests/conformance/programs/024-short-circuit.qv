@@ -1,0 +1,9 @@
+define touched := 0
+if false and bump() {
+ show 99
+}
+show touched
+fn bump() {
+ touched := touched + 1
+ return true
+}

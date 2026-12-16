@@ -1,0 +1,6 @@
+show "qv" == "qv"
+show "qv" != "zv"
+show same("qorvynt", "qorvynt")
+fn same(a, b) {
+ return a == b
+}

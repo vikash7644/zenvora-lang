@@ -1,0 +1,5 @@
+define values := array(4, 8, 12)
+show values[0]
+show values[1 + 1]
+values[1] := 99
+show values[1]

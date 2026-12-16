@@ -1,0 +1,8 @@
+define value := 7
+if value > 0 {
+ if value < 10 {
+  show 7
+ } otherwise {
+  show 10
+ }
+}

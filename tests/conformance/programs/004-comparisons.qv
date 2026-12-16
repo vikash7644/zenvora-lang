@@ -1,0 +1,6 @@
+show 2 == 2
+show 2 != 3
+show 2 < 3
+show 3 <= 3
+show 5 > 9
+show 5 >= 5

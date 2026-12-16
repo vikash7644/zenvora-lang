@@ -1,0 +1,5 @@
+define values := array(10, 20, 30)
+show len(values)
+show get(values, 1)
+show contains(values, 20)
+show push(values, 40)

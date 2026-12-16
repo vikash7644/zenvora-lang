@@ -1,0 +1,5 @@
+define first := "QOR"
+define second := "VYNT"
+show first + second
+show "line1\nline2"
+show "quote: \"ok\""

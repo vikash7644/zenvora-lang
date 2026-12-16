@@ -1,0 +1,8 @@
+define value := 4
+if value < 3 {
+ show 1
+} otherwise if value < 5 {
+ show 2
+} otherwise {
+ show 3
+}

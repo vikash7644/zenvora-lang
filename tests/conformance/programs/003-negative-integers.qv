@@ -1,0 +1,4 @@
+show -7
+show 5 - 12
+show -3 * 4
+show abs(-99)
