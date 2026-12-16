@@ -59,6 +59,16 @@ jobs:
           ! grep -F 'QORVYNT_MULTI_CONTROL_FLOW_PLAN_FAIL' parser-output.txt
           ! grep -F 'QORVYNT_GENERIC_COMPILER_FUNCTION_SEMANTICS_FAIL' parser-output.txt
           ! grep -F 'compile_error' parser-output.txt
+      - name: Show self-hosted compiler output on failure
+        if: failure()
+        shell: bash
+        run: |
+          if [[ -f parser-output.txt ]]; then
+            echo '--- QORVYNT self-hosted compiler stdout ---'
+            cat parser-output.txt
+          else
+            echo 'parser-output.txt was not created'
+          fi
       - name: Translate QORVYNT plan JSON directly to canonical Bytecode v2
         shell: bash
         run: |
