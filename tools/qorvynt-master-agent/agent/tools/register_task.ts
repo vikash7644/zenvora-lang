@@ -29,11 +29,12 @@ export default defineTool({
   async execute(input) {
     const errors = validateEngineeringTask(input);
     if (errors.length) throw new Error(`Task contract rejected: ${errors.join('; ')}`);
-    activeTask.update(() => input as EngineeringTask);
+    const approvedTask = input as EngineeringTask;
+    activeTask.update(() => approvedTask);
     return {
       registered: true,
-      taskId: input.id,
-      allowedPaths: input.allowed_paths,
+      taskId: approvedTask.id,
+      allowedPaths: approvedTask.allowed_paths,
       note: 'Task scope is active for this session. GitHub write calls still require their separate approval.',
     };
   },
