@@ -47,6 +47,13 @@ function isSafeRepoPath(path: string): boolean {
 export function validateEngineeringTask(input: unknown): string[] {
   if (!isRecord(input)) return ['task must be an object'];
   const errors: string[] = [];
+  const allowedKeys = new Set([
+    'id', 'objective', 'rationale', 'allowed_paths', 'dependencies',
+    'acceptance_criteria', 'test_commands', 'risk', 'specialist', 'status', 'evidence',
+  ]);
+  for (const key of Object.keys(input)) {
+    if (!allowedKeys.has(key)) errors.push(`unexpected task property: ${key}`);
+  }
 
   if (typeof input.id !== 'string' || !TASK_ID.test(input.id)) errors.push('id must match QOR-####');
   if (typeof input.objective !== 'string' || input.objective.trim().length < 12 || input.objective.length > 500) {
