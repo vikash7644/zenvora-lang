@@ -226,6 +226,7 @@ __marimo__/
 *.qvmb
 *.zvb
 *.zv2b
+!fuzz/corpus/**/*.zv2b
 *.zvr
 *.qvr
 
