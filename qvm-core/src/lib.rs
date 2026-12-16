@@ -21,6 +21,9 @@ pub enum Value {
     Map(std::collections::BTreeMap<String, Value>),
 }
 
+pub mod runtime;
+pub use runtime::{ensure_value_depth, pop_stack_value, push_stack_value, value_depth, value_size};
+
 #[cfg(test)]
 mod tests {
     use super::{Op, Value};
