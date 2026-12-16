@@ -2,6 +2,8 @@
 //!
 //! These costs are engineering defaults only. They are not activated chain parameters until
 //! transaction envelopes, fee semantics, opcode charging, receipts, and replay are integrated.
+/// Version marker reserved for transaction envelope and receipt integration.
+#[allow(dead_code)]
 pub const GAS_SCHEDULE_VERSION: u16 = 1;
 pub const BASE_EXECUTION_GAS: u64 = 21_000;
 pub const INTEGER_OPERATION_GAS: u64 = 3;
@@ -23,8 +25,12 @@ pub struct GasMeter {
 impl GasMeter {
     pub fn new(limit: u64) -> Self { Self { limit, used: 0 } }
 
+    /// Configured execution ceiling, exposed for future execution receipts.
+    #[allow(dead_code)]
     pub fn limit(&self) -> u64 { self.limit }
     pub fn used(&self) -> u64 { self.used }
+    /// Remaining budget, exposed for future execution receipts.
+    #[allow(dead_code)]
     pub fn remaining(&self) -> u64 { self.limit - self.used }
 
     /// Charge an integer amount deterministically; never consult wall-clock time.
