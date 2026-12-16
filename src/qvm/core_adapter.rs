@@ -3,7 +3,7 @@
 //! remain on the legacy executor until their semantics are ported explicitly.
 
 use super::Op;
-use qorvynt_qvm_core::{verify, Instruction, Program, Value, Vm};
+use super::qvm_core::{verify, Instruction, Program, Value, Vm};
 
 pub(super) fn execute(code: &[Op]) -> Result<Option<Vec<String>>, String> {
     // String addition has legacy concatenation semantics; the standalone core
