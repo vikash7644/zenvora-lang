@@ -15,7 +15,7 @@ cargo check --all-targets
 cargo test --all-targets
 ```
 
-To run the compiler directly from the repository, prefix commands with `cargo run --`. You do not need to build on an Android phone: the repository's pre-release page provides CI-built binaries for Linux x86-64, macOS x86-64/ARM64, and Windows x86-64.
+To run the compiler directly from the repository, prefix commands with `qorvynt`. You do not need to build on an Android phone: the repository's pre-release page provides CI-built binaries for Linux x86-64, macOS x86-64/ARM64, and Windows x86-64.
 
 ## 2. Run your first program
 
@@ -36,8 +36,8 @@ fn multiply(left, right) {
 Run and compile-check it:
 
 ```sh
-cargo run -- hello.qv
-cargo run -- --check hello.qv
+qorvynt run hello.qv
+./target/release/qorvynt run --check hello.qv
 ```
 
 Expected output from the first command:
@@ -65,7 +65,7 @@ Start with these files in the repository:
 - [Relative imports](../examples/modules.qv).
 - [Experimental contract syntax](../examples/contracts.qv) — syntax demonstration only, not persistent chain execution.
 
-Run an example with `cargo run -- examples/functions.qv`. GitHub Actions runs the language tour and a wider set of examples as regression checks.
+Run an example with `./target/release/qorvynt run examples/functions.qv`. GitHub Actions runs the language tour and a wider set of examples as regression checks.
 
 ## 4. Core syntax at a glance
 
@@ -126,15 +126,15 @@ See [the module example](../examples/modules.qv) and its imported files.
 The default bytecode format is version 1:
 
 ```sh
-cargo run -- --emit-bytecode examples/functions.qv functions.qvb
-cargo run -- --run-bytecode functions.qvb
+./target/release/qorvynt --emit-bytecode examples/functions.qv functions.qvb
+./target/release/qorvynt --run-bytecode functions.qvb
 ```
 
 Experimental version 2 emission is opt-in:
 
 ```sh
-cargo run -- --emit-bytecode-v2 examples/functions.qv functions.qv2b
-cargo run -- --run-bytecode functions.qv2b
+./target/release/./target/release/qorvynt --emit-bytecode-v2 examples/functions.qv functions.qv2b
+./target/release/qorvynt --run-bytecode functions.qv2b
 ```
 
 V2 adds explicit program/function metadata and structural, control-flow, and stack verification. The parser/verifier has deterministic adversarial tests, round-trip/property checks, and fuzz campaigns in CI; this is not an independent security audit. The grammar and opcode set remain provisional, and v1 remains the default. Read [Bytecode v1](bytecode-v1.md) and [Bytecode v2 design and status](bytecode-v2-design.md).
