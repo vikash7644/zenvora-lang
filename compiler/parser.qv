@@ -238,19 +238,23 @@ fn collect_tokens(tokens, start_pos, end_pos) {
 }
 
 fn find_block_end(tokens, open_pos) {
-  if open_pos >= len(tokens) or get(at(tokens, open_pos), "value") != "{" {
+  define token_count := len(tokens)
+  if open_pos >= token_count or get(get(tokens, open_pos), "value") != "{" {
     return map("pos", open_pos, "error", "expected opening brace")
   }
   define depth := 1
   define pos := open_pos + 1
-  repeat pos < len(tokens) and depth > 0 {
-    define current_token := at(tokens, pos)
+  # Use direct indexed token access in this hot scan; calling at() for every
+  # token needlessly consumes the self-hosted VM instruction budget.
+  repeat pos < token_count and depth > 0 {
+    define current_token := get(tokens, pos)
     define value := get(current_token, "value")
+    define kind := get(current_token, "kind")
     # Braces inside string literals are data, not block delimiters.
-    if get(current_token, "kind") == "punctuation" and value == "{" {
+    if kind == "punctuation" and value == "{" {
       depth := depth + 1
     } otherwise {
-      if get(current_token, "kind") == "punctuation" and value == "}" {
+      if kind == "punctuation" and value == "}" {
         depth := depth - 1
       }
     }
