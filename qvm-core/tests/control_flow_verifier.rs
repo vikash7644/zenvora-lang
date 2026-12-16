@@ -43,9 +43,10 @@ fn rejects_underflow_on_a_reachable_branch() {
         Instruction::Halt,
     ]))
     .expect_err("the fallthrough path pops an empty stack");
-    assert!(
-        matches!(error, VmError::InvalidProgram(message) if message.contains("underflow"))
-    );
+    assert!(matches!(
+        error,
+        VmError::InvalidProgram(message) if message.contains("underflow")
+    ));
 }
 
 #[test]
