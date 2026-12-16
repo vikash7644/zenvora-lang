@@ -310,13 +310,16 @@ mod tests {
     #[test]
     fn operand_stack_owns_accounting_and_underflow() {
         let mut stack = OperandStack::default();
-        stack
-            .push(Value::Array(vec![Value::Int(3), Value::Str("qv".into())]))
-            .unwrap();
+        let value = Value::Array(vec![Value::Int(3), Value::Str("qv".into())]);
+        let expected_bytes = value_size(&value);
+        stack.push(value).unwrap();
         assert_eq!(stack.len(), 1);
+        assert_eq!(stack.bytes, expected_bytes);
         assert!(matches!(stack.pop("empty").unwrap(), Value::Array(_)));
         assert!(stack.is_empty());
+        assert_eq!(stack.bytes, 0);
         assert_eq!(stack.pop("empty").unwrap_err(), "empty");
+        assert_eq!(stack.bytes, 0);
     }
 
     #[test]
