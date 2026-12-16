@@ -1,6 +1,6 @@
 [workspace]
 members = [".", "qvm-core"]
-exclude = ["compiler"]
+exclude = ["compiler", "fuzz"]
 default-members = [".", "qvm-core"]
 resolver = "2"
 
