@@ -7,7 +7,7 @@
 use super::{Op, Value};
 use super::super::*;
 
-fn run_with_output_metered<F>(
+pub(super) fn run_with_output_metered<F>(
     code: &[Op],
     output: &mut F,
     mut gas_meter: Option<&mut contract_gas::GasMeter>,
