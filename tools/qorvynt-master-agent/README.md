@@ -1,6 +1,6 @@
 # QORVYNT Master Agent
 
-Status: **task-scoped GitHub file-write gate implemented; latest CI/build and live connector authorization still pending verification**.
+Status: **task-scoped GitHub file-write gate implemented; latest TypeScript check, 8 regression tests and Eve build pass in GitHub Actions; live connector authorization and deployment remain unverified**.
 
 This is a separate Eve agent application for coordinating verified engineering work in `vikash7644/zenvora-lang`. It does not modify the QORVYNT compiler or VM.
 
