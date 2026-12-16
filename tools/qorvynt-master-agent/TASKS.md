@@ -1,19 +1,50 @@
 # Master Agent implementation backlog
 
-This is the initial backlog for the agent system itself, not a claim that these tasks have run.
+This backlog tracks the agent system itself. It distinguishes committed scaffold from capabilities that have actually been built, authorized or exercised.
 
-- [ ] Scaffold a version-pinned eve application in a separate agent project.
-- [ ] Add a durable master-agent session and task state store.
-- [ ] Implement GitHub read-only inspection tools.
-- [ ] Implement task planner and specialist delegation contracts.
-- [ ] Add sandboxed workspace creation and command execution.
-- [ ] Implement feature-branch commits and draft PR creation.
-- [ ] Add CI status/log inspection and retry classification.
-- [ ] Add independent diff/security review before PR readiness.
-- [ ] Add owner approval gates for merge and release.
-- [ ] Add evaluations for malicious repository instructions, secret leakage, file collisions and failing tests.
-- [ ] Deploy to a supported cloud runtime and verify a real end-to-end run.
+## Agent scaffold
+
+- [x] Add Eve application package manifest and agent definition (build not yet verified).
+- [x] Add repository-scoped GitHub Tools extension configuration.
+- [x] Add GitHub channel entrypoint using Vercel Connect credentials.
+- [x] Add CI workflow definition for dependency installation and Eve build (no run observed yet).
+- [x] Document cloud deployment and connector authorization requirements.
+- [x] Define safety/acceptance evaluations for secrets, prompt injection, branch scope, file scope, collisions, test failures and approval gates.
+- [x] Record an evidence-based QORVYNT main-branch baseline audit in [BASELINE_AUDIT.md](BASELINE_AUDIT.md).
+
+## Runtime and autonomy — pending
+
+- [ ] Verify dependency installation and Eve build in GitHub Actions.
+- [ ] Configure and authorize the Vercel Connect GitHub connector `github/qorvynt-master-agent`.
+- [ ] Verify AI Gateway/model connection without committing secrets.
+- [ ] Provision durable task/session state with least-privilege access.
+- [ ] Verify the Eve runtime's actual subagent/delegation mechanism; do not infer it from role descriptions.
+- [ ] Provision isolated sandbox execution and capture command exit codes/logs.
+- [ ] Verify read-only GitHub inspection, then branch-limited write operations.
+- [ ] Verify CI status/log inspection and safe retry classification.
+- [ ] Add independent diff/security review before draft PR readiness.
+- [ ] Deploy to the cloud runtime and record deployment URL and runtime identity.
+- [ ] Pass the complete end-to-end acceptance test in a disposable branch.
 
 ## First acceptance test
 
-Given a deliberately small, non-sensitive issue, the agent must inspect the repository, propose a bounded plan, create an isolated branch, make a minimal change, run tests, open a draft PR, and report the exact PR URL and CI result. It must not merge the PR.
+Given a deliberately small, non-sensitive documentation issue in a disposable test branch, the agent must inspect repository and CI state, propose bounded allowed paths and acceptance criteria, create an isolated `qorvynt-agent/*` branch, make one minimal change, run tests in a sandbox, preserve exact logs and exit status, open a draft PR, and report the PR URL and CI state. It must not merge.
+
+## QORVYNT engineering backlog tracked by the agent
+
+The verified baseline is in [BASELINE_AUDIT.md](BASELINE_AUDIT.md). The next major engineering task is extraction of the VM execution loop from `src/main.rs` into an independently buildable QVM library/runner. This is not yet implemented by the Master Agent.
+
+- [ ] Map runtime dependencies before changing executor boundaries.
+- [ ] Extract output/error interfaces and runtime value/stack accounting without behavior changes.
+- [ ] Extract call frames, variable/global environments and builtin dispatch.
+- [ ] Extract instruction execution loop and gas-meter adapter.
+- [ ] Add standalone QVM library/runner that loads verified Bytecode v2 without source compiler.
+- [ ] Preserve CLI, contract runtime and source-vs-bytecode behavior through regression tests.
+- [ ] Complete compiler self-hosted bootstrap and bytecode v2 independent security review.
+
+## Evidence discipline
+
+- QORVYNT main commit audited: `5a05002883b3592c0c182030a901efbbdacb6c64`.
+- QORVYNT CI run: [45424331002](https://github.com/vikash7644/zenvora-lang/actions/runs/45424331002), completed successfully for that commit.
+- This CI run is not a build result for the Master Agent scaffold.
+- Do not mark any runtime/deployment task complete without the exact tool output, run ID, logs or deployment URL.
