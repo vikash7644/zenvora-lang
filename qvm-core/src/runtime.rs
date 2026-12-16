@@ -126,6 +126,15 @@ pub fn pop_call_frame(frames: &mut Vec<CallFrame>) -> Result<CallFrame, String> 
         .ok_or_else(|| "return used outside a function call".to_string())
 }
 
+/// Resolve a variable using QORVYNT's local-before-global lookup rule.
+pub fn load_variable<'a>(
+    locals: &'a HashMap<String, Value>,
+    globals: &'a HashMap<String, Value>,
+    name: &str,
+) -> Option<&'a Value> {
+    locals.get(name).or_else(|| globals.get(name))
+}
+
 /// Render a runtime value using the language's stable display representation.
 pub fn value_to_string(value: &Value) -> String {
     match value {
@@ -265,6 +274,19 @@ mod tests {
     use super::*;
     use crate::Value;
     use std::collections::BTreeMap;
+
+    #[test]
+    fn variable_lookup_prefers_locals_then_falls_back_to_globals() {
+        let mut locals = HashMap::new();
+        let mut globals = HashMap::new();
+        globals.insert("shared".to_string(), Value::Int(1));
+        globals.insert("global_only".to_string(), Value::Int(2));
+        locals.insert("shared".to_string(), Value::Int(3));
+
+        assert_eq!(load_variable(&locals, &globals, "shared"), Some(&Value::Int(3)));
+        assert_eq!(load_variable(&locals, &globals, "global_only"), Some(&Value::Int(2)));
+        assert_eq!(load_variable(&locals, &globals, "missing"), None);
+    }
 
     #[test]
     fn execution_budget_allows_limit_and_rejects_next_instruction() {
