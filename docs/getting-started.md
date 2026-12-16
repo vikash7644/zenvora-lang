@@ -65,7 +65,7 @@ Start with these files in the repository:
 - [Relative imports](../examples/modules.qv).
 - [Experimental contract syntax](../examples/contracts.qv) — syntax demonstration only, not persistent chain execution.
 
-Run an example with `./target/release/./target/release/qorvynt run examples/functions.qv`. GitHub Actions runs the language tour and a wider set of examples as regression checks.
+Run an example with `./target/release/qorvynt run examples/functions.qv`. GitHub Actions runs the language tour and a wider set of examples as regression checks.
 
 ## 4. Core syntax at a glance
 
