@@ -28,6 +28,13 @@ test('rejects path traversal, absolute paths and ambiguous path segments', () =>
   }
 });
 
+test('queued task registrations reject pre-filled execution evidence', () => {
+  assert.ok(validateEngineeringTask({
+    ...validTask,
+    evidence: [{ kind: 'commit', reference: 'commit:abc123' }],
+  }).some((error) => error.includes('queued tasks must not include execution evidence')));
+});
+
 test('done tasks require evidence', () => {
   assert.ok(validateEngineeringTask({ ...validTask, status: 'done' }).some((error) => error.includes('evidence')));
   assert.deepEqual(validateEngineeringTask({
