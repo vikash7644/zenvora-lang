@@ -1,4 +1,4 @@
-use crate::{
+use super::{
     environment::Environment,
     error::{VmError, VmResult},
     gas::GasMeter,
