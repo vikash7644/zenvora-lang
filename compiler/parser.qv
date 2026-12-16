@@ -58,6 +58,9 @@ fn parse_postfix(tokens, pos) {
   define base := get(base_result, "ast")
   define next := get(base_result, "pos")
   repeat next < len(tokens) and (get(at(tokens, next), "value") == "(" or get(at(tokens, next), "value") == "[") {
+    # Every postfix suffix must consume at least one token. Fail closed if a
+    # future parser change accidentally leaves the cursor unchanged.
+    define iteration_start := next
     define opener := get(at(tokens, next), "value")
     define ln := get(base, "line")
     if opener == "(" {
@@ -97,6 +100,9 @@ fn parse_postfix(tokens, pos) {
       }
       base := node("index", "", base, get(index_result, "ast"), ln)
       next := next + 1
+    }
+    if next <= iteration_start {
+      return result("", next, "postfix parser made no progress")
     }
   }
   return result(base, next, "")
