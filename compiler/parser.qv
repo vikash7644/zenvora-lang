@@ -2281,6 +2281,7 @@ fn execute_plan_code(code, initial_env, initial_output, functions, call_depth) {
   define stack := array()
   define pc := 0
   define steps := 0
+  define safety_check_counter := 0
   define err := ""
   define returned := false
   define return_value := ""
@@ -2466,11 +2467,15 @@ fn execute_plan_code(code, initial_env, initial_output, functions, call_depth) {
         }
       }
     }
-    if len(stack) > 65536 {
-      err := "operand stack exceeds safety limit (65536 values)"
-    }
-    if len(output) > 100000 {
-      err := "VM output exceeds safety limit (100000 items)"
+    safety_check_counter := safety_check_counter + 1
+    if safety_check_counter >= 16 {
+      safety_check_counter := 0
+      if len(stack) > 65536 {
+        err := "operand stack exceeds safety limit (65536 values)"
+      }
+      if len(output) > 100000 {
+        err := "VM output exceeds safety limit (100000 items)"
+      }
     }
     pc := pc + 1
   }
