@@ -373,6 +373,19 @@ mod tests {
         assert_eq!(after, 5);
     }
 
+    #[test] fn otherwise_branch_executes_when_condition_is_false() {
+        let lines = vec![
+            "if false {".to_string(),
+            "define selected := 1".to_string(),
+            "} otherwise {".to_string(),
+            "define selected := 2".to_string(),
+            "}".to_string(),
+        ];
+        let mut vars = HashMap::new();
+        assert_eq!(run_lines(&lines, &mut vars, 0).unwrap(), Flow::Normal);
+        assert_eq!(vars.get("selected"), Some(&Value::Number(2.0)));
+    }
+
     #[test] fn invalid_number_format_is_rejected() {
         let vars = HashMap::new();
         assert!(ExprParser::parse("1.2.3", &vars).is_err());
