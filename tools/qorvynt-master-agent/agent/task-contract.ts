@@ -96,6 +96,9 @@ export function validateEngineeringTask(input: unknown): string[] {
       (!Array.isArray(input.dependencies) || !input.dependencies.every((item) => typeof item === 'string' && TASK_ID.test(item)))) {
     errors.push('dependencies must contain valid task IDs');
   }
+  if (input.status === 'queued' && input.evidence !== undefined) {
+    errors.push('new queued tasks must not include execution evidence');
+  }
   if (input.status === 'done' && (!Array.isArray(input.evidence) || input.evidence.length === 0)) {
     errors.push('done tasks require evidence');
   }
