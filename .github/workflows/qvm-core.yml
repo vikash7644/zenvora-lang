@@ -1,0 +1,23 @@
+name: QORVYNT Standalone QVM Core
+on:
+  push:
+    branches: [qorvynt-master-agent/bootstrap]
+    paths: ["qvm-core/**", ".github/workflows/qvm-core.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["qvm-core/**", ".github/workflows/qvm-core.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check standalone QVM core
+        run: cargo check --manifest-path qvm-core/Cargo.toml --all-targets
+      - name: Test standalone QVM core
+        run: cargo test --manifest-path qvm-core/Cargo.toml --all-targets
+      - name: Check formatting
+        run: cargo fmt --manifest-path qvm-core/Cargo.toml --all -- --check
