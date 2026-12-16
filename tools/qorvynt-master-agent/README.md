@@ -14,7 +14,7 @@ This is a separate Eve agent application for coordinating verified engineering w
 - `DEPLOYMENT.md`: cloud setup, authorization and acceptance-test checklist.
 - `ARCHITECTURE.md`, `OPERATING_RULES.md`, `TASKS.md`: design and implementation backlog.
 
-These files are a scaffold, not evidence of a working autonomous agent. The first build, connector authorization, cloud deployment, durable task state, sandboxed execution and end-to-end acceptance test remain unverified.
+These files are a scaffold, not evidence of a working autonomous agent. A typed task-contract validator and Node.js guardrail tests now run before the Eve build; connector authorization, sandboxed execution and end-to-end autonomy remain unverified. The first build, connector authorization, cloud deployment, durable task state, sandboxed execution and end-to-end acceptance test remain unverified.
 
 ## Mission
 
@@ -39,7 +39,7 @@ These are workstream responsibilities, not a claim that six independent agents a
 
 ## Cloud setup
 
-Use a cloud development environment with Node.js 22, pnpm, an authenticated Vercel account and the authorized GitHub connector. Follow [DEPLOYMENT.md](DEPLOYMENT.md). Do not require the owner's Android phone to compile or test the repository.
+Use a cloud development environment with Node.js 24, pnpm, an authenticated Vercel account and the authorized GitHub connector. Follow [DEPLOYMENT.md](DEPLOYMENT.md). Do not require the owner's Android phone to compile or test the repository.
 
 Do not put GitHub tokens, model keys, private keys or other secrets in this repository. Use managed connections or encrypted environment variables.
 
