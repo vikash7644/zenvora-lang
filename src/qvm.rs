@@ -1,9 +1,8 @@
 //! QORVYNT Virtual Machine artifact boundary.
 //!
-//! Instruction and runtime-value types live in the compiler-independent
-//! `qorvynt-qvm-core` crate. The artifact loader and execution adapter remain
-//! in the reference CLI for now; the next extraction stage will move these
-//! behind a standalone runner API.
+//! Instruction and runtime-value types are provided by the compiler-independent
+//! `qorvynt-qvm-core` crate. The bytecode v2 loader and executor are still
+//! hosted by the reference CLI and will be extracted in later stages.
 
 pub(crate) use qorvynt_qvm_core::{Op, Value};
 
