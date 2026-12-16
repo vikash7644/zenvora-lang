@@ -4483,14 +4483,13 @@ mod tests {
 
     #[test]
     fn operand_stack_enforces_aggregate_value_memory_limit() {
-        let mut stack = Vec::new();
-        let mut stack_bytes = 0usize;
-        super::stack.push(super::Value::Str("a".repeat(super::MAX_STACK_VALUE_BYTES / 2))).unwrap();
-        let error = super::stack.push(super::Value::Str("b".repeat(super::MAX_STACK_VALUE_BYTES / 2 + 1))).unwrap_err();
+        let mut stack = super::OperandStack::default();
+        stack.push(super::Value::Str("a".repeat(super::MAX_STACK_VALUE_BYTES / 2))).unwrap();
+        let error = stack.push(super::Value::Str("b".repeat(super::MAX_STACK_VALUE_BYTES / 2 + 1))).unwrap_err();
         assert!(error.contains("operand stack values exceed safety limit"), "{error}");
         assert_eq!(stack.len(), 1);
-        let value = super::stack.pop("underflow").unwrap();
-        assert_eq!(stack_bytes, 0);
+        let value = stack.pop("underflow").unwrap();
+        assert!(stack.is_empty());
         assert!(matches!(value, super::Value::Str(_)));
     }
 
