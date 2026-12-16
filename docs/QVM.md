@@ -47,7 +47,7 @@ The generic `--run-bytecode` command continues to support legacy v1 and v2 artif
 
 - The compiler, serializer, verifier, and runtime are still hosted in the Rust `qorvynt` executable.
 - The self-hosted `compiler/parser.qv` is an evolving frontend foundation; it is not yet the complete compiler or a self-hosting bootstrap.
-- The standalone `qorvynt-qvm-core` crate now owns the public opcode/value model and shared value-depth, size, and operand-stack accounting helpers.
+- The standalone `qorvynt-qvm-core` crate now owns the public opcode/value model and shared value-depth, size, operand-stack, and variable-state accounting helpers.
 - The interpreter execution loop, variable environments, builtins, bytecode decoder/verifier, and host I/O remain in the Rust CLI; this is not yet an independently runnable VM.
 - Bytecode v2 remains experimental and must not be described as stable or production-safe before format review and independent security testing.
 
