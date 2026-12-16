@@ -1696,11 +1696,13 @@ where
     let mut pc = 0usize;
     let mut call_stack: Vec<(usize, HashMap<String, Value>)> = Vec::new();
     // Retain active call targets and arguments for actionable runaway-execution diagnostics.
-    let mut call_trace: Vec<(usize, Vec<Value>)> = Vec::new();
+    let mut call_trace: Vec<usize> = Vec::new();
     let mut steps = 0usize;
     let mut recent_pcs: Vec<usize> = Vec::with_capacity(16);
     let mut recent_ops: Vec<String> = Vec::with_capacity(16);
-    const MAX_STEPS: usize = 1_000_000;
+    // The self-hosted compiler runs its own compiler, VM, and recursive regression fixtures in one process.
+    // Keep a finite fuel cap, but leave enough headroom for that validated workload.
+    const MAX_STEPS: usize = 10_000_000;
     const MAX_CALL_DEPTH: usize = 1_024;
     if code.len() > MAX_BYTECODE_INSTRUCTIONS {
         return Err(format!("program instruction count exceeds safety limit ({MAX_BYTECODE_INSTRUCTIONS})"));
@@ -1864,7 +1866,7 @@ where
                 for (name, value) in params.iter().zip(values.iter().cloned()) { local_vars.insert(name.clone(), value); }
                 let caller_vars = std::mem::replace(&mut vars, local_vars);
                 call_stack.push((pc + 1, caller_vars));
-                call_trace.push((*target, values));
+                call_trace.push(*target);
                 runtime_state_bytes = next_state_bytes;
                 pc = *target;
                 continue;
