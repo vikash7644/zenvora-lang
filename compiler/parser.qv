@@ -1702,7 +1702,7 @@ fn verify_bytecode_plan(plan) {
   define pos := 0
   repeat pos < len(functions) {
     define fn_record := get(functions, pos)
-    if type_of(fn_record) != "map" {
+    if type_of(fn_record) != "map" or not contains(fn_record, "name") or not contains(fn_record, "parameters") or not contains(fn_record, "code") {
       return map("ok", false, "error", "malformed function record")
     }
     define fn_name := get(fn_record, "name")
