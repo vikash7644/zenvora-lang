@@ -370,4 +370,38 @@ mod tests {
         let error = verify_bytecode(&code).unwrap_err();
         assert!(error.contains("invalid target"));
     }
+    #[test]
+    fn rejects_invalid_function_parameter_metadata() {
+        let code = [
+            Op::CallTarget {
+                target: 2,
+                params: vec!["bad-name".to_string()],
+                arg_count: 1,
+            },
+            Op::Jump(3),
+            Op::Return,
+        ];
+        let error = verify_bytecode(&code).unwrap_err();
+        assert!(error.contains("invalid parameter name"));
+    }
+
+    #[test]
+    fn rejects_mixed_reachable_function_return_kinds() {
+        let code = [
+            Op::CallTarget {
+                target: 2,
+                params: Vec::new(),
+                arg_count: 0,
+            },
+            Op::Jump(7),
+            Op::PushBool(true),
+            Op::JumpIfFalse(5),
+            Op::Return,
+            Op::Push(1),
+            Op::ReturnValue,
+        ];
+        let error = verify_bytecode(&code).unwrap_err();
+        assert!(error.contains("inconsistent reachable return kinds"));
+    }
+
 }
