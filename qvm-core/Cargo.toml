@@ -8,3 +8,8 @@ license = "MIT"
 [lib]
 name = "qorvynt_qvm_core"
 path = "src/lib.rs"
+
+[[bin]]
+name = "qvm-run"
+path = "src/bin/qvm-run.rs"
+
