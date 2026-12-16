@@ -37,7 +37,7 @@ export default defineTool({
         ? 'GitHub write denied: no owner-approved active task exists in this session.'
         : !target || !authorizeWriteTarget(target.repository, target.branch)
           ? 'GitHub write denied: repository or branch is outside the approved QORVYNT agent scope, or required branch/path fields are missing.'
-          : `GitHub write denied: "${target.filePath}" is outside task ${task.id} allowed_paths or the task is not queued.`);
+          : `GitHub write denied: "${target.filePath}" is outside task ${task.id} allowed_paths or the task is not active (queued/running).`);
     }
 
     // Supply locked defaults to the SDK as well as to the outer authorization check.
