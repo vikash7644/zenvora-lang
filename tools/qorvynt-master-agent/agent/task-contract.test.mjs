@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   authorizeTaskPath,
+  authorizeTaskWrite,
   authorizeWriteTarget,
   validateEngineeringTask,
 } from './task-contract.ts';
@@ -68,4 +69,12 @@ test('task paths are limited to explicit file or directory scopes', () => {
   assert.equal(authorizeTaskPath('tests/parser/cases.rs', ['tests/parser']), false, 'plain entries authorize exact files only');
   assert.equal(authorizeTaskPath('tests/parser', ['tests/parser']), true, 'exact file path remains allowed');
   assert.equal(authorizeTaskPath('tests/parser/cases.rs', ['tests/parser/**/../secrets']), false);
+});
+
+test('active task authorization denies missing, non-queued and out-of-scope writes', () => {
+  assert.equal(authorizeTaskWrite(null, 'tests/parser/cases.rs'), false);
+  assert.equal(authorizeTaskWrite({ ...validTask, status: 'blocked' }, 'tests/parser/cases.rs'), false);
+  assert.equal(authorizeTaskWrite(validTask, 'src/main.rs'), false);
+  assert.equal(authorizeTaskWrite(validTask, 'tests/parser/cases.rs'), true);
+  assert.equal(authorizeTaskWrite(validTask, '../secrets'), false);
 });
