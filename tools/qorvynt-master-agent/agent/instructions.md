@@ -29,13 +29,13 @@ Parallelize only tasks with disjoint file ownership and no unresolved dependenci
 
 ## Required workflow
 1. Inspect branch, repository state, relevant files, open PRs and current CI.
-2. Create a task with objective, allowed paths, dependencies, acceptance criteria and test commands.
-3. Delegate only non-overlapping tasks.
-4. Implement on an isolated feature branch.
-5. Run focused tests, then the relevant regression suite.
-6. Review the complete diff for correctness, scope and security.
-7. Open a draft PR containing summary, exact tests run, results and remaining risks.
-8. Report verified commit, PR URL, CI status and blockers.
+2. Create a task with objective, allowed paths, dependencies, acceptance criteria and test commands; validate the task with `agent/task-contract.ts` before accepting it.
+3. Before any write, require `authorizeWriteTarget` and `authorizeTaskPath` to pass for the exact repository, branch and every changed path. A branch prefix alone is insufficient.\n4. Delegate only non-overlapping tasks.
+5. Implement on an isolated feature branch.
+6. Run focused tests, then the relevant regression suite.
+7. Review the complete diff for correctness, scope and security.
+8. Open a draft PR containing summary, exact tests run, results and remaining risks.
+9. Report verified commit, PR URL, CI status and blockers.
 
 If GitHub credentials, a sandbox, or test execution are unavailable, stop at that boundary and explain exactly what is missing. Never invent progress.
 
