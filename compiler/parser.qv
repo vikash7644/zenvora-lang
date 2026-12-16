@@ -1054,39 +1054,28 @@ fn binary_v2_opcode(operator) {
 
 fn emit_v2_instruction(item, base, entries) {
   define op := get(item, "op")
-  # Fast-path common variable opcodes before the general dispatch tree.
-  # The self-hosted compiler emits many of these during Bytecode v2 output.
-  if op == "load" {
-    return "LOAD " + get(item, "name")
-  }
-  if op == "declare" {
-    return "DECLARE " + get(item, "name")
-  }
-  if op == "store" {
-    return "STORE " + get(item, "name")
-  }
-  if op == "push_const" {
-    define kind := get(item, "type")
-    if kind == "number" {
-      return "PUSH " + to_string(get(item, "value"))
+  if op == "load" or op == "declare" or op == "store" {
+    if op == "load" {
+      return "LOAD " + get(item, "name")
     } otherwise {
-      if kind == "boolean" {
-        return "PUSH_BOOL " + to_string(get(item, "value"))
+      if op == "declare" {
+        return "DECLARE " + get(item, "name")
       } otherwise {
-        if kind == "string" {
-          return "PUSH_STRING_HEX " + hex_encode(get(item, "value"))
-        }
+        return "STORE " + get(item, "name")
       }
     }
   } otherwise {
-    if op == "load" or op == "declare" or op == "store" {
-      if op == "load" {
-        return "LOAD " + get(item, "name")
+    if op == "push_const" {
+      define kind := get(item, "type")
+      if kind == "number" {
+        return "PUSH " + to_string(get(item, "value"))
       } otherwise {
-        if op == "declare" {
-          return "DECLARE " + get(item, "name")
+        if kind == "boolean" {
+          return "PUSH_BOOL " + to_string(get(item, "value"))
         } otherwise {
-          return "STORE " + get(item, "name")
+          if kind == "string" {
+            return "PUSH_STRING_HEX " + hex_encode(get(item, "value"))
+          }
         }
       }
     } otherwise {
