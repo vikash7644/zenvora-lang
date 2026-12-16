@@ -277,17 +277,30 @@ pub struct VariableEnvironment {
     globals: HashMap<String, Value>,
     state_bytes: usize,
 }
+
 impl VariableEnvironment {
     pub fn load(&self, name: &str) -> Option<&Value> {
         load_variable(&self.locals, &self.globals, name)
     }
-    pub fn declare(&mut self, name: String, value: Value, global_scope: bool) -> Result<(), String> {
-        let bindings = if global_scope { &mut self.globals } else { &mut self.locals };
-        let next = runtime_state_bytes_after_update(self.state_bytes, &name, bindings.get(&name), &value)?;
+
+    pub fn declare(
+        &mut self,
+        name: String,
+        value: Value,
+        global_scope: bool,
+    ) -> Result<(), String> {
+        let bindings = if global_scope {
+            &mut self.globals
+        } else {
+            &mut self.locals
+        };
+        let next =
+            runtime_state_bytes_after_update(self.state_bytes, &name, bindings.get(&name), &value)?;
         bindings.insert(name, value);
         self.state_bytes = next;
         Ok(())
     }
+
     pub fn store(&mut self, name: &str, value: Value) -> Result<(), String> {
         if let Some(old) = self.locals.get(name) {
             let next = runtime_state_bytes_after_update(self.state_bytes, name, Some(old), &value)?;
@@ -298,35 +311,74 @@ impl VariableEnvironment {
             self.globals.insert(name.to_string(), value);
             self.state_bytes = next;
         } else {
-            return Err(format!("assignment to undefined variable '{name}'; use 'define' first"));
+            return Err(format!(
+                "assignment to undefined variable '{name}'; use 'define' first"
+            ));
         }
         Ok(())
     }
-    pub fn set_indexed<F>(&mut self, name: &str, index: Value, value: Value, setter: F) -> Result<(), String>
-    where F: FnOnce(&mut Value, Value, Value) -> Result<(), String> {
-        let old_size = binding_size(name, self.load(name).ok_or_else(|| format!("undefined variable '{name}'"))?);
-        let collection = if let Some(local) = self.locals.get_mut(name) { local }
-            else { self.globals.get_mut(name).ok_or_else(|| format!("undefined variable '{name}'"))? };
+
+    pub fn set_indexed<F>(
+        &mut self,
+        name: &str,
+        index: Value,
+        value: Value,
+        setter: F,
+    ) -> Result<(), String>
+    where
+        F: FnOnce(&mut Value, Value, Value) -> Result<(), String>,
+    {
+        let old_size = binding_size(
+            name,
+            self.load(name)
+                .ok_or_else(|| format!("undefined variable '{name}'"))?,
+        );
+        let collection = if let Some(local) = self.locals.get_mut(name) {
+            local
+        } else {
+            self.globals
+                .get_mut(name)
+                .ok_or_else(|| format!("undefined variable '{name}'"))?
+        };
         setter(collection, index, value)?;
         ensure_value_depth(collection)?;
-        self.state_bytes = runtime_state_bytes_after_sizes(self.state_bytes, old_size, binding_size(name, collection))?;
+        self.state_bytes = runtime_state_bytes_after_sizes(
+            self.state_bytes,
+            old_size,
+            binding_size(name, collection),
+        )?;
         Ok(())
     }
-    pub fn enter_function(&mut self, params: &[String], values: Vec<Value>) -> Result<HashMap<String, Value>, String> {
-        let added = params.iter().zip(values.iter()).map(|(n,v)| binding_size(n,v))
-            .fold(0usize, |total,size| total.saturating_add(size));
+
+    pub fn enter_function(
+        &mut self,
+        params: &[String],
+        values: Vec<Value>,
+    ) -> Result<HashMap<String, Value>, String> {
+        let added = params
+            .iter()
+            .zip(values.iter())
+            .map(|(name, value)| binding_size(name, value))
+            .fold(0usize, |total, size| total.saturating_add(size));
         let next = self.state_bytes.saturating_add(added);
         if next > MAX_RUNTIME_STATE_BYTES {
-            return Err(format!("live variable/call-frame values exceed safety limit ({MAX_RUNTIME_STATE_BYTES} estimated bytes)"));
+            return Err(format!(
+                "live variable/call-frame values exceed safety limit ({MAX_RUNTIME_STATE_BYTES} estimated bytes)"
+            ));
         }
         let mut locals = HashMap::new();
-        for (name,value) in params.iter().zip(values) { locals.insert(name.clone(),value); }
-        let caller = std::mem::replace(&mut self.locals,locals);
+        for (name, value) in params.iter().zip(values) {
+            locals.insert(name.clone(), value);
+        }
+        let caller = std::mem::replace(&mut self.locals, locals);
         self.state_bytes = next;
         Ok(caller)
     }
+
     pub fn restore_caller(&mut self, caller: HashMap<String, Value>) {
-        self.state_bytes = self.state_bytes.saturating_sub(binding_map_size(&self.locals));
+        self.state_bytes = self
+            .state_bytes
+            .saturating_sub(binding_map_size(&self.locals));
         self.locals = caller;
     }
 }
@@ -336,7 +388,6 @@ mod tests {
     use super::*;
     use crate::Value;
     use std::collections::BTreeMap;
-
 
     #[test]
     fn variable_environment_tracks_scope_assignment_and_frames() {
