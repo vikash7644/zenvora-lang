@@ -30,15 +30,22 @@ pub fn push_call_frame(
     max_depth: usize,
 ) -> Result<(), String> {
     if frames.len() >= max_depth {
-        return Err(format!("maximum function call depth exceeded ({max_depth})"));
+        return Err(format!(
+            "maximum function call depth exceeded ({max_depth})"
+        ));
     }
-    frames.push(CallFrame { return_pc, caller_vars });
+    frames.push(CallFrame {
+        return_pc,
+        caller_vars,
+    });
     Ok(())
 }
 
 /// Restore the saved caller frame, reporting a language-level error on stray returns.
 pub fn pop_call_frame(frames: &mut Vec<CallFrame>) -> Result<CallFrame, String> {
-    frames.pop().ok_or_else(|| "return used outside a function call".to_string())
+    frames
+        .pop()
+        .ok_or_else(|| "return used outside a function call".to_string())
 }
 
 /// Render a runtime value using the language's stable display representation.
@@ -193,7 +200,9 @@ mod tests {
         let restored = pop_call_frame(&mut frames).unwrap();
         assert_eq!(restored.return_pc, 12);
         assert_eq!(restored.caller_vars, caller);
-        assert!(pop_call_frame(&mut frames).unwrap_err().contains("outside a function"));
+        assert!(pop_call_frame(&mut frames)
+            .unwrap_err()
+            .contains("outside a function"));
     }
 
     #[test]
