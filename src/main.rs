@@ -1695,6 +1695,8 @@ where
     let mut globals: HashMap<String, Value> = HashMap::new();
     let mut pc = 0usize;
     let mut call_stack: Vec<(usize, HashMap<String, Value>)> = Vec::new();
+    // Retain active call targets and arguments for actionable runaway-execution diagnostics.
+    let mut call_trace: Vec<(usize, Vec<Value>)> = Vec::new();
     let mut steps = 0usize;
     let mut recent_pcs: Vec<usize> = Vec::with_capacity(16);
     let mut recent_ops: Vec<String> = Vec::with_capacity(16);
@@ -1710,7 +1712,7 @@ where
         steps += 1;
         if steps > MAX_STEPS {
             let return_pcs: Vec<usize> = call_stack.iter().map(|(return_pc, _)| *return_pc).collect();
-            return Err(format!("execution exceeded safety limit ({MAX_STEPS} instructions) at bytecode pc {pc} of {} instructions (opcode: {:?}, call depth: {}, recent pcs: {:?}, recent ops: {:?}, return pcs: {:?})", code.len(), code.get(pc), call_stack.len(), recent_pcs, recent_ops, return_pcs));
+            return Err(format!("execution exceeded safety limit ({MAX_STEPS} instructions) at bytecode pc {pc} of {} instructions (opcode: {:?}, call depth: {}, recent pcs: {:?}, recent ops: {:?}, return pcs: {:?}, active calls: {:?})", code.len(), code.get(pc), call_stack.len(), recent_pcs, recent_ops, return_pcs, call_trace));
         }
         if let Some(meter) = gas_meter.as_deref_mut() {
             let cost = match code.get(pc) {
@@ -1859,9 +1861,10 @@ where
                     return Err(format!("live variable/call-frame values exceed safety limit ({MAX_RUNTIME_STATE_BYTES} estimated bytes)"));
                 }
                 let mut local_vars = HashMap::new();
-                for (name, value) in params.iter().zip(values) { local_vars.insert(name.clone(), value); }
+                for (name, value) in params.iter().zip(values.iter().cloned()) { local_vars.insert(name.clone(), value); }
                 let caller_vars = std::mem::replace(&mut vars, local_vars);
                 call_stack.push((pc + 1, caller_vars));
+                call_trace.push((*target, values));
                 runtime_state_bytes = next_state_bytes;
                 pc = *target;
                 continue;
@@ -1869,6 +1872,7 @@ where
             Op::Return => {
                 let local_bytes = binding_map_size(&vars);
                 let (return_pc, caller_vars) = call_stack.pop().ok_or("return used outside a function call")?;
+                call_trace.pop();
                 runtime_state_bytes = runtime_state_bytes.saturating_sub(local_bytes);
                 vars = caller_vars;
                 pc = return_pc;
@@ -1878,6 +1882,7 @@ where
                 let value = pop_stack_value(&mut stack, &mut stack_value_bytes, "VM stack underflow in return expression")?;
                 let local_bytes = binding_map_size(&vars);
                 let (return_pc, caller_vars) = call_stack.pop().ok_or("return used outside a function call")?;
+                call_trace.pop();
                 runtime_state_bytes = runtime_state_bytes.saturating_sub(local_bytes);
                 vars = caller_vars;
                 push_stack_value(&mut stack, &mut stack_value_bytes, value)?;
