@@ -1,4 +1,8 @@
-use std::{fs, process::Command, time::{SystemTime, UNIX_EPOCH}};
+use std::{
+    fs,
+    process::Command,
+    time::{SystemTime, UNIX_EPOCH},
+};
 
 use qorvynt_qvm_core::{encode_program, Instruction, Program, Value};
 
@@ -28,7 +32,11 @@ fn standalone_runner_executes_a_valid_artifact() {
         .expect("qvm-run binary should start");
     let _ = fs::remove_file(&path);
 
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "42");
 }
 
