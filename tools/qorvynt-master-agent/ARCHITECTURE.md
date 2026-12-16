@@ -2,11 +2,13 @@
 
 ## Control flow
 
-`User request → Master Agent → Task planner → Specialist subagents → isolated workspaces → validation → draft PR → report`
+`User request → Master Agent → bounded task → owner-approved start → guarded GitHub writes → external validation → draft PR → report`
 
-The master agent is the only component allowed to change task status or decide whether work is ready for integration.
+Specialist subagents, isolated workspaces and automated test execution are planned capabilities, not currently wired into this scaffold.
 
-## Core tools to implement
+The task tools currently support owner-approved `queued → running → review|done|blocked` transitions. Task state is session-scoped; a durable audit/history store is not implemented yet.
+
+## Planned capabilities (not yet implemented)
 
 | Tool | Purpose | Permission |
 |---|---|---|
