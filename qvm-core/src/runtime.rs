@@ -269,7 +269,6 @@ pub fn runtime_state_bytes_after_update(
     runtime_state_bytes_after_sizes(current, old_size, binding_size(name, new))
 }
 
-
 /// Local/global variable storage with aggregate live-state memory accounting.
 #[derive(Debug, Default)]
 pub struct VariableEnvironment {
