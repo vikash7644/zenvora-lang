@@ -136,3 +136,46 @@ fn binary_artifact_rejects_runtime_unsupported_set_index() {
     ]);
     assert!(qorvynt_qvm_core::encode_program(&program).is_err());
 }
+
+
+#[test]
+fn binary_artifact_encoding_is_deterministic() {
+    let program = Program::new(vec![
+        I::Constant(Value::Int(123)),
+        I::Print,
+        I::Halt,
+    ]);
+    let first = qorvynt_qvm_core::encode_program(&program).unwrap();
+    let second = qorvynt_qvm_core::encode_program(&program).unwrap();
+    assert_eq!(first, second);
+}
+
+#[test]
+fn binary_artifact_rejects_counts_impossible_for_remaining_bytes() {
+    // Header: magic, version, entry=0, instruction_count=1.
+    let mut array = b"QVM\\0".to_vec();
+    array.extend_from_slice(&1u16.to_le_bytes());
+    array.extend_from_slice(&0u32.to_le_bytes());
+    array.extend_from_slice(&1u32.to_le_bytes());
+    // Constant(Array(count=1,000,000)) with no array payload.
+    array.extend_from_slice(&[0, 3]);
+    array.extend_from_slice(&1_000_000u32.to_le_bytes());
+    assert!(qorvynt_qvm_core::decode_program(&array).is_err());
+
+    // A million instructions cannot fit in this short artifact.
+    let mut instructions = b"QVM\\0".to_vec();
+    instructions.extend_from_slice(&1u16.to_le_bytes());
+    instructions.extend_from_slice(&0u32.to_le_bytes());
+    instructions.extend_from_slice(&1_000_000u32.to_le_bytes());
+    assert!(qorvynt_qvm_core::decode_program(&instructions).is_err());
+}
+
+#[test]
+fn binary_artifact_rejects_invalid_boolean_encoding() {
+    let mut artifact = b"QVM\\0".to_vec();
+    artifact.extend_from_slice(&1u16.to_le_bytes());
+    artifact.extend_from_slice(&0u32.to_le_bytes());
+    artifact.extend_from_slice(&2u32.to_le_bytes());
+    artifact.extend_from_slice(&[0, 1, 2, 27]); // Constant(Bool(2)), Halt
+    assert!(qorvynt_qvm_core::decode_program(&artifact).is_err());
+}
