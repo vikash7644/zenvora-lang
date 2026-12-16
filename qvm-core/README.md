@@ -9,7 +9,7 @@ It currently provides:
 - Variable binding and call-frame state memory accounting.
 - Bounded indexed array/map mutation and QORVYNT value display formatting.
 
-The interpreter execution loop, variable environments, builtins, bytecode decoder/verifier, compiler, host I/O, and standalone runner remain in the main `qorvynt` package. Do not describe this crate as a complete or independently runnable VM yet.
+The interpreter execution loop is now in the main package's `src/qvm/runtime.rs`; variable environments, builtins, bytecode decoder/verifier, compiler, host I/O, and standalone runner remain hosted by the CLI. Do not describe this crate as a complete or independently runnable VM yet.
 
 Run its isolated checks with:
 
