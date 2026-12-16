@@ -4,7 +4,7 @@ This is a cloud deployment checklist; no credentials belong in source control.
 
 ## 1. Create the Vercel Eve project
 
-Use a cloud development environment with Node.js 22 and pnpm:
+Use a cloud development environment with Node.js 24 and pnpm:
 
 ```bash
 cd tools/qorvynt-master-agent
@@ -19,7 +19,7 @@ The deploy command requires an authenticated Vercel account and a configured Eve
 
 Configure a Vercel Connect GitHub connector named `github/qorvynt-master-agent` and authorize access only to `vikash7644/zenvora-lang`.
 
-The channel in `channels/github.ts` resolves credentials through `connectGitHubCredentials`. The extension in `agent/extensions/github.ts` uses the same connector identifier.
+The channel in `agent/channels/github.ts` resolves credentials through `connectGitHubCredentials`. The extension in `agent/extensions/github.ts` uses the same connector identifier.
 
 ## 3. Runtime requirements
 
