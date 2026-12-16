@@ -1,0 +1,46 @@
+name: QORVYNT QVM Core
+
+on:
+  pull_request:
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "src/qvm.rs"
+      - "src/qvm/**"
+      - "qvm-core/**"
+      - ".github/workflows/qvm-core.yml"
+  push:
+    branches:
+      - "qorvynt-agent/qvm-core-types"
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "src/qvm.rs"
+      - "src/qvm/**"
+      - "qvm-core/**"
+      - ".github/workflows/qvm-core.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qvm-core-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qvm-core:
+    name: Format, test and lint QVM workspace
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Run workspace tests
+        run: cargo test --workspace --all-targets
+      - name: Run workspace Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
