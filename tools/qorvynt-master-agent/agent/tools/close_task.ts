@@ -14,7 +14,7 @@ const closureSchema = z.object({
 }).strict();
 
 export default defineTool({
-  description: 'Close the current owner-approved task as review, done, or blocked. Closing always requires human approval and clears the active write scope; done requires evidence.',
+  description: 'Close the current owner-approved queued or running task as review, done, or blocked. Closing always requires human approval and clears the active write scope; done requires evidence.',
   inputSchema: closureSchema,
   approval: always(),
   async execute(input) {
