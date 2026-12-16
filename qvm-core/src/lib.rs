@@ -7,8 +7,8 @@
 
 use std::collections::BTreeMap;
 
-mod verifier;
 mod runtime;
+mod verifier;
 
 pub use verifier::{infer_function_return_kinds, verify_bytecode};
 pub use runtime::{
