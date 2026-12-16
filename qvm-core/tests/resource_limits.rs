@@ -113,5 +113,5 @@ fn enforces_gas_limit_independently_of_step_limit() {
     let error = Vm::new(limits)
         .execute(&verify(program).unwrap())
         .unwrap_err();
-    assert!(matches!(error, VmError::GasLimit { limit: 1 }));
+    assert!(matches!(error, VmError::GasExhausted { limit: 1 }));
 }
