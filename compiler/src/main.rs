@@ -160,7 +160,7 @@ fn clean(line: &str) -> String {
             } else if c == q {
                 quote = None;
             }
-        } else if c == '"' || c == '\\'' {
+        } else if c == '"' || c == '\'' {
             quote = Some(c);
             out.push(c);
         } else if c == '#' || (c == '/' && chars.peek() == Some(&'/')) {
