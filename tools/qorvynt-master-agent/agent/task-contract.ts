@@ -28,6 +28,7 @@ export interface EngineeringTask {
 
 const TASK_ID = /^QOR-[0-9]{4,}$/;
 const TASK_BRANCH_PREFIX = 'qorvynt-agent/';
+const EVIDENCE_KINDS = ['commit', 'workflow_run', 'job_log', 'test_output', 'pull_request', 'review'];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -38,7 +39,7 @@ function isNonEmptyString(value: unknown): value is string {
 }
 
 function isSafeRepoPath(path: string): boolean {
-  if (path.startsWith('/') || path.includes('\\') || path.includes('\0')) return false;
+  if (!path || path.startsWith('/') || path.includes('\\\\') || path.includes('\\0')) return false;
   const segments = path.split('/');
   return segments.every((segment) => segment.length > 0 && segment !== '.' && segment !== '..');
 }
@@ -58,6 +59,9 @@ export function validateEngineeringTask(input: unknown): string[] {
   if (typeof input.id !== 'string' || !TASK_ID.test(input.id)) errors.push('id must match QOR-####');
   if (typeof input.objective !== 'string' || input.objective.trim().length < 12 || input.objective.length > 500) {
     errors.push('objective must contain 12–500 characters');
+  }
+  if (input.rationale !== undefined && (typeof input.rationale !== 'string' || input.rationale.length > 1000)) {
+    errors.push('rationale must be a string of at most 1000 characters');
   }
   if (!Array.isArray(input.allowed_paths) || input.allowed_paths.length === 0) {
     errors.push('allowed_paths must contain at least one path');
@@ -90,12 +94,17 @@ export function validateEngineeringTask(input: unknown): string[] {
   if (input.status === 'done' && (!Array.isArray(input.evidence) || input.evidence.length === 0)) {
     errors.push('done tasks require evidence');
   }
-  if (input.evidence !== undefined &&
-      (!Array.isArray(input.evidence) || !input.evidence.every((item) =>
-        isRecord(item) &&
-        ['commit', 'workflow_run', 'job_log', 'test_output', 'pull_request', 'review'].includes(String(item.kind)) &&
-        isNonEmptyString(item.reference)))) {
-    errors.push('evidence entries require a supported kind and non-empty reference');
+  if (input.evidence !== undefined) {
+    if (!Array.isArray(input.evidence) || !input.evidence.every((item) => {
+      if (!isRecord(item)) return false;
+      const keys = Object.keys(item);
+      return keys.every((key) => ['kind', 'reference', 'result'].includes(key)) &&
+        EVIDENCE_KINDS.includes(String(item.kind)) &&
+        isNonEmptyString(item.reference) &&
+        (item.result === undefined || typeof item.result === 'string');
+    })) {
+      errors.push('evidence entries require only supported fields, a supported kind and a non-empty reference');
+    }
   }
   return errors;
 }
@@ -105,13 +114,15 @@ export function authorizeWriteTarget(repository: string, branch: string, allowed
   return allowedRepositories.includes(repository) &&
     branch.startsWith(TASK_BRANCH_PREFIX) &&
     branch.length > TASK_BRANCH_PREFIX.length &&
-    !branch.includes('..');
+    !branch.includes('..') &&
+    !branch.endsWith('/');
 }
 
 /** A task path must be explicitly allowed by an exact path or directory entry. */
 export function authorizeTaskPath(path: string, allowedPaths: readonly string[]): boolean {
-  if (!isSafeRepoPath(path)) return false;
+  if (!isSafeRepoPath(path) || !Array.isArray(allowedPaths)) return false;
   return allowedPaths.some((allowed) =>
-    isSafeRepoPath(allowed) && (path === allowed || path.startsWith(`${allowed.replace(/\/$/, '')}/`)),
+    typeof allowed === 'string' && isSafeRepoPath(allowed) &&
+    (path === allowed || path.startsWith(`${allowed}/`)),
   );
 }
