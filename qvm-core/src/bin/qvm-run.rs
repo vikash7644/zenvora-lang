@@ -1,4 +1,4 @@
-use std::{env, fs, process};
+use std::{env, fs, io::Read, process};
 
 use qorvynt_qvm_core::{decode_program, verify, Vm};
 
@@ -25,10 +25,14 @@ fn run() -> Result<(), String> {
         ));
     }
 
-    let bytes = fs::read(&path)
+    let file = fs::File::open(&path)
+        .map_err(|error| format!("cannot read '{path}': {error}"))?;
+    let mut bytes = Vec::with_capacity(metadata.len() as usize);
+    file.take(MAX_ARTIFACT_BYTES + 1)
+        .read_to_end(&mut bytes)
         .map_err(|error| format!("cannot read '{path}': {error}"))?;
     if bytes.len() as u64 > MAX_ARTIFACT_BYTES {
-        return Err("artifact grew beyond the safety limit while being read".into());
+        return Err("artifact exceeds the 16 MiB safety limit".into());
     }
 
     let program = decode_program(&bytes)
