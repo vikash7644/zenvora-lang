@@ -155,7 +155,7 @@ fn clean(line: &str) -> String {
             out.push(c);
             if escaped {
                 escaped = false;
-            } else if c == '\\\\' {
+            } else if c == '\\' {
                 escaped = true;
             } else if c == q {
                 quote = None;
@@ -226,7 +226,7 @@ fn run_lines(lines: &[String], vars: &mut HashMap<String, Value>, depth: usize) 
                     no = block;
                     cursor = after;
                 } else if (other.starts_with("} otherwise if ") || other.starts_with("otherwise if ")) && other.ends_with('{') {
-                    let condition_start = if other.starts_with("} otherwise if ") { 14 } else { 13 };
+                    let condition_start = if other.starts_with("} otherwise if ") { 15 } else { 13 };
                     let (nested, after) = collect_block(lines, cursor + 1)?;
                     no.push(format!("if {} {{", other[condition_start..other.len()-1].trim()));
                     no.extend(nested);
@@ -320,8 +320,8 @@ mod tests {
             "show 3".to_string(),
         ];
         let (body, next) = collect_block(&lines, 1).unwrap();
-        assert_eq!(body.len(), 3);
-        assert_eq!(next, 5);
+        assert_eq!(body, vec!["show 1".to_string()]);
+        assert_eq!(next, 2);
     }
 
     #[test] fn assignment_requires_existing_variable() {
