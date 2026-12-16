@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   authorizeTaskPath,
   resolveGitHubWriteTarget,
@@ -134,4 +135,19 @@ test('active task authorization denies missing, non-queued and out-of-scope writ
   assert.equal(authorizeTaskWrite(validTask, 'tests/parser/cases.rs'), true);
   assert.equal(authorizeTaskWrite({ ...validTask, status: 'running' }, 'tests/parser/cases.rs'), true);
   assert.equal(authorizeTaskWrite(validTask, '../secrets'), false);
+});
+
+
+test('JSON Schema and runtime contract agree on non-empty acceptance criteria', () => {
+  const schema = JSON.parse(readFileSync(new URL('../schemas/engineering-task.schema.json', import.meta.url), 'utf8'));
+  assert.equal(schema.properties.acceptance_criteria.minItems, 1);
+  assert.equal(schema.properties.acceptance_criteria.items.minLength, 1);
+  assert.deepEqual(validateEngineeringTask({
+    ...validTask,
+    acceptance_criteria: ['x'],
+  }), []);
+  assert.ok(validateEngineeringTask({
+    ...validTask,
+    acceptance_criteria: ['   '],
+  }).length > 0);
 });
