@@ -20,3 +20,4 @@ sha2 = "0.10"
 ed25519-dalek = "2"
 getrandom = "0.2"
 serde_json = "1"
+qorvynt-qvm-core = { path = "qvm-core" }
