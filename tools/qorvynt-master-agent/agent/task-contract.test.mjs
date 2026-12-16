@@ -9,7 +9,7 @@ import {
 const validTask = {
   id: 'QOR-1001',
   objective: 'Add a bounded parser regression test',
-  allowed_paths: ['tests/parser'],
+  allowed_paths: ['tests/parser/**'],
   acceptance_criteria: ['A regression test covers the malformed input'],
   test_commands: ['cargo test parser'],
   risk: 'low',
@@ -59,10 +59,13 @@ test('write authorization requires exact repository and agent branch prefix', ()
 });
 
 test('task paths are limited to explicit file or directory scopes', () => {
-  assert.equal(authorizeTaskPath('tests/parser/cases.rs', ['tests/parser']), true);
-  assert.equal(authorizeTaskPath('src/main.rs', ['tests/parser']), false);
+  assert.equal(authorizeTaskPath('tests/parser/cases.rs', ['tests/parser/**']), true);
+  assert.equal(authorizeTaskPath('src/main.rs', ['tests/parser/**']), false);
   assert.equal(authorizeTaskPath('../secrets', ['.']), false);
-  assert.equal(authorizeTaskPath('tests/parser.rs', ['tests/parser']), false);
+  assert.equal(authorizeTaskPath('tests/parser.rs', ['tests/parser/**']), false);
   assert.equal(authorizeTaskPath('tests/parser/cases.rs', ['../tests']), false);
   assert.equal(authorizeTaskPath('tests/parser/cases.rs', [42]), false);
+  assert.equal(authorizeTaskPath('tests/parser/cases.rs', ['tests/parser']), false, 'plain entries authorize exact files only');
+  assert.equal(authorizeTaskPath('tests/parser', ['tests/parser']), true, 'exact file path remains allowed');
+  assert.equal(authorizeTaskPath('tests/parser/cases.rs', ['tests/parser/**/../secrets']), false);
 });
