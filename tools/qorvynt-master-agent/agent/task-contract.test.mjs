@@ -7,6 +7,7 @@ import {
   authorizeWriteTarget,
   validateEngineeringTask,
   validateTaskClosure,
+  validateTaskStart,
 } from './task-contract.ts';
 
 const validTask = {
@@ -36,7 +37,13 @@ test('queued task registrations reject pre-filled execution evidence', () => {
   }).some((error) => error.includes('queued tasks must not include execution evidence')));
 });
 
-test('task closure requires an active queued task and evidence for done', () => {
+test('task start only permits an active queued task', () => {
+  assert.deepEqual(validateTaskStart(null), ['no active task exists']);
+  assert.deepEqual(validateTaskStart(validTask), []);
+  assert.ok(validateTaskStart({ ...validTask, status: 'running' }).length > 0);
+});
+
+test('task closure requires an active queued or running task and evidence for done', () => {
   assert.ok(validateTaskClosure(null, 'review').some((error) => error.includes('no active task')));
   assert.ok(validateTaskClosure({ ...validTask, status: 'blocked' }, 'review').length > 0);
   assert.ok(validateTaskClosure(validTask, 'done').some((error) => error.includes('done tasks require evidence')));
@@ -44,6 +51,7 @@ test('task closure requires an active queued task and evidence for done', () => 
     { kind: 'test_output', reference: 'workflow:123/job:456', result: 'passed' },
   ]), []);
   assert.deepEqual(validateTaskClosure(validTask, 'review'), []);
+  assert.deepEqual(validateTaskClosure({ ...validTask, status: 'running' }, 'review'), []);
 });
 
 test('done tasks require evidence', () => {
@@ -124,5 +132,6 @@ test('active task authorization denies missing, non-queued and out-of-scope writ
   assert.equal(authorizeTaskWrite({ ...validTask, status: 'blocked' }, 'tests/parser/cases.rs'), false);
   assert.equal(authorizeTaskWrite(validTask, 'src/main.rs'), false);
   assert.equal(authorizeTaskWrite(validTask, 'tests/parser/cases.rs'), true);
+  assert.equal(authorizeTaskWrite({ ...validTask, status: 'running' }, 'tests/parser/cases.rs'), true);
   assert.equal(authorizeTaskWrite(validTask, '../secrets'), false);
 });
