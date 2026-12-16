@@ -398,12 +398,18 @@ mod tests {
         assert_eq!(env.load("shared"), Some(&Value::Int(20)));
         env.store("shared", Value::Int(30)).unwrap();
         assert_eq!(env.load("shared"), Some(&Value::Int(30)));
-        assert!(env.store("missing", Value::Int(1)).unwrap_err().contains("undefined variable"));
+        assert!(env
+            .store("missing", Value::Int(1))
+            .unwrap_err()
+            .contains("undefined variable"));
 
-        let caller = env.enter_function(&["arg".into()], vec![Value::Int(7)]).unwrap();
+        let caller = env
+            .enter_function(&["arg".into()], vec![Value::Int(7)])
+            .unwrap();
         assert_eq!(env.load("arg"), Some(&Value::Int(7)));
         assert_eq!(env.load("shared"), Some(&Value::Int(10)));
-        env.declare("inside".into(), Value::Bool(true), false).unwrap();
+        env.declare("inside".into(), Value::Bool(true), false)
+            .unwrap();
         env.restore_caller(caller);
         assert_eq!(env.load("shared"), Some(&Value::Int(30)));
         assert_eq!(env.load("arg"), None);
@@ -413,15 +419,22 @@ mod tests {
     #[test]
     fn variable_environment_updates_indexed_values_and_budget() {
         let mut env = VariableEnvironment::default();
-        env.declare("items".into(), Value::Array(vec![Value::Int(1)]), true).unwrap();
+        env.declare("items".into(), Value::Array(vec![Value::Int(1)]), true)
+            .unwrap();
         let before = env.state_bytes;
-        env.set_indexed("items", Value::Int(0), Value::Int(2), |collection, index, value| {
-            let (Value::Array(items), Value::Int(index)) = (collection, index) else {
-                return Err("invalid test index".into());
-            };
-            items[index as usize] = value;
-            Ok(())
-        }).unwrap();
+        env.set_indexed(
+            "items",
+            Value::Int(0),
+            Value::Int(2),
+            |collection, index, value| {
+                let (Value::Array(items), Value::Int(index)) = (collection, index) else {
+                    return Err("invalid test index".into());
+                };
+                items[index as usize] = value;
+                Ok(())
+            },
+        )
+        .unwrap();
         assert_eq!(env.load("items"), Some(&Value::Array(vec![Value::Int(2)])));
         assert_eq!(env.state_bytes, before);
     }
