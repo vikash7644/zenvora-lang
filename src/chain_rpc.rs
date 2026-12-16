@@ -136,6 +136,7 @@ fn write_http_response(stream: &mut TcpStream, status: &str, body: &str) -> Resu
         .map_err(|error| format!("cannot write HTTP response: {error}"))
 }
 
+#[cfg(test)]
 pub fn handle_json_rpc(body: &[u8], store_path: &str, expected_chain_id: u64) -> Value {
     handle_json_rpc_with_pool(body, store_path, expected_chain_id, None)
 }
