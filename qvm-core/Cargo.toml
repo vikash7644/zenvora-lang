@@ -1,0 +1,10 @@
+[package]
+name = "qorvynt-qvm-core"
+version = "0.1.0"
+edition = "2021"
+description = "Standalone, dependency-free execution core for the QORVYNT virtual machine"
+license = "MIT"
+
+[lib]
+name = "qorvynt_qvm_core"
+path = "src/lib.rs"
