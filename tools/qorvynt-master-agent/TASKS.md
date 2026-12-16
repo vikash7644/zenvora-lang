@@ -19,6 +19,11 @@ This backlog tracks the agent system itself. It distinguishes committed scaffold
 
 ## Runtime and autonomy — pending
 
+- [ ] Replace the mounted `github__createOrUpdateFile` tool in `agent/extensions/github/tools/` with an Eve `defineTool` override; Eve documents same-name tool replacement and importing the original definition from the extension package's `./tools` export.
+- [ ] Store the human-approved task contract in per-session durable state (`defineState`) and have the replacement write tool check the exact `path` against that contract's `allowed_paths` before delegating to the original execute function.
+- [ ] Add tests proving writes outside the approved task scope, traversal paths, and missing/expired task scope are denied before the original GitHub write executes; keep the extension's repo/branch guardrails and per-write approval enabled.
+- [ ] Verify the extension package actually exports `./tools` and confirm its exact tool definition/types against the pinned `@github-tools/eve-extension` version before implementing the replacement.
+
 - [ ] Verify the updated task-contract tests, TypeScript check and Eve build in GitHub Actions (new commit has no associated run yet).
 - [ ] Configure and authorize the Vercel Connect GitHub connector `github/qorvynt-master-agent`.
 - [ ] Verify AI Gateway/model connection without committing secrets.
