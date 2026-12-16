@@ -135,7 +135,7 @@ cargo build --release --bin qorvynt
 ./target/release/qorvynt run --check examples/hello.qv
 qorvynt --new my-first-project
 qorvynt run my-first-project/main.qv
-qorvynt --check my-first-project/main.qv
+qorvynt run --check my-first-project/main.qv
 qorvynt run examples/hello.qv
 qorvynt run examples/loops.qv
 qorvynt run examples/functions.qv
@@ -148,7 +148,7 @@ qorvynt run examples/science.qv
 qorvynt run examples/stdlib-strings.qv
 qorvynt run examples/contracts.qv
 qorvynt run examples/modules.qv
-qorvynt --check examples/functions.qv
+qorvynt run --check examples/functions.qv
 qorvynt --emit-bytecode examples/functions.qv functions.qvb
 qorvynt --run-bytecode functions.qvb
 qorvynt --version
@@ -171,20 +171,20 @@ The starter command creates a new folder with `main.qv` and a project `README.md
 ```sh
 qorvynt --new my-first-project
 qorvynt run my-first-project/main.qv
-qorvynt --check my-first-project/main.qv
+qorvynt run --check my-first-project/main.qv
 ```
 
-The generated program demonstrates variables, strings, arithmetic, arrays, and `sum`. When using a built release binary, the same commands are `qorvynt --new my-first-project`, `qorvynt my-first-project/main.qv`, and `qorvynt --check my-first-project/main.qv`.
+The generated program demonstrates variables, strings, arithmetic, arrays, and `sum`. When using a built release binary, the same commands are `qorvynt --new my-first-project`, `qorvynt run my-first-project/main.qv`, and `qorvynt run --check my-first-project/main.qv`.
 
 ## Beginner workflow: from idea to runnable project
 
 1. Create a project: `qorvynt --new my-project`.
 2. Open `my-project/main.qv` in any text editor and change the example.
-3. Compile-check it: `qorvynt --check my-project/main.qv`.
-4. Run it: `qorvynt my-project/main.qv`.
+3. Compile-check it: `qorvynt run --check my-project/main.qv`.
+4. Run it: `qorvynt run my-project/main.qv`.
 5. Keep a small runnable example for each new feature and add a regression test when changing the compiler or VM.
 
-During development from this repository, prefix each command with `qorvynt`. For example, `qorvynt --new my-project`. A successful `--check` means the current compiler accepted the syntax; it does not guarantee that runtime operations will succeed. The current CLI is not yet a full package manager, IDE, debugger, or cross-platform installer.
+During development from this repository, invoke the built binary by path (for example, `./target/debug/qorvynt run my-project/main.qv`). A successful `--check` means the current compiler accepted the syntax; it does not guarantee that runtime operations will succeed. The current CLI is not yet a full package manager, IDE, debugger, or cross-platform installer.
 
 ## Automated regression tests
 
@@ -192,10 +192,10 @@ During development from this repository, prefix each command with `qorvynt`. For
 
 ## Compile-only validation
 
-Use `qorvynt --check <file.qv>` to load relative imports and compile the program without executing it. This catches syntax and compile-time errors without running application logic or its side effects. It is not a static type checker: many value-type errors are still detected at runtime.
+Use `qorvynt run --check <file.qv>` to load relative imports and compile the program without executing it. This catches syntax and compile-time errors without running application logic or its side effects. It is not a static type checker: many value-type errors are still detected at runtime.
 
 ```sh
-qorvynt --check examples/functions.qv
+qorvynt run --check examples/functions.qv
 ```
 
 ## Local signed-chain development prototype
