@@ -46,10 +46,10 @@ jobs:
       - name: Validate standalone QVM Core package
         run: cargo package --locked --manifest-path qvm-core/Cargo.toml
 
-      - name: Create CLI package archive
-        # The QVM core path dependency is not published to crates.io yet.
-        # The CLI was already built and tested above against this local crate.
-        run: cargo package --locked --no-verify
+      - name: Validate CLI manifest with local QVM dependency
+        # The CLI depends on the unpublished local QVM core crate. Its package
+        # archive can be published only after that dependency is published.
+        run: cargo metadata --locked --no-deps --format-version 1 > /tmp/qorvynt-metadata.json
 
       - name: Validate QUR Web3 manifest
         run: cargo run --locked -- --qur-check examples/qur/manifest.qv
