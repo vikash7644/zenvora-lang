@@ -89,3 +89,43 @@ fn updates_declared_variable() {
     assert_eq!(result.output, vec!["2"]);
     assert_eq!(result.variables.get("counter"), Some(&Value::Int(2)));
 }
+
+
+#[test]
+fn binary_artifact_round_trips_nested_values_and_execution() {
+    use std::collections::BTreeMap;
+    let mut map = BTreeMap::new();
+    map.insert("label".to_string(), Value::String("QORVYNT".to_string()));
+    map.insert("ready".to_string(), Value::Bool(true));
+    let program = Program::new(vec![
+        I::Constant(Value::Map(map)),
+        I::Print,
+        I::Halt,
+    ]);
+    let artifact = qorvynt_qvm_core::encode_program(&program).unwrap();
+    let decoded = qorvynt_qvm_core::decode_program(&artifact).unwrap();
+    assert_eq!(decoded, program);
+    let result = Vm::default().execute(&verify(decoded).unwrap()).unwrap();
+    assert_eq!(result.output.len(), 1);
+}
+
+#[test]
+fn binary_artifact_rejects_truncation_and_trailing_data() {
+    let program = Program::new(vec![I::Constant(Value::Int(42)), I::Print, I::Halt]);
+    let mut artifact = qorvynt_qvm_core::encode_program(&program).unwrap();
+    let truncated = artifact[..artifact.len() - 1].to_vec();
+    assert!(qorvynt_qvm_core::decode_program(&truncated).is_err());
+    artifact.push(0);
+    assert!(qorvynt_qvm_core::decode_program(&artifact).is_err());
+}
+
+#[test]
+fn binary_artifact_rejects_unknown_version_and_opcode() {
+    let program = Program::new(vec![I::Constant(Value::Int(1)), I::Halt]);
+    let mut artifact = qorvynt_qvm_core::encode_program(&program).unwrap();
+    artifact[4] = 99;
+    assert!(qorvynt_qvm_core::decode_program(&artifact).is_err());
+    let mut artifact = qorvynt_qvm_core::encode_program(&program).unwrap();
+    artifact[14] = 255;
+    assert!(qorvynt_qvm_core::decode_program(&artifact).is_err());
+}
