@@ -11,9 +11,10 @@ mod runtime;
 mod verifier;
 
 pub use runtime::{
-    pop_call_frame, push_call_frame, CallFrame, MAX_CALL_DEPTH, binding_map_size, binding_size, ensure_value_depth, pop_stack_value, push_stack_value,
-    runtime_state_bytes_after_sizes, runtime_state_bytes_after_update, value_depth, value_size,
-    value_to_string, MAX_RUNTIME_STATE_BYTES, MAX_STACK_VALUE_BYTES, MAX_VALUE_BYTES,
+    binding_map_size, binding_size, ensure_value_depth, pop_call_frame, pop_stack_value,
+    push_call_frame, push_stack_value, runtime_state_bytes_after_sizes,
+    runtime_state_bytes_after_update, value_depth, value_size, value_to_string, CallFrame,
+    MAX_CALL_DEPTH, MAX_RUNTIME_STATE_BYTES, MAX_STACK_VALUE_BYTES, MAX_VALUE_BYTES,
     MAX_VALUE_DEPTH,
 };
 pub use verifier::{infer_function_return_kinds, verify_bytecode};
