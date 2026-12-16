@@ -19,7 +19,7 @@ mod bytecode_v2;
 mod qvm;
 use qvm::{Op, Value};
 use qorvynt_qvm_core::{
-    binding_map_size, binding_size, ensure_value_depth, infer_function_return_kinds,
+    binding_map_size, binding_size, ensure_value_depth, infer_function_return_kinds, OperandStack,
     pop_call_frame, pop_stack_value, push_call_frame, push_stack_value,
     runtime_state_bytes_after_sizes, runtime_state_bytes_after_update, value_depth, value_size,
     value_to_string, verify_bytecode, CallFrame, MAX_CALL_DEPTH as QVM_MAX_CALL_DEPTH,
@@ -1584,8 +1584,7 @@ where
     if let Some(meter) = gas_meter.as_deref_mut() {
         meter.charge(contract_gas::BASE_EXECUTION_GAS)?;
     }
-    let mut stack: Vec<Value> = Vec::new();
-    let mut stack_value_bytes = 0usize;
+    let mut stack = OperandStack::default();
     let mut runtime_state_bytes = 0usize;
     let mut vars: HashMap<String, Value> = HashMap::new();
     let mut globals: HashMap<String, Value> = HashMap::new();
@@ -1615,12 +1614,12 @@ where
             meter.charge(cost)?;
         }
         match &code[pc] {
-            Op::Push(n) => push_stack_value(&mut stack, &mut stack_value_bytes, Value::Int(*n))?,
-            Op::PushString(value) => push_stack_value(&mut stack, &mut stack_value_bytes, Value::Str(value.clone()))?,
-            Op::PushBool(value) => push_stack_value(&mut stack, &mut stack_value_bytes, Value::Bool(*value))?,
-            Op::Load(name) => { let value = vars.get(name).or_else(|| globals.get(name)).cloned().ok_or_else(|| format!("undefined variable '{name}'"))?; push_stack_value(&mut stack, &mut stack_value_bytes, value)?; },
+            Op::Push(n) => stack.push(Value::Int(*n))?,
+            Op::PushString(value) => stack.push(Value::Str(value.clone()))?,
+            Op::PushBool(value) => stack.push(Value::Bool(*value))?,
+            Op::Load(name) => { let value = vars.get(name).or_else(|| globals.get(name)).cloned().ok_or_else(|| format!("undefined variable '{name}'"))?; stack.push(value)?; },
             Op::Store(name) => {
-                let value = pop_stack_value(&mut stack, &mut stack_value_bytes, "VM stack underflow")?;
+                let value = stack.pop("VM stack underflow")?;
                 if let Some(old) = vars.get(name) {
                     let next = runtime_state_bytes_after_update(runtime_state_bytes, name, Some(old), &value)?;
                     vars.insert(name.clone(), value);
@@ -1634,7 +1633,7 @@ where
                 }
             }
             Op::Declare(name) => {
-                let value = pop_stack_value(&mut stack, &mut stack_value_bytes, "VM stack underflow")?;
+                let value = stack.pop("VM stack underflow")?;
                 if call_stack.is_empty() {
                     let next = runtime_state_bytes_after_update(runtime_state_bytes, name, globals.get(name), &value)?;
                     globals.insert(name.clone(), value);
@@ -1645,15 +1644,15 @@ where
                     runtime_state_bytes = next;
                 }
             }
-            Op::Print => match pop_stack_value(&mut stack, &mut stack_value_bytes, "VM stack underflow")? {
+            Op::Print => match stack.pop("VM stack underflow")? {
                 Value::Int(n) => output(format!("{n}")),
                 Value::Str(value) => output(value),
                 Value::Bool(value) => output(format!("{value}")),
                 value @ (Value::Array(_) | Value::Map(_)) => output(value_to_string(&value)),
             },
             Op::SetIndex(name) => {
-                let value = pop_stack_value(&mut stack, &mut stack_value_bytes, "VM stack underflow while reading indexed value")?;
-                let index = pop_stack_value(&mut stack, &mut stack_value_bytes, "VM stack underflow while reading collection index")?;
+                let value = stack.pop("VM stack underflow while reading indexed value")?;
+                let index = stack.pop("VM stack underflow while reading collection index")?;
                 let old_binding = vars.get(name).or_else(|| globals.get(name))
                     .ok_or_else(|| format!("undefined variable '{name}'"))?;
                 let old_binding_size = binding_size(name, old_binding);
@@ -1671,33 +1670,33 @@ where
                 runtime_state_bytes = next;
             }
             Op::Index => {
-                let index = pop_stack_value(&mut stack, &mut stack_value_bytes, "VM stack underflow while reading collection index")?;
-                let collection = pop_stack_value(&mut stack, &mut stack_value_bytes, "VM stack underflow while reading collection")?;
+                let index = stack.pop("VM stack underflow while reading collection index")?;
+                let collection = stack.pop("VM stack underflow while reading collection")?;
                 match (collection, index) {
-                    (Value::Array(items), Value::Int(index)) if index >= 0 => push_stack_value(&mut stack, &mut stack_value_bytes, items.get(index as usize).cloned().ok_or_else(|| format!("array index {index} out of bounds"))?)?,
+                    (Value::Array(items), Value::Int(index)) if index >= 0 => stack.push(items.get(index as usize).cloned().ok_or_else(|| format!("array index {index} out of bounds"))?)?,
                     (Value::Array(_), Value::Int(index)) => return Err(format!("array index {index} out of bounds")),
                     (Value::Array(_), _) => return Err("type error: array index must be an integer".into()),
-                    (Value::Map(items), Value::Str(key)) => push_stack_value(&mut stack, &mut stack_value_bytes, items.get(&key).cloned().ok_or_else(|| format!("map key '{key}' not found"))?)?,
+                    (Value::Map(items), Value::Str(key)) => stack.push(items.get(&key).cloned().ok_or_else(|| format!("map key '{key}' not found"))?)?,
                     (Value::Map(_), _) => return Err("type error: map index must be a string".into()),
                     _ => return Err("type error: indexing expects an array or map".into()),
                 }
             }
             Op::Neg => {
-                let value = pop_stack_value(&mut stack, &mut stack_value_bytes, "VM stack underflow")?;
+                let value = stack.pop("VM stack underflow")?;
                 match value {
-                    Value::Int(n) => push_stack_value(&mut stack, &mut stack_value_bytes, Value::Int(n.checked_neg().ok_or("integer overflow")?))?,
+                    Value::Int(n) => stack.push(Value::Int(n.checked_neg().ok_or("integer overflow")?))?,
                     Value::Bool(_) | Value::Str(_) | Value::Array(_) | Value::Map(_) => return Err("type error: unary '-' expects an integer".into()),
                 }
             }
             Op::Not => {
-                let value = pop_stack_value(&mut stack, &mut stack_value_bytes, "VM stack underflow")?;
+                let value = stack.pop("VM stack underflow")?;
                 match value {
-                    Value::Bool(value) => push_stack_value(&mut stack, &mut stack_value_bytes, Value::Bool(!value))?,
+                    Value::Bool(value) => stack.push(Value::Bool(!value))?,
                     Value::Int(_) | Value::Str(_) | Value::Array(_) | Value::Map(_) => return Err("type error: 'not' expects a boolean".into()),
                 }
             }
             Op::JumpIfFalse(target) => {
-                let value = pop_stack_value(&mut stack, &mut stack_value_bytes, "VM stack underflow")?;
+                let value = stack.pop("VM stack underflow")?;
                 let is_false = match value {
                     Value::Bool(value) => !value,
                     Value::Int(n) => n == 0,
@@ -1724,9 +1723,9 @@ where
                     return Err(format!("builtin argument count exceeds safety limit ({MAX_CALL_ARGUMENTS})"));
                 }
                 let mut values = Vec::with_capacity(*arg_count);
-                for _ in 0..*arg_count { values.push(pop_stack_value(&mut stack, &mut stack_value_bytes, "VM stack underflow while reading builtin arguments")?); }
+                for _ in 0..*arg_count { values.push(stack.pop("VM stack underflow while reading builtin arguments")?); }
                 values.reverse();
-                push_stack_value(&mut stack, &mut stack_value_bytes, builtin(name, values)?)?;
+                stack.push(builtin(name, values)?)?;
             }
             Op::CallTarget { target, params, arg_count } => {
                 if *arg_count > MAX_CALL_ARGUMENTS || params.len() > MAX_CALL_ARGUMENTS {
@@ -1736,7 +1735,7 @@ where
                     return Err("invalid function call argument count".into());
                 }
                 let mut values = Vec::with_capacity(*arg_count);
-                for _ in 0..*arg_count { values.push(pop_stack_value(&mut stack, &mut stack_value_bytes, "VM stack underflow while reading function arguments")?); }
+                for _ in 0..*arg_count { values.push(stack.pop("VM stack underflow while reading function arguments")?); }
                 values.reverse();
                 let added_bytes = params.iter().zip(values.iter()).map(|(name, value)| binding_size(name, value))
                     .fold(0usize, |total, size| total.saturating_add(size));
@@ -1763,20 +1762,20 @@ where
                 continue;
             }
             Op::ReturnValue => {
-                let value = pop_stack_value(&mut stack, &mut stack_value_bytes, "VM stack underflow in return expression")?;
+                let value = stack.pop("VM stack underflow in return expression")?;
                 let local_bytes = binding_map_size(&vars);
                 let frame = pop_call_frame(&mut call_stack)?;
                 let return_pc = frame.return_pc;
                 let caller_vars = frame.caller_vars;
                 runtime_state_bytes = runtime_state_bytes.saturating_sub(local_bytes);
                 vars = caller_vars;
-                push_stack_value(&mut stack, &mut stack_value_bytes, value)?;
+                stack.push(value)?;
                 pc = return_pc;
                 continue;
             }
             Op::Add | Op::Sub | Op::Mul | Op::Div | Op::Eq | Op::Ne | Op::Lt | Op::Le | Op::Gt | Op::Ge | Op::And | Op::Or => {
-                let b = pop_stack_value(&mut stack, &mut stack_value_bytes, "VM stack underflow")?;
-                let a = pop_stack_value(&mut stack, &mut stack_value_bytes, "VM stack underflow")?;
+                let b = stack.pop("VM stack underflow")?;
+                let a = stack.pop("VM stack underflow")?;
                 let value = match (&code[pc], a, b) {
                     (Op::Add, Value::Int(a), Value::Int(b)) => Value::Int(a.checked_add(b).ok_or("integer overflow")?),
                     (Op::Add, Value::Str(a), Value::Str(b)) => {
@@ -1808,7 +1807,7 @@ where
                     (Op::Lt | Op::Le | Op::Gt | Op::Ge, _, _) => return Err("type error: ordered comparisons expect integers".into()),
                     _ => unreachable!(),
                 };
-                push_stack_value(&mut stack, &mut stack_value_bytes, value)?;
+                stack.push(value)?;
             }
         }
         if stack.len() > MAX_STACK_VALUES {
@@ -4490,11 +4489,11 @@ mod tests {
     fn operand_stack_enforces_aggregate_value_memory_limit() {
         let mut stack = Vec::new();
         let mut stack_bytes = 0usize;
-        super::push_stack_value(&mut stack, &mut stack_bytes, super::Value::Str("a".repeat(super::MAX_STACK_VALUE_BYTES / 2))).unwrap();
-        let error = super::push_stack_value(&mut stack, &mut stack_bytes, super::Value::Str("b".repeat(super::MAX_STACK_VALUE_BYTES / 2 + 1))).unwrap_err();
+        super::stack.push(super::Value::Str("a".repeat(super::MAX_STACK_VALUE_BYTES / 2))).unwrap();
+        let error = super::stack.push(super::Value::Str("b".repeat(super::MAX_STACK_VALUE_BYTES / 2 + 1))).unwrap_err();
         assert!(error.contains("operand stack values exceed safety limit"), "{error}");
         assert_eq!(stack.len(), 1);
-        let value = super::pop_stack_value(&mut stack, &mut stack_bytes, "underflow").unwrap();
+        let value = super::stack.pop("underflow").unwrap();
         assert_eq!(stack_bytes, 0);
         assert!(matches!(value, super::Value::Str(_)));
     }
