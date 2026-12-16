@@ -42,6 +42,11 @@ impl OperandStack {
     pub fn len(&self) -> usize {
         self.values.len()
     }
+
+    /// Borrow the top value without changing stack depth or memory accounting.
+    pub fn last(&self) -> Option<&Value> {
+        self.values.last()
+    }
     pub fn is_empty(&self) -> bool {
         self.values.is_empty()
     }
