@@ -20,9 +20,9 @@ mod qvm;
 use qvm::{Op, Value};
 use qorvynt_qvm_core::{
     binding_map_size, binding_size, ensure_value_depth, infer_function_return_kinds,
-    pop_stack_value, push_stack_value, runtime_state_bytes_after_sizes,
+    pop_call_frame, pop_stack_value, push_call_frame, push_stack_value, runtime_state_bytes_after_sizes,
     runtime_state_bytes_after_update, value_depth, value_size, value_to_string,
-    verify_bytecode,
+    verify_bytecode, CallFrame, MAX_CALL_DEPTH as QVM_MAX_CALL_DEPTH,
 };
 mod contract_state;
 mod contract_runtime;
@@ -1590,10 +1590,9 @@ where
     let mut vars: HashMap<String, Value> = HashMap::new();
     let mut globals: HashMap<String, Value> = HashMap::new();
     let mut pc = 0usize;
-    let mut call_stack: Vec<(usize, HashMap<String, Value>)> = Vec::new();
+    let mut call_stack: Vec<CallFrame> = Vec::new();
     let mut steps = 0usize;
     const MAX_STEPS: usize = 1_000_000;
-    const MAX_CALL_DEPTH: usize = 1_024;
     if code.len() > MAX_BYTECODE_INSTRUCTIONS {
         return Err(format!("program instruction count exceeds safety limit ({MAX_BYTECODE_INSTRUCTIONS})"));
     }
@@ -1736,8 +1735,8 @@ where
                 if *arg_count != params.len() {
                     return Err("invalid function call argument count".into());
                 }
-                if call_stack.len() >= MAX_CALL_DEPTH {
-                    return Err(format!("maximum function call depth exceeded ({MAX_CALL_DEPTH})"));
+                if call_stack.len() >= QVM_MAX_CALL_DEPTH {
+                    return Err(format!("maximum function call depth exceeded ({QVM_MAX_CALL_DEPTH})"));
                 }
                 let mut values = Vec::with_capacity(*arg_count);
                 for _ in 0..*arg_count { values.push(pop_stack_value(&mut stack, &mut stack_value_bytes, "VM stack underflow while reading function arguments")?); }
@@ -1751,14 +1750,16 @@ where
                 let mut local_vars = HashMap::new();
                 for (name, value) in params.iter().zip(values) { local_vars.insert(name.clone(), value); }
                 let caller_vars = std::mem::replace(&mut vars, local_vars);
-                call_stack.push((pc + 1, caller_vars));
+                push_call_frame(&mut call_stack, pc + 1, caller_vars, QVM_MAX_CALL_DEPTH)?;
                 runtime_state_bytes = next_state_bytes;
                 pc = *target;
                 continue;
             }
             Op::Return => {
                 let local_bytes = binding_map_size(&vars);
-                let (return_pc, caller_vars) = call_stack.pop().ok_or("return used outside a function call")?;
+                let frame = pop_call_frame(&mut call_stack)?;
+                let return_pc = frame.return_pc;
+                let caller_vars = frame.caller_vars;
                 runtime_state_bytes = runtime_state_bytes.saturating_sub(local_bytes);
                 vars = caller_vars;
                 pc = return_pc;
