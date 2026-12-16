@@ -5,6 +5,7 @@
 //! boundary out first gives the runtime a stable seam for later extraction.
 
 mod bytecode;
+mod core_adapter;
 mod value;
 pub(crate) use bytecode::Op;
 pub(crate) use value::Value;
@@ -31,5 +32,12 @@ pub(super) fn load(path: &str) -> Result<Vec<Op>, String> {
 /// Execute a previously verified QVM artifact using the current host executor.
 pub(super) fn execute(path: &str) -> Result<(), String> {
     let code = load(path)?;
-    run(&code)
+    if let Some(output) = core_adapter::execute(&code)? {
+        for line in output {
+            println!("{line}");
+        }
+        Ok(())
+    } else {
+        run(&code)
+    }
 }
