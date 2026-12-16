@@ -25,13 +25,19 @@ fn nested_frames_restore_the_previous_caller() {
 
 #[test]
 fn call_depth_limit_is_enforced_before_push() {
-    let limits = Limits { max_call_depth: 1, ..Limits::default() };
+    let limits = Limits {
+        max_call_depth: 1,
+        ..Limits::default()
+    };
     let mut calls = CallStack::new(&limits);
     calls.push(frame(3)).unwrap();
 
     assert!(matches!(
         calls.push(frame(4)),
-        Err(VmError::ResourceLimit { resource: "call depth", limit: 1 })
+        Err(VmError::ResourceLimit {
+            resource: "call depth",
+            limit: 1
+        })
     ));
     assert_eq!(calls.depth(), 1);
 }
@@ -39,5 +45,7 @@ fn call_depth_limit_is_enforced_before_push() {
 #[test]
 fn returning_without_a_frame_is_rejected() {
     let mut calls = CallStack::new(&Limits::default());
-    assert!(matches!(calls.pop(), Err(VmError::InvalidProgram(message)) if message.contains("without an active call frame")));
+    assert!(
+        matches!(calls.pop(), Err(VmError::InvalidProgram(message)) if message.contains("without an active call frame"))
+    );
 }
