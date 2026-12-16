@@ -119,6 +119,17 @@ mod tests {
     }
 
     #[test]
+    fn variable_state_budget_tracks_insert_and_replace() {
+        let value = Value::Str("first".to_owned());
+        let first = runtime_state_bytes_after_update(0, "item", None, &value).unwrap();
+        assert_eq!(first, binding_size("item", &value));
+
+        let replacement = Value::Str("replacement".to_owned());
+        let next = runtime_state_bytes_after_update(first, "item", Some(&value), &replacement).unwrap();
+        assert_eq!(next, binding_size("item", &replacement));
+    }
+
+    #[test]
     fn nested_values_are_depth_checked() {
         let value = Value::Array(vec![Value::Map(std::collections::BTreeMap::from([
             ("nested".to_owned(), Value::Array(vec![Value::Bool(true)])),
