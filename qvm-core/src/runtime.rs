@@ -10,6 +10,7 @@ pub const MAX_VALUE_DEPTH: usize = 256;
 pub const MAX_VALUE_BYTES: usize = 16 * 1024 * 1024;
 pub const MAX_STACK_VALUE_BYTES: usize = 16 * 1024 * 1024;
 pub const MAX_RUNTIME_STATE_BYTES: usize = 64 * 1024 * 1024;
+pub const MAX_COLLECTION_ITEMS: usize = 100_000;
 
 /// Return the maximum collection nesting depth of a runtime value.
 pub fn value_depth(value: &Value) -> usize {
@@ -70,6 +71,35 @@ pub fn pop_stack_value(stack: &mut Vec<Value>, stack_bytes: &mut usize, underflo
 }
 
 
+
+
+/// Ensure inserting a new map key will not exceed the collection item limit.
+pub fn check_map_capacity(items: &std::collections::BTreeMap<String, Value>, key: &str) -> Result<(), String> {
+    if !items.contains_key(key) && items.len() >= MAX_COLLECTION_ITEMS {
+        return Err(format!("map exceeds safety limit ({MAX_COLLECTION_ITEMS} items)"));
+    }
+    Ok(())
+}
+
+/// Assign an indexed array element or map entry with collection capacity checks.
+pub fn set_indexed_value(collection: &mut Value, index: Value, value: Value) -> Result<(), String> {
+    match (collection, index) {
+        (Value::Array(items), Value::Int(index)) if index >= 0 => {
+            let slot = items.get_mut(index as usize).ok_or_else(|| format!("array index {index} out of bounds"))?;
+            *slot = value;
+            Ok(())
+        }
+        (Value::Array(_), Value::Int(index)) => Err(format!("array index {index} out of bounds")),
+        (Value::Array(_), _) => Err("type error: array index must be an integer".into()),
+        (Value::Map(items), Value::Str(key)) => {
+            check_map_capacity(items, &key)?;
+            items.insert(key, value);
+            Ok(())
+        }
+        (Value::Map(_), _) => Err("type error: map index must be a string".into()),
+        _ => Err("type error: indexed assignment expects an array or map".into()),
+    }
+}
 
 /// Format a runtime value using QORVYNT's display representation.
 pub fn value_to_string(value: &Value) -> String {
@@ -145,6 +175,19 @@ mod tests {
     fn variable_state_budget_rejects_limit_overflow() {
         let error = runtime_state_bytes_after_sizes(MAX_RUNTIME_STATE_BYTES, 0, 1).unwrap_err();
         assert!(error.contains("live variable/call-frame values exceed safety limit"));
+    }
+
+    #[test]
+    fn indexed_assignment_updates_arrays_and_maps() {
+        let mut array = Value::Array(vec![Value::Int(1)]);
+        set_indexed_value(&mut array, Value::Int(0), Value::Int(9)).unwrap();
+        assert_eq!(array, Value::Array(vec![Value::Int(9)]));
+
+        let mut map = Value::Map(std::collections::BTreeMap::new());
+        set_indexed_value(&mut map, Value::Str("k".to_owned()), Value::Bool(true)).unwrap();
+        assert_eq!(map, Value::Map(std::collections::BTreeMap::from([
+            ("k".to_owned(), Value::Bool(true)),
+        ])));
     }
 
     #[test]
