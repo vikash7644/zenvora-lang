@@ -219,6 +219,7 @@ fn request_peer(peer: SocketAddr, request: &Value) -> Result<Value, String> {
     response.get("result").cloned().ok_or_else(|| "peer response is missing result".into())
 }
 
+#[cfg(test)]
 fn handle_message(request: &Value, store_path: &str, expected_chain_id: u64) -> Value {
     handle_message_with_pool(request, store_path, expected_chain_id, None, None)
 }
