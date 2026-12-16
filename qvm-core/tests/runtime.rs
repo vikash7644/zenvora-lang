@@ -90,18 +90,13 @@ fn updates_declared_variable() {
     assert_eq!(result.variables.get("counter"), Some(&Value::Int(2)));
 }
 
-
 #[test]
 fn binary_artifact_round_trips_nested_values_and_execution() {
     use std::collections::BTreeMap;
     let mut map = BTreeMap::new();
     map.insert("label".to_string(), Value::String("QORVYNT".to_string()));
     map.insert("ready".to_string(), Value::Bool(true));
-    let program = Program::new(vec![
-        I::Constant(Value::Map(map)),
-        I::Print,
-        I::Halt,
-    ]);
+    let program = Program::new(vec![I::Constant(Value::Map(map)), I::Print, I::Halt]);
     let artifact = qorvynt_qvm_core::encode_program(&program).unwrap();
     let decoded = qorvynt_qvm_core::decode_program(&artifact).unwrap();
     assert_eq!(decoded, program);

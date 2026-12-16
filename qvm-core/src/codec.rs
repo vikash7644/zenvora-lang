@@ -4,7 +4,7 @@
 //! from the repository's existing textual Bytecode v2 format.
 use std::collections::BTreeMap;
 
-use crate::{Instruction, Program, Value, VmError, VmResult, verify};
+use crate::{verify, Instruction, Program, Value, VmError, VmResult};
 
 const MAGIC: &[u8; 4] = b"QVM\0";
 const VERSION: u16 = 1;
@@ -38,17 +38,34 @@ fn encode_value(out: &mut Vec<u8>, value: &Value, depth: usize) -> VmResult<()> 
         return Err(invalid("value nesting exceeds limit"));
     }
     match value {
-        Value::Int(n) => { out.push(0); out.extend_from_slice(&n.to_le_bytes()); }
-        Value::Bool(v) => { out.push(1); out.push(u8::from(*v)); }
-        Value::String(v) => { out.push(2); put_bytes(out, v.as_bytes())?; }
+        Value::Int(n) => {
+            out.push(0);
+            out.extend_from_slice(&n.to_le_bytes());
+        }
+        Value::Bool(v) => {
+            out.push(1);
+            out.push(u8::from(*v));
+        }
+        Value::String(v) => {
+            out.push(2);
+            put_bytes(out, v.as_bytes())?;
+        }
         Value::Array(items) => {
-            if items.len() > MAX_COLLECTION_ITEMS { return Err(invalid("array item count exceeds limit")); }
-            out.push(3); put_u32(out, items.len())?;
-            for item in items { encode_value(out, item, depth + 1)?; }
+            if items.len() > MAX_COLLECTION_ITEMS {
+                return Err(invalid("array item count exceeds limit"));
+            }
+            out.push(3);
+            put_u32(out, items.len())?;
+            for item in items {
+                encode_value(out, item, depth + 1)?;
+            }
         }
         Value::Map(items) => {
-            if items.len() > MAX_COLLECTION_ITEMS { return Err(invalid("map item count exceeds limit")); }
-            out.push(4); put_u32(out, items.len())?;
+            if items.len() > MAX_COLLECTION_ITEMS {
+                return Err(invalid("map item count exceeds limit"));
+            }
+            out.push(4);
+            put_u32(out, items.len())?;
             for (key, item) in items {
                 put_bytes(out, key.as_bytes())?;
                 encode_value(out, item, depth + 1)?;
@@ -72,10 +89,22 @@ pub fn encode_program(program: &Program) -> VmResult<Vec<u8>> {
     put_u32(&mut out, program.instructions.len())?;
     for instruction in &program.instructions {
         match instruction {
-            Instruction::Constant(v) => { out.push(0); encode_value(&mut out, v, 0)?; }
-            Instruction::Load(s) => { out.push(1); put_bytes(&mut out, s.as_bytes())?; }
-            Instruction::Declare(s) => { out.push(2); put_bytes(&mut out, s.as_bytes())?; }
-            Instruction::Store(s) => { out.push(3); put_bytes(&mut out, s.as_bytes())?; }
+            Instruction::Constant(v) => {
+                out.push(0);
+                encode_value(&mut out, v, 0)?;
+            }
+            Instruction::Load(s) => {
+                out.push(1);
+                put_bytes(&mut out, s.as_bytes())?;
+            }
+            Instruction::Declare(s) => {
+                out.push(2);
+                put_bytes(&mut out, s.as_bytes())?;
+            }
+            Instruction::Store(s) => {
+                out.push(3);
+                put_bytes(&mut out, s.as_bytes())?;
+            }
             Instruction::Pop => out.push(4),
             Instruction::Duplicate => out.push(5),
             Instruction::Add => out.push(6),
@@ -93,54 +122,101 @@ pub fn encode_program(program: &Program) -> VmResult<Vec<u8>> {
             Instruction::Not => out.push(18),
             Instruction::And => out.push(19),
             Instruction::Or => out.push(20),
-            Instruction::MakeArray(n) => { out.push(21); put_u32(&mut out, *n)?; }
+            Instruction::MakeArray(n) => {
+                out.push(21);
+                put_u32(&mut out, *n)?;
+            }
             Instruction::Index => out.push(22),
             Instruction::SetIndex => out.push(23),
-            Instruction::Jump(n) => { out.push(24); put_u32(&mut out, *n)?; }
-            Instruction::JumpIfFalse(n) => { out.push(25); put_u32(&mut out, *n)?; }
+            Instruction::Jump(n) => {
+                out.push(24);
+                put_u32(&mut out, *n)?;
+            }
+            Instruction::JumpIfFalse(n) => {
+                out.push(25);
+                put_u32(&mut out, *n)?;
+            }
             Instruction::Print => out.push(26),
             Instruction::Halt => out.push(27),
         }
-        if out.len() > MAX_ARTIFACT_BYTES { return Err(invalid("artifact exceeds size limit")); }
+        if out.len() > MAX_ARTIFACT_BYTES {
+            return Err(invalid("artifact exceeds size limit"));
+        }
     }
     Ok(out)
 }
 
-struct Reader<'a> { bytes: &'a [u8], pos: usize }
+struct Reader<'a> {
+    bytes: &'a [u8],
+    pos: usize,
+}
 impl<'a> Reader<'a> {
     fn take(&mut self, n: usize) -> VmResult<&'a [u8]> {
-        let end = self.pos.checked_add(n).ok_or_else(|| invalid("offset overflow"))?;
-        if end > self.bytes.len() { return Err(invalid("truncated artifact")); }
-        let part = &self.bytes[self.pos..end]; self.pos = end; Ok(part)
+        let end = self
+            .pos
+            .checked_add(n)
+            .ok_or_else(|| invalid("offset overflow"))?;
+        if end > self.bytes.len() {
+            return Err(invalid("truncated artifact"));
+        }
+        let part = &self.bytes[self.pos..end];
+        self.pos = end;
+        Ok(part)
     }
-    fn byte(&mut self) -> VmResult<u8> { Ok(self.take(1)?[0]) }
-    fn u16(&mut self) -> VmResult<u16> { Ok(u16::from_le_bytes(self.take(2)?.try_into().unwrap())) }
-    fn u32(&mut self) -> VmResult<usize> { Ok(u32::from_le_bytes(self.take(4)?.try_into().unwrap()) as usize) }
-    fn i64(&mut self) -> VmResult<i64> { Ok(i64::from_le_bytes(self.take(8)?.try_into().unwrap())) }
+    fn byte(&mut self) -> VmResult<u8> {
+        Ok(self.take(1)?[0])
+    }
+    fn u16(&mut self) -> VmResult<u16> {
+        Ok(u16::from_le_bytes(self.take(2)?.try_into().unwrap()))
+    }
+    fn u32(&mut self) -> VmResult<usize> {
+        Ok(u32::from_le_bytes(self.take(4)?.try_into().unwrap()) as usize)
+    }
+    fn i64(&mut self) -> VmResult<i64> {
+        Ok(i64::from_le_bytes(self.take(8)?.try_into().unwrap()))
+    }
     fn string(&mut self) -> VmResult<String> {
         let n = self.u32()?;
-        if n > MAX_STRING_BYTES { return Err(invalid("string exceeds size limit")); }
+        if n > MAX_STRING_BYTES {
+            return Err(invalid("string exceeds size limit"));
+        }
         String::from_utf8(self.take(n)?.to_vec()).map_err(|_| invalid("string is not UTF-8"))
     }
     fn value(&mut self, depth: usize) -> VmResult<Value> {
-        if depth > MAX_VALUE_DEPTH { return Err(invalid("value nesting exceeds limit")); }
+        if depth > MAX_VALUE_DEPTH {
+            return Err(invalid("value nesting exceeds limit"));
+        }
         match self.byte()? {
             0 => Ok(Value::Int(self.i64()?)),
-            1 => match self.byte()? { 0 => Ok(Value::Bool(false)), 1 => Ok(Value::Bool(true)), _ => Err(invalid("invalid boolean")) },
+            1 => match self.byte()? {
+                0 => Ok(Value::Bool(false)),
+                1 => Ok(Value::Bool(true)),
+                _ => Err(invalid("invalid boolean")),
+            },
             2 => Ok(Value::String(self.string()?)),
             3 => {
-                let n = self.u32()?; if n > MAX_COLLECTION_ITEMS { return Err(invalid("array item count exceeds limit")); }
+                let n = self.u32()?;
+                if n > MAX_COLLECTION_ITEMS {
+                    return Err(invalid("array item count exceeds limit"));
+                }
                 let mut items = Vec::with_capacity(n);
-                for _ in 0..n { items.push(self.value(depth + 1)?); }
+                for _ in 0..n {
+                    items.push(self.value(depth + 1)?);
+                }
                 Ok(Value::Array(items))
             }
             4 => {
-                let n = self.u32()?; if n > MAX_COLLECTION_ITEMS { return Err(invalid("map item count exceeds limit")); }
+                let n = self.u32()?;
+                if n > MAX_COLLECTION_ITEMS {
+                    return Err(invalid("map item count exceeds limit"));
+                }
                 let mut items = BTreeMap::new();
                 for _ in 0..n {
                     let key = self.string()?;
                     let value = self.value(depth + 1)?;
-                    if items.insert(key, value).is_some() { return Err(invalid("duplicate map key")); }
+                    if items.insert(key, value).is_some() {
+                        return Err(invalid("duplicate map key"));
+                    }
                 }
                 Ok(Value::Map(items))
             }
@@ -152,14 +228,22 @@ impl<'a> Reader<'a> {
 
 /// Decode and structurally verify a QVM v1 artifact before returning its program.
 pub fn decode_program(bytes: &[u8]) -> VmResult<Program> {
-    if bytes.len() > MAX_ARTIFACT_BYTES { return Err(invalid("artifact exceeds size limit")); }
+    if bytes.len() > MAX_ARTIFACT_BYTES {
+        return Err(invalid("artifact exceeds size limit"));
+    }
     let mut r = Reader { bytes, pos: 0 };
-    if r.take(4)? != MAGIC { return Err(invalid("bad magic")); }
+    if r.take(4)? != MAGIC {
+        return Err(invalid("bad magic"));
+    }
     let version = r.u16()?;
-    if version != VERSION { return Err(invalid(format!("unsupported version {version}"))); }
+    if version != VERSION {
+        return Err(invalid(format!("unsupported version {version}")));
+    }
     let entry = r.u32()?;
     let count = r.u32()?;
-    if count == 0 || count > MAX_INSTRUCTIONS { return Err(invalid("invalid instruction count")); }
+    if count == 0 || count > MAX_INSTRUCTIONS {
+        return Err(invalid("invalid instruction count"));
+    }
     let mut instructions = Vec::with_capacity(count);
     for _ in 0..count {
         let instruction = match r.byte()? {
@@ -184,7 +268,13 @@ pub fn decode_program(bytes: &[u8]) -> VmResult<Program> {
             18 => Instruction::Not,
             19 => Instruction::And,
             20 => Instruction::Or,
-            21 => { let n = r.u32()?; if n > MAX_COLLECTION_ITEMS { return Err(invalid("array item count exceeds limit")); } Instruction::MakeArray(n) }
+            21 => {
+                let n = r.u32()?;
+                if n > MAX_COLLECTION_ITEMS {
+                    return Err(invalid("array item count exceeds limit"));
+                }
+                Instruction::MakeArray(n)
+            }
             22 => Instruction::Index,
             23 => Instruction::SetIndex,
             24 => Instruction::Jump(r.u32()?),
@@ -195,8 +285,13 @@ pub fn decode_program(bytes: &[u8]) -> VmResult<Program> {
         };
         instructions.push(instruction);
     }
-    if r.pos != bytes.len() { return Err(invalid("trailing bytes")); }
-    let program = Program { instructions, entry };
+    if r.pos != bytes.len() {
+        return Err(invalid("trailing bytes"));
+    }
+    let program = Program {
+        instructions,
+        entry,
+    };
     verify(program.clone())?;
     Ok(program)
 }
