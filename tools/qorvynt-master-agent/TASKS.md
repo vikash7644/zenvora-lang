@@ -14,12 +14,12 @@ This backlog tracks the agent system itself. It distinguishes committed scaffold
 
 ## Task contract and branch policy
 
-- [x] Add a JSON Schema for bounded engineering tasks, including allowed paths, acceptance criteria, test commands, risk, status and evidence.
+- [x] Add a JSON Schema for bounded engineering tasks, including allowed paths, acceptance criteria, test commands, risk, status and evidence.\n- [x] Add TypeScript task validation and explicit repository/branch/path authorization helpers.\n- [x] Add Node.js tests for task validation, evidence requirements, path traversal, branch scope and task path scope.\n- [x] Run task-contract tests before the Eve build in CI.
 - [x] Document that `qorvynt-agent/*` is a Git branch-name pattern, not a directory glob; require both branch and per-task path authorization.
 
 ## Runtime and autonomy — pending
 
-- [ ] Verify dependency installation and Eve build in GitHub Actions.
+- [ ] Verify the updated task-contract tests, TypeScript check and Eve build in GitHub Actions.
 - [ ] Configure and authorize the Vercel Connect GitHub connector `github/qorvynt-master-agent`.
 - [ ] Verify AI Gateway/model connection without committing secrets.
 - [ ] Provision durable task/session state with least-privilege access.
