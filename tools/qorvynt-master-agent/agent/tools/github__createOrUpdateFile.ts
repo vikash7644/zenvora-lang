@@ -3,7 +3,7 @@ import { createOrUpdateFile } from '@github-tools/sdk/eve';
 import { defineTool } from 'eve/tools';
 import { always } from 'eve/tools/approval';
 import { activeTask } from '../lib/active-task.js';
-import { authorizeTaskPath } from '../task-contract.js';
+import { authorizeTaskWrite } from '../task-contract.js';
 
 const githubFileWriter = createOrUpdateFile({
   token: connectGithubToken('github/qorvynt-master-agent', {
@@ -23,11 +23,10 @@ export default defineTool({
   approval: always(),
   async execute(input, ctx) {
     const task = activeTask.get();
-    if (!task || task.status !== 'queued') {
-      throw new Error('GitHub write denied: no owner-approved active task exists in this session.');
-    }
-    if (!authorizeTaskPath(input.path, task.allowed_paths)) {
-      throw new Error(`GitHub write denied: "${input.path}" is outside task ${task.id} allowed_paths.`);
+    if (!authorizeTaskWrite(task, input.path)) {
+      throw new Error(task
+        ? `GitHub write denied: "${input.path}" is outside task ${task.id} allowed_paths or the task is not queued.`
+        : 'GitHub write denied: no owner-approved active task exists in this session.');
     }
     return githubFileWriter.execute(input, ctx);
   },
