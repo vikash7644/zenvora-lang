@@ -1,5 +1,6 @@
 [workspace]
 members = [".", "qvm-core"]
+exclude = ["compiler"]
 default-members = [".", "qvm-core"]
 resolver = "2"
 
@@ -25,4 +26,4 @@ sha2 = "0.10"
 ed25519-dalek = "2"
 getrandom = "0.2"
 serde_json = "1"
-qorvynt-qvm-core = { path = "qvm-core" }
+qorvynt-qvm-core = { version = "0.1.0", path = "qvm-core" }
