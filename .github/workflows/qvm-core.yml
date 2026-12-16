@@ -1,0 +1,29 @@
+name: QORVYNT QVM Core
+
+on:
+  push:
+    paths:
+      - "qvm-core/**"
+      - ".github/workflows/qvm-core.yml"
+  pull_request:
+    paths:
+      - "qvm-core/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "src/qvm/**"
+      - ".github/workflows/qvm-core.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  qvm-core:
+    name: Build and test standalone QVM core
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Test standalone crate
+        run: cargo test --manifest-path qvm-core/Cargo.toml
+      - name: Check main CLI integration
+        run: cargo check --locked --bin qorvynt
