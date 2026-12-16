@@ -4086,9 +4086,8 @@ mod tests {
         super::qvm::compile(&source_text, &bytecode_text).unwrap();
         let serialized = std::fs::read_to_string(&bytecode_path).unwrap();
         assert!(serialized.starts_with("QORVYNT_BYTECODE 2\n"));
-        let code = super::qvm::load(&bytecode_text).unwrap();
         let mut output = Vec::new();
-        super::run_with_output(&code, &mut |line| output.push(line)).unwrap();
+        super::qvm::execute_with_output(&bytecode_text, &mut |line| output.push(line)).unwrap();
         assert_eq!(output, vec!["42"]);
 
         std::fs::write(&bytecode_path, "QORVYNT_BYTECODE 1\nPUSH 42\nPRINT\n").unwrap();
