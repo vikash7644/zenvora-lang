@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add the native `qorvynt run <file.qv>` command and `qorvynt run --check <file.qv>` alias so developers can invoke the language CLI without Cargo's `run` wrapper. Existing direct-file invocation remains supported.
+
+
 Notable changes to Zenvora Lang are recorded here.
 
 ## Unreleased
