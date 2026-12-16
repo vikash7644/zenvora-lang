@@ -1,0 +1,9 @@
+[package]
+name = "qorvynt-qvm-core"
+version = "0.1.0"
+edition = "2021"
+description = "Reusable instruction and runtime-value types for the QORVYNT virtual machine"
+license = "MIT"
+
+[lib]
+path = "src/lib.rs"
