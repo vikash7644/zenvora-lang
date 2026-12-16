@@ -18,7 +18,7 @@ mod tx_pool;
 mod bytecode_v2;
 mod qvm;
 use qvm::{Op, Value};
-use qorvynt_qvm_core::{ensure_value_depth, pop_stack_value, push_stack_value, value_size};
+use qorvynt_qvm_core::{binding_map_size, binding_size, ensure_value_depth, pop_stack_value, push_stack_value, runtime_state_bytes_after_sizes, runtime_state_bytes_after_update, value_size};
 mod contract_state;
 mod contract_runtime;
 mod contract_gas;
@@ -1054,28 +1054,6 @@ fn builtin(name: &str, args: Vec<Value>) -> Result<Value, String> {
     Ok(value)
 }
 
-fn binding_size(name: &str, value: &Value) -> usize {
-    name.len().saturating_add(64).saturating_add(value_size(value))
-}
-
-fn binding_map_size(bindings: &HashMap<String, Value>) -> usize {
-    bindings.iter().map(|(name, value)| binding_size(name, value))
-        .fold(0usize, |total, size| total.saturating_add(size))
-}
-
-fn runtime_state_bytes_after_sizes(current: usize, old_size: usize, new_size: usize) -> Result<usize, String> {
-    let next = current.saturating_sub(old_size).saturating_add(new_size);
-    if next > MAX_RUNTIME_STATE_BYTES {
-        return Err(format!("live variable/call-frame values exceed safety limit ({MAX_RUNTIME_STATE_BYTES} estimated bytes)"));
-    }
-    Ok(next)
-}
-
-fn runtime_state_bytes_after_update(current: usize, name: &str, old: Option<&Value>, new: &Value) -> Result<usize, String> {
-    let old_size = old.map(|value| binding_size(name, value)).unwrap_or(0);
-    runtime_state_bytes_after_sizes(current, old_size, binding_size(name, new))
-}
-
 fn builtin_unchecked(name: &str, args: Vec<Value>) -> Result<Value, String> {
     let arg_len = args.len();
     let arity = |expected: usize| if arg_len == expected { Ok(()) } else { Err(format!("builtin '{name}' expects {expected} argument(s), got {arg_len}")) };
@@ -1852,7 +1830,6 @@ const LEGACY_BYTECODE_HEADER: &str = "ZENVORA_BYTECODE 1";
 const MAX_SOURCE_BYTES: usize = 16 * 1024 * 1024;
 const MAX_SOURCE_TOKENS: usize = 1_000_000;
 const MAX_PARSE_NESTING: usize = 256;
-const MAX_RUNTIME_STATE_BYTES: usize = 64 * 1024 * 1024;
 const MAX_COLLECTION_ITEMS: usize = 100_000;
 const MAX_BYTECODE_BYTES: usize = 16 * 1024 * 1024;
 const MAX_BYTECODE_INSTRUCTIONS: usize = 1_000_000;
