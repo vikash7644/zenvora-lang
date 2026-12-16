@@ -10,6 +10,37 @@ pub const MAX_VALUE_BYTES: usize = 16 * 1024 * 1024;
 pub const MAX_STACK_VALUE_BYTES: usize = 16 * 1024 * 1024;
 pub const MAX_RUNTIME_STATE_BYTES: usize = 64 * 1024 * 1024;
 
+pub const MAX_CALL_DEPTH: usize = 1_024;
+
+/// Saved caller state for a function invocation.
+///
+/// The active function's locals live in the VM's current environment; this frame
+/// preserves only the caller's locals and the instruction to resume after return.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CallFrame {
+    pub return_pc: usize,
+    pub caller_vars: HashMap<String, Value>,
+}
+
+/// Push a call frame without allowing the VM's configured call-depth limit to be exceeded.
+pub fn push_call_frame(
+    frames: &mut Vec<CallFrame>,
+    return_pc: usize,
+    caller_vars: HashMap<String, Value>,
+    max_depth: usize,
+) -> Result<(), String> {
+    if frames.len() >= max_depth {
+        return Err(format!("maximum function call depth exceeded ({max_depth})"));
+    }
+    frames.push(CallFrame { return_pc, caller_vars });
+    Ok(())
+}
+
+/// Restore the saved caller frame, reporting a language-level error on stray returns.
+pub fn pop_call_frame(frames: &mut Vec<CallFrame>) -> Result<CallFrame, String> {
+    frames.pop().ok_or_else(|| "return used outside a function call".to_string())
+}
+
 /// Render a runtime value using the language's stable display representation.
 pub fn value_to_string(value: &Value) -> String {
     match value {
@@ -149,6 +180,21 @@ mod tests {
     use super::*;
     use crate::Value;
     use std::collections::BTreeMap;
+
+    #[test]
+    fn call_frames_enforce_depth_and_restore_caller_state() {
+        let mut frames = Vec::new();
+        let mut caller = HashMap::new();
+        caller.insert("x".to_string(), Value::Int(7));
+        push_call_frame(&mut frames, 12, caller.clone(), 1).unwrap();
+        assert!(push_call_frame(&mut frames, 13, HashMap::new(), 1)
+            .unwrap_err()
+            .contains("maximum function call depth"));
+        let restored = pop_call_frame(&mut frames).unwrap();
+        assert_eq!(restored.return_pc, 12);
+        assert_eq!(restored.caller_vars, caller);
+        assert!(pop_call_frame(&mut frames).unwrap_err().contains("outside a function"));
+    }
 
     #[test]
     fn stack_accounting_tracks_nested_values() {
