@@ -130,6 +130,12 @@ mod tests {
     }
 
     #[test]
+    fn variable_state_budget_rejects_limit_overflow() {
+        let error = runtime_state_bytes_after_sizes(MAX_RUNTIME_STATE_BYTES, 0, 1).unwrap_err();
+        assert!(error.contains("live variable/call-frame values exceed safety limit"));
+    }
+
+    #[test]
     fn nested_values_are_depth_checked() {
         let value = Value::Array(vec![Value::Map(std::collections::BTreeMap::from([
             ("nested".to_owned(), Value::Array(vec![Value::Bool(true)])),
