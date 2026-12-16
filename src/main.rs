@@ -20,7 +20,7 @@ mod qvm;
 use qvm::{Op, Value};
 use qorvynt_qvm_core::{
     ensure_value_depth, infer_function_return_kinds, ExecutionBudget, OperandStack, VariableEnvironment,
-    pop_call_frame, push_call_frame, value_to_string, verify_bytecode, CallFrame, MAX_STACK_VALUES,
+    pop_call_frame, push_call_frame, value_to_string, verify_bytecode, CallFrame, MAX_CALL_DEPTH as QVM_MAX_CALL_DEPTH, MAX_STACK_VALUES,
 };
 mod contract_state;
 mod contract_runtime;
