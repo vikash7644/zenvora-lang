@@ -70,6 +70,18 @@ pub fn pop_stack_value(stack: &mut Vec<Value>, stack_bytes: &mut usize, underflo
 }
 
 
+
+/// Format a runtime value using QORVYNT's display representation.
+pub fn value_to_string(value: &Value) -> String {
+    match value {
+        Value::Int(n) => n.to_string(),
+        Value::Str(s) => s.clone(),
+        Value::Bool(b) => b.to_string(),
+        Value::Array(items) => format!("[{}]", items.iter().map(value_to_string).collect::<Vec<_>>().join(", ")),
+        Value::Map(items) => format!("{{{}}}", items.iter().map(|(k, v)| format!("\"{}\": {}", k, value_to_string(v))).collect::<Vec<_>>().join(", ")),
+    }
+}
+
 /// Estimate the memory budget for one named variable binding.
 pub fn binding_size(name: &str, value: &Value) -> usize {
     name.len().saturating_add(64).saturating_add(value_size(value))
@@ -133,6 +145,12 @@ mod tests {
     fn variable_state_budget_rejects_limit_overflow() {
         let error = runtime_state_bytes_after_sizes(MAX_RUNTIME_STATE_BYTES, 0, 1).unwrap_err();
         assert!(error.contains("live variable/call-frame values exceed safety limit"));
+    }
+
+    #[test]
+    fn values_have_stable_display_format() {
+        let value = Value::Array(vec![Value::Int(3), Value::Str("qv".to_owned())]);
+        assert_eq!(value_to_string(&value), "[3, qv]");
     }
 
     #[test]
