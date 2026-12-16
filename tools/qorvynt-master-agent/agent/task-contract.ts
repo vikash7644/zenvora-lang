@@ -114,6 +114,30 @@ export function validateEngineeringTask(input: unknown): string[] {
   return errors;
 }
 
+export interface GitHubWriteTarget {
+  owner: string;
+  repo: string;
+  repository: string;
+  branch: string;
+  filePath: string;
+}
+
+/**
+ * Resolve optional repository fields to the locked project defaults.
+ * Explicit empty or non-string values are rejected rather than silently defaulted.
+ * Branch and path are always required from the caller.
+ */
+export function resolveGitHubWriteTarget(input: unknown): GitHubWriteTarget | null {
+  if (!isRecord(input)) return null;
+  const owner = input.owner === undefined ? 'vikash7644' : input.owner;
+  const repo = input.repo === undefined ? 'zenvora-lang' : input.repo;
+  const branch = input.branch;
+  const filePath = input.path;
+  if (!isNonEmptyString(owner) || !isNonEmptyString(repo) ||
+      !isNonEmptyString(branch) || !isNonEmptyString(filePath)) return null;
+  return { owner, repo, repository: `${owner}/${repo}`, branch, filePath };
+}
+
 /** Both repository identity and branch prefix must pass before a write is attempted. */
 export function authorizeWriteTarget(repository: string, branch: string, allowedRepositories: readonly string[] = ['vikash7644/zenvora-lang']): boolean {
   if (!allowedRepositories.includes(repository) || !branch.startsWith(TASK_BRANCH_PREFIX)) return false;
