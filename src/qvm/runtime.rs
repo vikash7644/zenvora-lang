@@ -18,7 +18,7 @@ where
     run_with_output_metered(code, output, &mut host_builtin, None)
 }
 
-pub(crate) fn run_with_gas<F>(code: &[Op], output: &mut F, meter: &mut contract_gas::GasMeter) -> Result<(), String>
+pub(crate) fn run_with_gas<F>(code: &[Op], output: &mut F, meter: &mut dyn qorvynt_qvm_core::GasCharger) -> Result<(), String>
 where
     F: FnMut(String),
 {
@@ -30,7 +30,7 @@ fn run_with_output_metered<F, H>(
     code: &[Op],
     output: &mut F,
     builtin_handler: &mut H,
-    mut gas_meter: Option<&mut contract_gas::GasMeter>,
+    mut gas_meter: Option<&mut dyn qorvynt_qvm_core::GasCharger>,
 ) -> Result<(), String>
 where
     F: FnMut(String),
