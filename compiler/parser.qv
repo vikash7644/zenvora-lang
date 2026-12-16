@@ -559,6 +559,7 @@ fn lex(source) {
   define k := ""
   define err := ""
   define closed := false
+  define previous_i := -1
   # Bound token allocation as well as source length, matching the Rust host.
   repeat i < n and err == "" and len(out) < 1000000 {
     c := char_at(source, i)
@@ -697,6 +698,11 @@ fn lex(source) {
           }
         }
       }
+    }
+    if i == previous_i {
+      err := "lexer made no progress at line " + to_string(line) + ", column " + to_string(col) + ", source index " + to_string(i)
+    } otherwise {
+      previous_i := i
     }
   }
   if i < n and err == "" {
