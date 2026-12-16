@@ -13,7 +13,8 @@
   "dependencies": {
     "@github-tools/eve-extension": "^0.15.1",
     "@vercel/connect": "^2.7.0",
-    "eve": "^1.0.0-rc.6"
+    "eve": "^1.0.0-rc.6",
+    "@github-tools/sdk": "1.24.1"
   },
   "devDependencies": {
     "typescript": "^5.0.0"
