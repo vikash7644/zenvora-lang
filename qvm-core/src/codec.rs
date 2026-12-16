@@ -29,6 +29,9 @@ fn put_bytes(out: &mut Vec<u8>, bytes: &[u8]) -> VmResult<()> {
         return Err(invalid("string exceeds size limit"));
     }
     put_u32(out, bytes.len())?;
+    if out.len().saturating_add(4).saturating_add(bytes.len()) > MAX_ARTIFACT_BYTES {
+        return Err(invalid("artifact exceeds size limit"));
+    }
     out.extend_from_slice(bytes);
     Ok(())
 }
@@ -58,6 +61,7 @@ fn encode_value(out: &mut Vec<u8>, value: &Value, depth: usize) -> VmResult<()> 
             put_u32(out, items.len())?;
             for item in items {
                 encode_value(out, item, depth + 1)?;
+                if out.len() > MAX_ARTIFACT_BYTES { return Err(invalid("artifact exceeds size limit")); }
             }
         }
         Value::Map(items) => {
