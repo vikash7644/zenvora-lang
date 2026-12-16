@@ -3595,7 +3595,12 @@ fn persist_dao_token_transaction(ledger_path: &Path, state_path: &Path,
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
+    let mut args: Vec<String> = env::args().collect();
+    // Native QORVYNT command: `qorvynt run <file.qv>`.
+    // Normalize the explicit `run` verb to the existing source-file execution path.
+    if args.get(1).is_some_and(|command| command == "run") {
+        args.remove(1);
+    }
     if args.len() == 2 && (args[1] == "--version" || args[1] == "-V") {
         println!("QORVYNT v0.8.0");
         return;
