@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "eve dev",
-    "build": "eve build",
+    "build": "pnpm run typecheck && eve build",
     "start": "eve start",
-    "deploy": "eve deploy"
+    "deploy": "eve deploy",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@github-tools/eve-extension": "^1.0.0",
