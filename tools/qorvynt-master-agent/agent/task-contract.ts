@@ -151,7 +151,7 @@ export function validateTaskClosure(
   evidence?: EngineeringTask['evidence'],
 ): string[] {
   if (task === null) return ['no active task exists'];
-  if (task.status !== 'queued') return [`task ${task.id} is not in a closable queued state`];
+  if (task.status !== 'queued' && task.status !== 'running') return [`task ${task.id} is not in a closable state`];
   return validateEngineeringTask({
     ...task,
     status,
@@ -186,7 +186,14 @@ export function authorizeTaskPath(path: string, allowedPaths: readonly string[])
   );
 }
 
-/** Deny file writes unless an approved queued task explicitly covers the target path. */
+/** Only an approved queued task can transition to running. */
+export function validateTaskStart(task: EngineeringTask | null): string[] {
+  if (task === null) return ['no active task exists'];
+  if (task.status !== 'queued') return [`task ${task.id} cannot start from status ${task.status}`];
+  return [];
+}
+
+/** Deny file writes unless an approved queued or running task explicitly covers the target path. */
 export function authorizeTaskWrite(task: EngineeringTask | null, path: string): boolean {
-  return task !== null && task.status === 'queued' && authorizeTaskPath(path, task.allowed_paths);
+  return task !== null && (task.status === 'queued' || task.status === 'running') && authorizeTaskPath(path, task.allowed_paths);
 }
