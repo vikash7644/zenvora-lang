@@ -8,7 +8,7 @@ fn program(instructions: Vec<Instruction>) -> Program {
 fn accepts_equal_stack_depths_at_branch_merge() {
     let verified = verify(program(vec![
         Instruction::Constant(Value::Bool(true)),
-        Instruction::JumpIfFalse(4),
+        Instruction::JumpIfFalse(5),
         Instruction::Constant(Value::Int(10)),
         Instruction::Jump(5),
         Instruction::Constant(Value::Int(20)),
