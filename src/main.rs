@@ -18,7 +18,7 @@ mod tx_pool;
 mod bytecode_v2;
 mod qvm;
 use qvm::{Op, Value};
-use qorvynt_qvm_core::{ensure_value_depth, pop_stack_value, push_stack_value, value_depth, value_size};
+use qorvynt_qvm_core::{ensure_value_depth, pop_stack_value, push_stack_value, value_size};
 mod contract_state;
 mod contract_runtime;
 mod contract_gas;
