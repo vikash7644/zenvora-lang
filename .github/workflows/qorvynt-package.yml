@@ -1,0 +1,39 @@
+name: QORVYNT Packaged Compiler Validation
+on:
+  push:
+    branches: [qorvynt-master-agent/bootstrap]
+    paths:
+      - "src/qvm_core.rs"
+      - "src/qvm_core_embedded/**"
+      - "qvm-core/src/**"
+      - "scripts/check_qvm_embedded_sync.sh"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/qorvynt-package.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/qvm_core.rs"
+      - "src/qvm_core_embedded/**"
+      - "qvm-core/src/**"
+      - "scripts/check_qvm_embedded_sync.sh"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/qorvynt-package.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check embedded QVM sources stay synchronized
+        run: bash scripts/check_qvm_embedded_sync.sh
+      - name: Check compiler
+        run: cargo check --locked --all-targets
+      - name: Run compiler tests
+        run: cargo test --locked --all-targets
+      - name: Verify distributable package
+        run: cargo package --locked

@@ -1,0 +1,6 @@
+define yes := true
+define no := false
+show yes and yes
+show yes and no
+show no or yes
+show not no

@@ -1,0 +1,4 @@
+define values := range(1, 6)
+show values
+show sum(values)
+show len(values)

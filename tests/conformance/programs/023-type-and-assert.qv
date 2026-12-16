@@ -1,0 +1,4 @@
+show type_of(42)
+show type_of("hello")
+show type_of(true)
+show assert(2 + 2 == 4)

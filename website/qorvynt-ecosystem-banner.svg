@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+<title id="title">QORVYNT — Next-gen programming language and Web3 ecosystem</title>
+<desc id="desc">Neon QORVYNT emblem with blockchain network, smart contracts, AI, games, Web3, APIs, hardware and voice.</desc>
+<defs>
+ <linearGradient id="neon" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff38bd"/><stop offset=".52" stop-color="#ff6a54"/><stop offset="1" stop-color="#ffd42f"/></linearGradient>
+ <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#21d4fd"/><stop offset="1" stop-color="#7b2cff"/></linearGradient>
+ <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#101b36"/><stop offset="1" stop-color="#080b18"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <pattern id="grid" width="56" height="56" patternUnits="userSpaceOnUse"><path d="M56 0H0V56" fill="none" stroke="#24304c" stroke-width="1"/></pattern>
+</defs>
+<rect width="1600" height="900" fill="#050711"/><rect width="1600" height="900" fill="url(#grid)" opacity=".48"/>
+<path d="M0 670Q350 520 800 650T1600 640V900H0Z" fill="#0b1530" opacity=".72"/>
+<ellipse cx="1170" cy="350" rx="330" ry="180" fill="#123d93" opacity=".18" filter="url(#glow)"/>
+<g fill="none" stroke="url(#blue)" opacity=".8"><path d="M1030 120L1160 70 1290 125 1410 65M1030 120L1035 260 1160 330 1290 260 1410 330 1410 65M1160 70L1160 330M1290 125V260" stroke-width="3"/></g>
+<g fill="#0e1b42" stroke="#21d4fd" stroke-width="3" filter="url(#glow)"><rect x="1010" y="98" width="42" height="42" rx="8"/><rect x="1140" y="48" width="42" height="42" rx="8"/><rect x="1270" y="103" width="42" height="42" rx="8"/><rect x="1390" y="43" width="42" height="42" rx="8"/><rect x="1014" y="239" width="42" height="42" rx="8"/><rect x="1139" y="309" width="42" height="42" rx="8"/><rect x="1269" y="239" width="42" height="42" rx="8"/><rect x="1389" y="309" width="42" height="42" rx="8"/></g>
+<g transform="translate(80 105)" filter="url(#glow)" fill="none" stroke="url(#neon)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M245 18C120 18 35 111 35 229c0 118 92 214 210 214 117 0 209-95 209-213C454 111 367 18 245 18Z"/>
+ <path d="M250 30C175 56 132 117 132 190c0 74 54 129 122 129 57 0 104-43 104-98 0-45-32-78-75-78-40 0-70 29-70 67 0 30 20 54 49 59"/>
+ <path d="M219 294 350 379 350 445 283 485 283 431 160 352"/>
+</g>
+<text x="590" y="260" fill="#fff" font-family="Arial,sans-serif" font-size="126" font-weight="800" letter-spacing="5">QORVYNT</text>
+<path d="M590 286H1470" stroke="url(#neon)" stroke-width="5" filter="url(#glow)"/>
+<text x="594" y="355" fill="#eaf2ff" font-family="Arial,sans-serif" font-size="37" letter-spacing="4">NEXT-GEN PROGRAMMING LANGUAGE</text>
+<text x="594" y="408" fill="url(#neon)" font-family="Arial,sans-serif" font-size="38" font-weight="700">&amp; WEB3 ECOSYSTEM</text>
+<text x="595" y="475" fill="#c5d1e8" font-family="Arial,sans-serif" font-size="27">PROGRAM  •  BUILD  •  DEPLOY  •  SCALE</text>
+<g font-family="Arial,sans-serif" text-anchor="middle">
+ <g transform="translate(60 570)"><rect width="205" height="150" rx="20" fill="url(#panel)" stroke="#a62cff" stroke-width="3"/><text x="102" y="64" fill="#bd55ff" font-size="48">◆</text><text x="102" y="105" fill="#fff" font-size="25" font-weight="700">GAMES</text><text x="102" y="134" fill="#b8c6df" font-size="17">2D / 3D / VFX</text></g>
+ <g transform="translate(285 570)"><rect width="205" height="150" rx="20" fill="url(#panel)" stroke="#16cfff" stroke-width="3"/><text x="102" y="64" fill="#16cfff" font-size="48">✺</text><text x="102" y="105" fill="#fff" font-size="25" font-weight="700">AI</text><text x="102" y="134" fill="#b8c6df" font-size="17">Agents &amp; ML</text></g>
+ <g transform="translate(510 570)"><rect width="205" height="150" rx="20" fill="url(#panel)" stroke="#e52bff" stroke-width="3"/><text x="102" y="64" fill="#e52bff" font-size="48">⬡</text><text x="102" y="105" fill="#fff" font-size="25" font-weight="700">WEB3</text><text x="102" y="134" fill="#b8c6df" font-size="17">DAO &amp; DeFi</text></g>
+ <g transform="translate(735 570)"><rect width="205" height="150" rx="20" fill="url(#panel)" stroke="#ffb21d" stroke-width="3"/><text x="102" y="64" fill="#ffb21d" font-size="48">⛓</text><text x="102" y="105" fill="#fff" font-size="24" font-weight="700">BLOCKCHAIN</text><text x="102" y="134" fill="#b8c6df" font-size="17">Smart Contracts</text></g>
+ <g transform="translate(960 570)"><rect width="205" height="150" rx="20" fill="url(#panel)" stroke="#37e68b" stroke-width="3"/><text x="102" y="64" fill="#37e68b" font-size="48">◎</text><text x="102" y="105" fill="#fff" font-size="25" font-weight="700">WEB APIs</text><text x="102" y="134" fill="#b8c6df" font-size="17">Cloud &amp; Web</text></g>
+ <g transform="translate(1185 570)"><rect width="160" height="150" rx="20" fill="url(#panel)" stroke="#16cfff" stroke-width="3"/><text x="80" y="64" fill="#16cfff" font-size="48">▦</text><text x="80" y="105" fill="#fff" font-size="23" font-weight="700">HARDWARE</text><text x="80" y="134" fill="#b8c6df" font-size="17">IoT &amp; USB</text></g>
+ <g transform="translate(1365 570)"><rect width="175" height="150" rx="20" fill="url(#panel)" stroke="#e52bff" stroke-width="3"/><text x="87" y="64" fill="#e52bff" font-size="48">♫</text><text x="87" y="105" fill="#fff" font-size="25" font-weight="700">VOICE</text><text x="87" y="134" fill="#b8c6df" font-size="17">AI Assistant</text></g>
+</g>
+<path d="M85 775H1515" stroke="url(#blue)" stroke-width="3" filter="url(#glow)"/>
+<text x="800" y="825" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="34" font-weight="700" letter-spacing="5">ONE LANGUAGE  •  ENDLESS POSSIBILITIES</text>
+<text x="800" y="870" text-anchor="middle" fill="#8ea5cb" font-family="Arial,sans-serif" font-size="19">QORVYNT • PROGRAMMING LANGUAGE &amp; WEB3 ECOSYSTEM • IN DEVELOPMENT</text>
+</svg>

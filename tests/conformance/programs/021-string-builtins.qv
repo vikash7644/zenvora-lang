@@ -1,0 +1,5 @@
+show trim("  QORVYNT  ")
+show lower("QORVYNT")
+show upper("qorvynt")
+show starts_with("qorvynt", "qor")
+show ends_with("qorvynt", "vynt")

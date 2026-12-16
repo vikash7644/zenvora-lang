@@ -1,0 +1,6 @@
+define a := 10
+define b := 20
+show a + b
+show a * 2
+show (100 - 40) / 3
+show a + b + 5

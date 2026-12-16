@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qorvynt.dev/schemas/engineering-task.schema.json",
+  "title": "QORVYNT Engineering Task",
+  "description": "A bounded, evidence-driven task for the QORVYNT Master Agent.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "objective", "allowed_paths", "acceptance_criteria", "test_commands", "risk", "status"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^QOR-[0-9]{4,}$" },
+    "objective": { "type": "string", "minLength": 12, "maxLength": 500 },
+    "rationale": { "type": "string", "maxLength": 1000 },
+    "allowed_paths": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1, "pattern": "^(?!/)(?!.*(?:^|/)(?:\\.|\\.\\.)(?:/|$))(?!.*//)(?!.*\\\\).+$" }
+    },
+    "dependencies": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^QOR-[0-9]{4,}$" } },
+    "acceptance_criteria": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+    "test_commands": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+    "risk": { "enum": ["low", "medium", "high", "critical"] },
+    "specialist": { "enum": ["compiler", "qvm", "bytecode-security", "contracts-dao", "testing", "tooling-release"] },
+    "status": { "enum": ["queued", "running", "blocked", "review", "done"] },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["kind", "reference"],
+        "properties": {
+          "kind": { "enum": ["commit", "workflow_run", "job_log", "test_output", "pull_request", "review"] },
+          "reference": { "type": "string", "minLength": 1 },
+          "result": { "type": "string" }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "done" } }, "required": ["status"] },
+      "then": { "required": ["evidence"] }
+    }
+  ]
+}

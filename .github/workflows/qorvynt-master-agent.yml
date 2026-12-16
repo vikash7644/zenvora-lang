@@ -1,0 +1,48 @@
+name: QORVYNT Master Agent
+
+on:
+  pull_request:
+    paths:
+      - "tools/qorvynt-master-agent/**"
+      - ".github/workflows/qorvynt-master-agent.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "tools/qorvynt-master-agent/**"
+      - ".github/workflows/qorvynt-master-agent.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qorvynt-master-agent-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Install and build Eve agent
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/qorvynt-master-agent
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Build Eve agent
+        run: pnpm run build

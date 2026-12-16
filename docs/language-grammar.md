@@ -1,4 +1,4 @@
-# Zenvora Lang — Current Grammar Draft
+# QORVYNT — Current Language Grammar Draft
 
 Status: **draft, not frozen for v1.0**. This document describes the current line-oriented parser and is intended to make implemented behavior explicit. It is not a promise that the syntax is stable; unresolved semantics are listed at the end.
 

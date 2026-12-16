@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 820" role="img" aria-labelledby="title desc">
+<title id="title">QORVYNT</title><desc id="desc">QORVYNT programming language logo with cyan, blue and violet QV emblem.</desc>
+<defs><linearGradient id="q" x1="150" y1="70" x2="700" y2="650" gradientUnits="userSpaceOnUse"><stop stop-color="#00e5ef"/><stop offset=".48" stop-color="#218cff"/><stop offset="1" stop-color="#812cff"/></linearGradient><linearGradient id="v" x1="330" y1="230" x2="850" y2="610" gradientUnits="userSpaceOnUse"><stop stop-color="#00d8ef"/><stop offset=".5" stop-color="#386dff"/><stop offset="1" stop-color="#a020ff"/></linearGradient></defs>
+<rect width="1200" height="820" rx="42" fill="#030824"/>
+<g transform="translate(250 35) scale(1.15)"><path d="M256 44 411 132Q430 143 430 165V274Q430 298 410 310L292 382Q270 396 248 383L100 297Q80 286 80 262V165Q80 143 100 132L236 54Q247 47 256 44Z" fill="none" stroke="url(#q)" stroke-width="48" stroke-linejoin="round"/><path d="M158 190H245L320 276 445 164 477 143 442 193 315 366Z" fill="url(#v)"/><path d="M315 366 367 420H480L382 335" fill="url(#v)"/></g>
+<text x="600" y="700" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-size="112" font-weight="800" letter-spacing="12" text-anchor="middle">QORVYNT</text>
+</svg>

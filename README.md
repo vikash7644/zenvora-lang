@@ -1,5 +1,9 @@
 # QORVYNT
 
+<p align="center"><img src="assets/qorvynt-logo.png" alt="QORVYNT logo" width="300"></p>
+
+<p align="center"><img src="website/qorvynt-ecosystem-banner.svg" alt="QORVYNT programming language and blockchain ecosystem banner" width="100%"></p>
+
 ## Official website
 
 - **QORVYNT website:** https://vikash7644.github.io/zenvora-lang/
@@ -27,6 +31,9 @@ A prior integration effort left chain-specific code, workflows, and design draft
 These files describe proposals and a local-development prototype, not a production network, mainnet, wallet, or native coin. This language repository is being migrated to QORVYNT; chain development is separate and is not part of this language release.
 
 ## Project status and completion checklist
+
+- [The QORVYNT ecosystem roadmap](docs/MOJO_PARITY_ROADMAP.md) — staged path from the current prototype to a mature general-purpose language and tooling ecosystem.
+- [QORVYNT 2100 engineering vision](docs/2100-language-vision.md) — long-horizon architecture, safety principles, and a measurable 500-file expansion plan.
 
 The live implementation checklist, known limitations, and CI completion gates are tracked in [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md). A queued workflow is not considered a passing check.
 
@@ -56,6 +63,7 @@ The live implementation checklist, known limitations, and CI completion gates ar
 - `docs/technical_spec.md` — legacy draft architecture for the former chain prototype; planned migration to the separate BHYVORIX Chain repository.
 - `examples/token.qvt` — illustrative smart-contract DSL draft; not executable by the current compiler.
 - `website/` — static responsive ecosystem landing page.
+- `tools/qorvynt-master-agent/` — human-approved Eve engineering coordinator and task-scoped GitHub write guardrails (in development).
 
 ## See QORVYNT code in action
 

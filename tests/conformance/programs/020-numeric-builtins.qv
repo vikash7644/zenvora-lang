@@ -1,0 +1,5 @@
+show min(7, 3)
+show max(7, 3)
+show abs(-15)
+show gcd(18, 24)
+show lcm(6, 8)

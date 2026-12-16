@@ -1,0 +1,5 @@
+define values := array(1, 2, 3)
+show first(values)
+show last(values)
+show reverse(values)
+show index_of(values, 2)

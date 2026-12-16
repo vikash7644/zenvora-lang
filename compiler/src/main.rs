@@ -133,10 +133,43 @@ fn apply(op: &str, a: Value, b: Value) -> Result<Value, String> {
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Flow { Normal, Break, Continue }
 
+fn is_valid_ident(name: &str) -> bool {
+    const RESERVED: &[&str] = &[
+        "define", "show", "if", "otherwise", "repeat", "break", "continue", "true", "false",
+    ];
+    let mut chars = name.chars();
+    match chars.next() {
+        Some(first) if first.is_alphabetic() || first == '_' =>
+            !RESERVED.contains(&name) && chars.all(|c| c.is_alphanumeric() || c == '_'),
+        _ => false,
+    }
+}
+
 fn clean(line: &str) -> String {
-    let trimmed = line.trim();
-    if trimmed.starts_with("//") || trimmed.starts_with('#') { String::new() }
-    else { trimmed.trim_end_matches(';').trim().to_string() }
+    let mut out = String::new();
+    let mut quote = None;
+    let mut escaped = false;
+    let mut chars = line.chars().peekable();
+    while let Some(c) = chars.next() {
+        if let Some(q) = quote {
+            out.push(c);
+            if escaped {
+                escaped = false;
+            } else if c == '\\' {
+                escaped = true;
+            } else if c == q {
+                quote = None;
+            }
+        } else if c == '"' || c == '\'' {
+            quote = Some(c);
+            out.push(c);
+        } else if c == '#' || (c == '/' && chars.peek() == Some(&'/')) {
+            break;
+        } else {
+            out.push(c);
+        }
+    }
+    out.trim().trim_end_matches(';').trim().to_string()
 }
 fn collect_block(lines: &[String], start: usize) -> Result<(Vec<String>, usize), String> {
     let mut depth = 1_i32;
@@ -151,7 +184,7 @@ fn collect_block(lines: &[String], start: usize) -> Result<(Vec<String>, usize),
             if depth == 0 { return Ok((body, i + 1)); }
             body.push(lines[i].clone());
         } else if line == "} otherwise {" || (line.starts_with("} otherwise if ") && line.ends_with('{')) {
-            body.push(lines[i].clone());
+            return Ok((body, i));
         } else {
             if line.ends_with('{') { depth += 1; }
             body.push(lines[i].clone());
@@ -172,7 +205,7 @@ fn run_lines(lines: &[String], vars: &mut HashMap<String, Value>, depth: usize) 
         if let Some(rest) = line.strip_prefix("define ") {
             let (name, expr) = rest.split_once(":=").ok_or("expected: define name := expression")?;
             let name = name.trim();
-            if name.is_empty() || !name.chars().all(|c| c.is_alphanumeric() || c == '_') { return Err("invalid variable name".into()); }
+            if !is_valid_ident(name) { return Err(format!("invalid variable name '{name}'")); }
             let value = ExprParser::parse(expr.trim(), vars)?;
             vars.insert(name.to_string(), value); i += 1; continue;
         }
@@ -186,15 +219,20 @@ fn run_lines(lines: &[String], vars: &mut HashMap<String, Value>, depth: usize) 
             let mut cursor = next;
             while cursor < lines.len() && clean(&lines[cursor]).is_empty() { cursor += 1; }
             let mut no = Vec::new();
-            if cursor < lines.len() && clean(&lines[cursor]).starts_with("otherwise") {
+            if cursor < lines.len() {
                 let other = clean(&lines[cursor]);
-                if other == "otherwise {" {
-                    let (block, after) = collect_block(lines, cursor + 1)?; no = block; cursor = after;
-                } else if other.starts_with("otherwise if ") && other.ends_with('{') {
+                if other == "} otherwise {" || other == "otherwise {" {
+                    let (block, after) = collect_block(lines, cursor + 1)?;
+                    no = block;
+                    cursor = after;
+                } else if (other.starts_with("} otherwise if ") || other.starts_with("otherwise if ")) && other.ends_with('{') {
+                    let condition_start = if other.starts_with("} otherwise if ") { 15 } else { 13 };
                     let (nested, after) = collect_block(lines, cursor + 1)?;
-                    no.push(format!("if {} {{", other[13..other.len()-1].trim()));
-                    no.extend(nested); no.push("}".into()); cursor = after;
-                } else { return Err("expected 'otherwise {' or 'otherwise if condition {'".into()); }
+                    no.push(format!("if {} {{", other[condition_start..other.len()-1].trim()));
+                    no.extend(nested);
+                    no.push("}".into());
+                    cursor = after;
+                }
             }
             let cond = ExprParser::parse(condition, vars)?.truthy();
             let flow = run_lines(if cond { &yes } else { &no }, vars, depth + 1)?;
@@ -282,8 +320,8 @@ mod tests {
             "show 3".to_string(),
         ];
         let (body, next) = collect_block(&lines, 1).unwrap();
-        assert_eq!(body.len(), 3);
-        assert_eq!(next, 5);
+        assert_eq!(body, vec!["show 1".to_string()]);
+        assert_eq!(next, 2);
     }
 
     #[test] fn assignment_requires_existing_variable() {
@@ -306,6 +344,46 @@ mod tests {
         let mut vars = HashMap::new();
         assert_eq!(run_lines(&lines, &mut vars, 0).unwrap(), Flow::Normal);
         assert_eq!(vars.get("count"), Some(&Value::Number(2.0)));
+    }
+
+    #[test] fn comments_inside_strings_are_preserved() {
+        assert_eq!(clean(r#"show "a # b // c" # comment"#), r#"show "a # b // c""#);
+    }
+
+    #[test] fn identifiers_must_start_with_letter_or_underscore() {
+        assert!(!is_valid_ident("9count"));
+        assert!(!is_valid_ident("repeat"));
+        assert!(is_valid_ident("_count2"));
+    }
+
+    #[test] fn otherwise_branch_is_split_from_if_body() {
+        let lines = vec![
+            "if false {".to_string(),
+            "show 1".to_string(),
+            "} otherwise {".to_string(),
+            "show 2".to_string(),
+            "}".to_string(),
+            "show 3".to_string(),
+        ];
+        let (yes, next) = collect_block(&lines, 1).unwrap();
+        assert_eq!(yes, vec!["show 1".to_string()]);
+        assert_eq!(next, 2);
+        let (no, after) = collect_block(&lines, next + 1).unwrap();
+        assert_eq!(no, vec!["show 2".to_string()]);
+        assert_eq!(after, 5);
+    }
+
+    #[test] fn otherwise_branch_executes_when_condition_is_false() {
+        let lines = vec![
+            "if false {".to_string(),
+            "define selected := 1".to_string(),
+            "} otherwise {".to_string(),
+            "define selected := 2".to_string(),
+            "}".to_string(),
+        ];
+        let mut vars = HashMap::new();
+        assert_eq!(run_lines(&lines, &mut vars, 0).unwrap(), Flow::Normal);
+        assert_eq!(vars.get("selected"), Some(&Value::Number(2.0)));
     }
 
     #[test] fn invalid_number_format_is_rejected() {
