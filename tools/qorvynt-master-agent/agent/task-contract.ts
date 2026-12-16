@@ -39,7 +39,7 @@ function isNonEmptyString(value: unknown): value is string {
 }
 
 function isSafeRepoPath(path: string): boolean {
-  if (!path || path.startsWith('/') || path.includes('\\\\') || path.includes('\\0')) return false;
+  if (!path || path.startsWith('/') || path.includes('\\') || path.includes('\0')) return false;
   const segments = path.split('/');
   return segments.every((segment) => segment.length > 0 && segment !== '.' && segment !== '..');
 }
