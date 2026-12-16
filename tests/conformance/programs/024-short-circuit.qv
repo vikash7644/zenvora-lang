@@ -1,9 +1,2 @@
-define touched := 0
-if false and bump() {
- show 99
-}
-show touched
-fn bump() {
- touched := touched + 1
- return true
-}
+show false and (1 / 0 == 0)
+show true or (1 / 0 == 0)
