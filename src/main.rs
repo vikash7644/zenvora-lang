@@ -1688,6 +1688,23 @@ where
     qvm::executor::run_with_output_metered(code, output, gas_meter)
 }
 
+
+const BYTECODE_HEADER: &str = "QORVYNT_BYTECODE 1";
+const LEGACY_BYTECODE_HEADER: &str = "ZENVORA_BYTECODE 1";
+const MAX_SOURCE_BYTES: usize = 16 * 1024 * 1024;
+const MAX_SOURCE_TOKENS: usize = 1_000_000;
+const MAX_PARSE_NESTING: usize = 256;
+const MAX_VALUE_DEPTH: usize = 256;
+const MAX_VALUE_BYTES: usize = 16 * 1024 * 1024;
+const MAX_STACK_VALUE_BYTES: usize = 16 * 1024 * 1024;
+const MAX_RUNTIME_STATE_BYTES: usize = 64 * 1024 * 1024;
+const MAX_COLLECTION_ITEMS: usize = 100_000;
+const MAX_BYTECODE_BYTES: usize = 16 * 1024 * 1024;
+const MAX_BYTECODE_INSTRUCTIONS: usize = 1_000_000;
+const MAX_BYTECODE_STRING_BYTES: usize = 1024 * 1024;
+const MAX_CALL_ARGUMENTS: usize = 1024;
+const MAX_STACK_VALUES: usize = 65_536;
+
 fn serialize_bytecode(code: &[Op]) -> Result<String, String> {
     let mut output = String::from(BYTECODE_HEADER);
     output.push('\n');
