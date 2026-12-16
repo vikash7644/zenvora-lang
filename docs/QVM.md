@@ -47,13 +47,14 @@ The generic `--run-bytecode` command continues to support legacy v1 and v2 artif
 
 - The compiler, serializer, verifier, and runtime are still hosted in the Rust `qorvynt` executable.
 - The self-hosted `compiler/parser.qv` is an evolving frontend foundation; it is not yet the complete compiler or a self-hosting bootstrap.
-- QVM currently reuses the existing VM execution engine; the interpreter has not yet been extracted into an independently buildable QVM package.
+- The standalone `qorvynt-qvm-core` crate now owns the public opcode/value model and shared value-depth, size, and operand-stack accounting helpers.
+- The interpreter execution loop, variable environments, builtins, bytecode decoder/verifier, and host I/O remain in the Rust CLI; this is not yet an independently runnable VM.
 - Bytecode v2 remains experimental and must not be described as stable or production-safe before format review and independent security testing.
 
 ## Next engineering gates
 
 1. Keep compile → serialize → verify → execute parity covered by tests for functions, collections, control flow, builtins, and runtime errors.
-2. Extract the runtime value model, opcode definitions, and execution loop from `src/main.rs` into a dedicated `src/qvm/` module without changing behavior.
+2. Extract the execution loop, variable environments, builtins, and host I/O behind a reusable QVM runtime interface without changing behavior.
 3. Define a versioned, deterministic binary artifact encoding only after the v2 instruction and metadata contract is frozen.
 4. Add a standalone QVM library/runner and prove it can load artifacts without invoking the source compiler.
 5. Port the compiler backend incrementally into QORVYNT and prove clean-environment bootstrap parity before claiming Rust independence.
