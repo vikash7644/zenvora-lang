@@ -4,10 +4,12 @@
 //! runners. Limits intentionally match the current CLI safety contract.
 
 use crate::Value;
+use std::collections::HashMap;
 
 pub const MAX_VALUE_DEPTH: usize = 256;
 pub const MAX_VALUE_BYTES: usize = 16 * 1024 * 1024;
 pub const MAX_STACK_VALUE_BYTES: usize = 16 * 1024 * 1024;
+pub const MAX_RUNTIME_STATE_BYTES: usize = 64 * 1024 * 1024;
 
 /// Return the maximum collection nesting depth of a runtime value.
 pub fn value_depth(value: &Value) -> usize {
@@ -67,6 +69,33 @@ pub fn pop_stack_value(stack: &mut Vec<Value>, stack_bytes: &mut usize, underflo
     Ok(value)
 }
 
+
+/// Estimate the memory budget for one named variable binding.
+pub fn binding_size(name: &str, value: &Value) -> usize {
+    name.len().saturating_add(64).saturating_add(value_size(value))
+}
+
+/// Estimate the total memory budget for a variable environment.
+pub fn binding_map_size(bindings: &HashMap<String, Value>) -> usize {
+    bindings.iter().map(|(name, value)| binding_size(name, value))
+        .fold(0usize, |total, size| total.saturating_add(size))
+}
+
+/// Update a running state budget after replacing a binding.
+pub fn runtime_state_bytes_after_sizes(current: usize, old_size: usize, new_size: usize) -> Result<usize, String> {
+    let next = current.saturating_sub(old_size).saturating_add(new_size);
+    if next > MAX_RUNTIME_STATE_BYTES {
+        return Err(format!("live variable/call-frame values exceed safety limit ({MAX_RUNTIME_STATE_BYTES} estimated bytes)"));
+    }
+    Ok(next)
+}
+
+/// Update a running state budget after inserting or replacing a variable.
+pub fn runtime_state_bytes_after_update(current: usize, name: &str, old: Option<&Value>, new: &Value) -> Result<usize, String> {
+    let old_size = old.map(|value| binding_size(name, value)).unwrap_or(0);
+    runtime_state_bytes_after_sizes(current, old_size, binding_size(name, new))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -98,3 +127,4 @@ mod tests {
         ensure_value_depth(&value).unwrap();
     }
 }
+
