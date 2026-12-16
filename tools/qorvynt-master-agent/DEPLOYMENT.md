@@ -52,4 +52,11 @@ Record the run ID, branch, commit, draft PR URL, approval events and test logs. 
 
 ## Current state
 
-The source now includes durable task registration and a file-write wrapper that checks task path, repository and branch. GitHub Actions run `49755618764` passed on commit `914a4cfdefc767df932c99888979e60362b337c9`: TypeScript check, 8 task-contract regression tests, and Eve build all succeeded. The QORVYNT CI run `49755618549`, local-chain smoke test `49755618631`, and multi-node sync smoke test `49755618548` also passed on that same commit. A Vercel project, live connector authorization, model connection, isolated sandbox acceptance test and deployed runtime are not verified.
+The source includes durable task registration and a file-write wrapper that checks task path, repository and branch before delegating to the SDK writer. On PR head `cd12ec3319d0876efbf228403f81b5842ad0fa01`, GitHub Actions confirmed:
+
+- Master Agent build `49755816658`: TypeScript check, 8 task-contract regression tests and Eve build passed.
+- QORVYNT CI `49755816730`: main compiler/bytecode VM, interpreter regression and editor-support jobs passed.
+- Local-chain smoke test `49755816705`: passed.
+- Multi-node sync smoke test `49755816728`: passed.
+
+These are CI results only. A Vercel project, live connector authorization, model connection, isolated sandbox acceptance test and deployed runtime are not verified. The PR remains draft; no merge or deployment has occurred.
