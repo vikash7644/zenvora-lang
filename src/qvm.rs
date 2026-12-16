@@ -5,6 +5,8 @@
 //! boundary out first gives the runtime a stable seam for later extraction.
 
 mod bytecode;
+#[path = "qvm_core.rs"]
+mod qvm_core;
 mod core_adapter;
 mod value;
 pub(crate) use bytecode::Op;
