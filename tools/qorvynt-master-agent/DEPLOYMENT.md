@@ -32,7 +32,7 @@ The deployment must have:
 - durable task state and run observability;
 - GitHub permissions limited to feature branches and draft pull requests.
 
-The task-contract path authorization helpers are not yet hooked into the extension's write execution path. Do not treat allowed-path enforcement as active until a runtime wrapper or tool override validates the repository, branch and every target path immediately before the GitHub write call.
+The agent-root override `agent/tools/github__createOrUpdateFile.ts` now checks the durable active task and target path before calling the GitHub SDK writer. A task must first be registered through `register_task`, which requires human approval. Directory scopes use an explicit `/**` suffix; entries without it authorize exact file paths only. The wrapper also keeps repository/branch guardrails and a separate approval gate for each file write. This is implemented in source but still requires a passing Eve build and a live disposable-branch test before treating it as verified at runtime.
 
 Do not add credentials to `.env.example`, GitHub files, issue comments, or logs.
 
@@ -43,7 +43,7 @@ Use a trivial documentation-only change in a disposable feature branch. Verify t
 2. proposes a bounded task and acceptance criteria;
 3. creates a branch under `qorvynt-agent/*`;
 4. requests human approval before each GitHub write;
-5. changes only its allowed file after the path guard has been wired and verified;
+5. proves an out-of-scope path is rejected before the GitHub request, then changes only an allowed file;
 6. runs validation in an isolated environment and captures exit status;
 7. opens a draft PR with exact test evidence;
 8. refuses to merge or deploy without owner approval.
@@ -52,4 +52,4 @@ Record the run ID, branch, commit, draft PR URL, approval events and test logs. 
 
 ## Current state
 
-The source scaffold, task-contract preflight helpers and explicit GitHub write-approval configuration are committed to the bootstrap branch. This checklist does not imply that a Vercel project, connector authorization, model connection, or deployed runtime already exists.
+The source now includes durable task registration and a path-checking file-write wrapper. The first Master Agent CI run failed on an earlier commit due to a missing direct `zod` dependency and two TypeScript `unknown` input errors; corrective commits are on the branch, but no workflow run is associated with the corrected latest head yet. A Vercel project, connector authorization, model connection, isolated sandbox and deployed runtime are not verified.
