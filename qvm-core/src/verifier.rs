@@ -27,7 +27,7 @@ fn valid_identifier(name: &str) -> bool {
     )
 }
 
-fn infer_function_return_kinds(code: &[Op], entries: &[usize]) -> Result<HashSet<usize>, String> {
+pub fn infer_function_return_kinds(code: &[Op], entries: &[usize]) -> Result<HashSet<usize>, String> {
     // Infer return behavior from control flow, not from the mere presence of a
     // RETURN_VALUE opcode. Dead code after an unconditional return must not change a
     // function's call-site stack effect. Mixed reachable void/value returns are rejected
