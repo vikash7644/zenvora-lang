@@ -47,7 +47,6 @@ impl OperandStack {
     }
 }
 
-
 /// Per-execution instruction budget shared by QVM hosts.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExecutionBudget {
