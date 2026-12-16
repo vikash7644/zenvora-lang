@@ -21,6 +21,7 @@ This backlog tracks the agent system itself. It distinguishes committed scaffold
 
 - [x] Verify Eve's documented extension override precedence and the GitHub SDK's named tool factory.
 - [x] Add per-session durable active-task state using Eve `defineState`.
+- [x] Restrict GitHub-channel access to repository admins before task approval can be requested.
 - [x] Add `register_task`, which validates the contract and requires owner approval before activating the task.
 - [x] Override `github__createOrUpdateFile` at the agent root; reject missing, non-queued or out-of-scope task writes before the SDK writer runs.
 - [x] Keep GitHub repository/branch guardrails and a separate human approval gate on every file write.
