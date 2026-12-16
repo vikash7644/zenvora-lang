@@ -15,6 +15,13 @@ export default githubExtension({
     'createOrUpdateFile',
     'createPullRequest',
   ],
+  // Keep every GitHub write behind an explicit human approval.
+  // Repository/branch guardrails are enforced by the extension itself.
+  requireApproval: {
+    createBranch: true,
+    createOrUpdateFile: true,
+    createPullRequest: true,
+  },
   guardrails: {
     repositories: ['vikash7644/zenvora-lang'],
     branches: ['qorvynt-agent/*'],
