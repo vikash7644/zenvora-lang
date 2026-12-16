@@ -20,6 +20,12 @@ pub struct GasMeter {
     used: u64,
 }
 
+impl qorvynt_qvm_core::GasCharger for GasMeter {
+    fn charge(&mut self, amount: u64) -> Result<(), String> {
+        GasMeter::charge(self, amount)
+    }
+}
+
 impl GasMeter {
     pub fn new(limit: u64) -> Self { Self { limit, used: 0 } }
 
