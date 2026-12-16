@@ -1,4 +1,7 @@
-use super::{error::{VmError, VmResult}, limits::Limits};
+use super::{
+    error::{VmError, VmResult},
+    limits::Limits,
+};
 
 /// A single activation record for a QVM function invocation.
 ///
