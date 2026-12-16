@@ -33,6 +33,7 @@ pub fn verify(program: Program) -> VmResult<VerifiedProgram> {
     while let Some(ip) = worklist.pop_front() {
         let mut depth = incoming[ip].expect("queued instructions have an incoming state");
         let instruction = &program.instructions[ip];
+        max_stack = max_stack.max(depth);
         let (required, pops, pushes) = stack_effect(instruction);
         if depth < required {
             return Err(VmError::InvalidProgram(format!(
