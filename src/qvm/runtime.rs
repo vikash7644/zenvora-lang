@@ -273,3 +273,23 @@ where
     }
     Ok(())
 }
+#[cfg(test)]
+mod host_boundary_tests {
+    use super::{run_with_output_metered, Op, Value};
+
+    #[test]
+    fn builtin_dispatch_uses_injected_host_callback() {
+        let code = vec![Op::Push(20), Op::Push(22), Op::Builtin("host_add".into(), 2), Op::Print];
+        let mut output = Vec::new();
+        let mut host_calls = 0usize;
+        let mut builtin = |name: &str, args: Vec<Value>| {
+            host_calls += 1;
+            assert_eq!(name, "host_add");
+            assert_eq!(args, vec![Value::Int(20), Value::Int(22)]);
+            Ok(Value::Int(42))
+        };
+        run_with_output_metered(&code, &mut |line| output.push(line), &mut builtin, None).unwrap();
+        assert_eq!(host_calls, 1);
+        assert_eq!(output, vec!["42"]);
+    }
+}
