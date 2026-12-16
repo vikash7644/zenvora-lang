@@ -46,3 +46,22 @@ It is not the existing textual `QORVYNT_BYTECODE 2` format, is not yet wired
 into the main compiler CLI, and is not frozen as a public stable artifact ABI.
 The verifier remains a conservative linear structural preflight, not a full
 control-flow-sensitive proof.
+
+
+## Standalone artifact runner
+
+The crate also builds a small host executable named `qvm-run`. It accepts
+only the experimental QVM-core binary container described above, verifies the
+decoded program, executes it under the default VM limits, and writes program
+output to stdout:
+
+```sh
+cargo run --manifest-path qvm-core/Cargo.toml --bin qvm-run -- program.qvmb
+```
+
+The runner rejects non-files and artifacts larger than 16 MiB before reading
+them, then the decoder applies its own structural and size checks. This runner
+is independent of the main `qorvynt` compiler/CLI: it does not compile `.qv`
+source and does not read or execute the existing textual
+`QORVYNT_BYTECODE 1/2` formats. End-to-end CLI tests cover valid execution
+and malformed-artifact rejection.
