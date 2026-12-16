@@ -66,7 +66,10 @@ impl ExecutionBudget {
     pub fn tick(&mut self) -> Result<(), String> {
         self.steps = self.steps.saturating_add(1);
         if self.steps > self.max_steps {
-            return Err(format!("execution exceeded safety limit ({} instructions)", self.max_steps));
+            return Err(format!(
+                "execution exceeded safety limit ({} instructions)",
+                self.max_steps
+            ));
         }
         Ok(())
     }
