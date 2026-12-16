@@ -1,6 +1,8 @@
 # QORVYNT
 
-<p align="center"><img src="assets/qorvynt-logo.png" alt="QORVYNT logo" width="420"></p>
+<p align="center"><img src="assets/qorvynt-logo.png" alt="QORVYNT logo" width="300"></p>
+
+<p align="center"><img src="website/qorvynt-ecosystem-banner.svg" alt="QORVYNT programming language and blockchain ecosystem banner" width="100%"></p>
 
 ## Official website
 
