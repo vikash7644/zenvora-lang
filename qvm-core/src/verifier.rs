@@ -1,119 +1,86 @@
-use super::{
-    error::{VmError, VmResult},
-    instruction::{Instruction, Program},
-};
+use std::collections::VecDeque;
+
+use super::{error::{VmError, VmResult}, instruction::{Instruction, Program}};
 
 #[derive(Debug, Clone)]
-pub struct VerifiedProgram {
-    program: Program,
-    max_stack: usize,
-}
+pub struct VerifiedProgram { program: Program, max_stack: usize }
 impl VerifiedProgram {
-    pub fn program(&self) -> &Program {
-        &self.program
-    }
-    pub fn max_stack(&self) -> usize {
-        self.max_stack
-    }
+    pub fn program(&self) -> &Program { &self.program }
+    pub fn max_stack(&self) -> usize { self.max_stack }
 }
 
-/// Performs a conservative structural preflight before instruction execution.
-/// This is not a replacement for control-flow-sensitive type verification.
+/// Verifies stack depth over the reachable control-flow graph.
+/// Every reachable instruction must receive the same stack depth from all predecessors.
 pub fn verify(program: Program) -> VmResult<VerifiedProgram> {
-    if program.is_empty() {
-        return Err(VmError::InvalidProgram(
-            "program has no instructions".into(),
-        ));
-    }
-    if program.entry >= program.len() {
-        return Err(VmError::InvalidJump {
-            target: program.entry,
-            length: program.len(),
-        });
-    }
     let len = program.len();
+    if len == 0 { return Err(VmError::InvalidProgram("program has no instructions".into())); }
+    if program.entry >= len {
+        return Err(VmError::InvalidJump { target: program.entry, length: len });
+    }
+    // Validate even unreachable jump operands.
+    for instruction in &program.instructions {
+        if let Instruction::Jump(target) | Instruction::JumpIfFalse(target) = instruction {
+            if *target > len { return Err(VmError::InvalidJump { target: *target, length: len }); }
+        }
+    }
+
+    let mut incoming = vec![None; len];
+    let mut worklist = VecDeque::new();
+    incoming[program.entry] = Some(0usize);
+    worklist.push_back(program.entry);
     let mut max_stack = 0usize;
-    let mut depth = 0usize;
-    for (ip, instruction) in program.instructions.iter().enumerate() {
-        // Validate all control-flow targets before stack-effect handling.
-        match instruction {
-            Instruction::Jump(target) | Instruction::JumpIfFalse(target) if *target > len => {
-                return Err(VmError::InvalidJump {
-                    target: *target,
-                    length: len,
-                })
-            }
-            _ => {}
+
+    while let Some(ip) = worklist.pop_front() {
+        let mut depth = incoming[ip].expect("queued instructions have an incoming state");
+        let instruction = &program.instructions[ip];
+        let (required, pops, pushes) = stack_effect(instruction);
+        if depth < required {
+            return Err(VmError::InvalidProgram(format!(
+                "reachable stack underflow at instruction {ip}: need {required}, have {depth}"
+            )));
         }
-        match instruction {
-            Instruction::Constant(_) | Instruction::Load(_) => depth += 1,
-            Instruction::Declare(_)
-            | Instruction::Store(_)
-            | Instruction::Pop
-            | Instruction::Print
-            | Instruction::JumpIfFalse(_) => {
-                if depth < 1 {
-                    return Err(VmError::InvalidProgram(format!(
-                        "stack underflow is statically possible at instruction {ip}"
-                    )));
-                }
-                depth -= 1;
-            }
-            Instruction::Negate | Instruction::Not => {
-                if depth < 1 {
-                    return Err(VmError::InvalidProgram(format!(
-                        "unary operation may underflow at instruction {ip}"
-                    )));
-                }
-            }
-            Instruction::Duplicate => {
-                if depth < 1 {
-                    return Err(VmError::InvalidProgram(format!(
-                        "duplicate on empty stack at {ip}"
-                    )));
-                }
-                depth += 1;
-            }
-            Instruction::Add
-            | Instruction::Subtract
-            | Instruction::Multiply
-            | Instruction::Divide
-            | Instruction::Remainder
-            | Instruction::Equal
-            | Instruction::NotEqual
-            | Instruction::Less
-            | Instruction::LessEqual
-            | Instruction::Greater
-            | Instruction::GreaterEqual
-            | Instruction::And
-            | Instruction::Or
-            | Instruction::Index => {
-                if depth < 2 {
-                    return Err(VmError::InvalidProgram(format!(
-                        "binary operation may underflow at {ip}"
-                    )));
-                }
-                depth -= 1;
-            }
-            Instruction::MakeArray(count) => {
-                if depth < *count {
-                    return Err(VmError::InvalidProgram(format!(
-                        "array construction may underflow at {ip}"
-                    )));
-                }
-                depth = depth - count + 1;
-            }
-            Instruction::SetIndex => {
-                if depth < 3 {
-                    return Err(VmError::InvalidProgram(format!(
-                        "indexed assignment may underflow at {ip}"
-                    )));
-                }
-                depth -= 3;
-            }
-            Instruction::Jump(_) | Instruction::Halt => {}
-        }
+        depth = depth - pops + pushes;
         max_stack = max_stack.max(depth);
+
+        let mut successors = [None, None];
+        match instruction {
+            Instruction::Halt => {}
+            Instruction::Jump(target) => successors[0] = Some(*target),
+            Instruction::JumpIfFalse(target) => {
+                successors[0] = Some(*target);
+                successors[1] = Some(ip + 1);
+            }
+            _ => successors[0] = Some(ip + 1),
+        }
+        for successor in successors.into_iter().flatten() {
+            if successor == len { continue; } // valid program-exit edge
+            match incoming[successor] {
+                None => { incoming[successor] = Some(depth); worklist.push_back(successor); }
+                Some(previous) if previous == depth => {}
+                Some(previous) => return Err(VmError::InvalidProgram(format!(
+                    "incompatible stack depths at control-flow merge {successor}: {previous} and {depth}"
+                ))),
+            }
+        }
     }
     Ok(VerifiedProgram { program, max_stack })
+}
+
+/// Returns (minimum required, values popped, values pushed).
+fn stack_effect(instruction: &Instruction) -> (usize, usize, usize) {
+    match instruction {
+        Instruction::Constant(_) | Instruction::Load(_) => (0, 0, 1),
+        Instruction::Declare(_) | Instruction::Store(_) | Instruction::Pop
+        | Instruction::Print | Instruction::JumpIfFalse(_) => (1, 1, 0),
+        Instruction::Negate | Instruction::Not => (1, 0, 0),
+        Instruction::Duplicate => (1, 0, 1),
+        Instruction::Add | Instruction::Subtract | Instruction::Multiply
+        | Instruction::Divide | Instruction::Remainder | Instruction::Equal
+        | Instruction::NotEqual | Instruction::Less | Instruction::LessEqual
+        | Instruction::Greater | Instruction::GreaterEqual | Instruction::And
+        | Instruction::Or | Instruction::Index => (2, 2, 1),
+        Instruction::MakeArray(count) => (*count, *count, 1),
+        Instruction::SetIndex => (3, 3, 0),
+        Instruction::Jump(_) | Instruction::Halt => (0, 0, 0),
+    }
 }
