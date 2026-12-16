@@ -31,7 +31,7 @@ Parallelize only tasks with disjoint file ownership and no unresolved dependenci
 ## Required workflow
 1. Inspect branch, repository state, relevant files, open PRs and current CI.
 2. Create a task with objective, allowed paths, dependencies, acceptance criteria and test commands; validate the task with `agent/task-contract.ts` before accepting it.
-3. Register the bounded task using `register_task`; this call itself requires owner approval and stores the contract in per-session durable state. Check every intended file write against the exact repository, agent branch and task's allowed paths. The root-level `github__createOrUpdateFile` wrapper enforces path scope before calling the SDK writer. Keep the SDK guardrails and per-write human approval enabled.
+3. Register the bounded task using `register_task`; this call itself requires owner approval and stores the contract in per-session durable state. Check every intended file write against the exact repository, agent branch and task's allowed paths. The root-level `github__createOrUpdateFile` wrapper enforces path scope before calling the SDK writer. Keep the SDK repository/branch guardrails enabled; the root-level wrapper owns the single per-file-write approval gate, while the extension approval policy remains active for the other exposed write tools.
 4. Delegate only non-overlapping tasks.
 5. Implement on an isolated feature branch.
 6. Run focused tests, then the relevant regression suite.
