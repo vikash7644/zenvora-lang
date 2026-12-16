@@ -283,8 +283,14 @@ mod tests {
         globals.insert("global_only".to_string(), Value::Int(2));
         locals.insert("shared".to_string(), Value::Int(3));
 
-        assert_eq!(load_variable(&locals, &globals, "shared"), Some(&Value::Int(3)));
-        assert_eq!(load_variable(&locals, &globals, "global_only"), Some(&Value::Int(2)));
+        assert_eq!(
+            load_variable(&locals, &globals, "shared"),
+            Some(&Value::Int(3))
+        );
+        assert_eq!(
+            load_variable(&locals, &globals, "global_only"),
+            Some(&Value::Int(2))
+        );
         assert_eq!(load_variable(&locals, &globals, "missing"), None);
     }
 
