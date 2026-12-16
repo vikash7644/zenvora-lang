@@ -286,9 +286,10 @@ fn validate_parser_nesting(tokens) {
       }
     } otherwise {
       if value == ")" or value == "]" or value == "}" {
-        if depth > 0 {
-          depth := depth - 1
+        if depth == 0 {
+          return "unexpected closing delimiter '" + value + "'"
         }
+        depth := depth - 1
       }
     }
     if value == "-" or value == "!" or value == "not" {
