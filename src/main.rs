@@ -18,7 +18,7 @@ mod tx_pool;
 mod bytecode_v2;
 mod qvm;
 use qvm::{Op, Value};
-use qorvynt_qvm_core::{binding_map_size, binding_size, ensure_value_depth, pop_stack_value, push_stack_value, runtime_state_bytes_after_sizes, runtime_state_bytes_after_update, value_size, MAX_RUNTIME_STATE_BYTES};
+use qorvynt_qvm_core::{binding_map_size, binding_size, ensure_value_depth, pop_stack_value, push_stack_value, runtime_state_bytes_after_sizes, runtime_state_bytes_after_update, value_size, value_to_string, MAX_RUNTIME_STATE_BYTES};
 mod contract_state;
 mod contract_runtime;
 mod contract_gas;
@@ -1035,16 +1035,6 @@ fn set_indexed_value(collection: &mut Value, index: Value, value: Value) -> Resu
         }
         (Value::Map(_), _) => Err("type error: map index must be a string".into()),
         _ => Err("type error: indexed assignment expects an array or map".into()),
-    }
-}
-
-fn value_to_string(value: &Value) -> String {
-    match value {
-        Value::Int(n) => n.to_string(),
-        Value::Str(s) => s.clone(),
-        Value::Bool(b) => b.to_string(),
-        Value::Array(items) => format!("[{}]", items.iter().map(value_to_string).collect::<Vec<_>>().join(", ")),
-        Value::Map(items) => format!("{{{}}}", items.iter().map(|(k, v)| format!("\"{}\": {}", k, value_to_string(v))).collect::<Vec<_>>().join(", ")),
     }
 }
 
