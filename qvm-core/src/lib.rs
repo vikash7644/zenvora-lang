@@ -4,6 +4,7 @@
 //! boundary (values, instructions, verification, gas, stack and environments)
 //! without coupling the VM core to the CLI, filesystem or network.
 
+pub mod codec;
 pub mod environment;
 pub mod error;
 pub mod gas;
@@ -14,6 +15,7 @@ pub mod value;
 pub mod verifier;
 pub mod vm;
 
+pub use codec::{decode_program, encode_program};
 pub use environment::Environment;
 pub use error::{VmError, VmResult};
 pub use gas::GasMeter;
