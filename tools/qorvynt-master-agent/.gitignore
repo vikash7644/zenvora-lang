@@ -1,0 +1,9 @@
+node_modules/
+.vercel/
+.eve/
+dist/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
