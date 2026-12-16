@@ -1054,6 +1054,17 @@ fn binary_v2_opcode(operator) {
 
 fn emit_v2_instruction(item, base, entries) {
   define op := get(item, "op")
+  # Fast-path common variable opcodes before the general dispatch tree.
+  # The self-hosted compiler emits many of these during Bytecode v2 output.
+  if op == "load" {
+    return "LOAD " + get(item, "name")
+  }
+  if op == "declare" {
+    return "DECLARE " + get(item, "name")
+  }
+  if op == "store" {
+    return "STORE " + get(item, "name")
+  }
   if op == "push_const" {
     define kind := get(item, "type")
     if kind == "number" {
