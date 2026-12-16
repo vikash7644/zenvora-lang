@@ -32,7 +32,7 @@ The deployment must have:
 - durable task state and run observability;
 - GitHub permissions limited to feature branches and draft pull requests.
 
-The agent-root override `agent/tools/github__createOrUpdateFile.ts` now checks the durable active task and target path before calling the GitHub SDK writer. A task must first be registered through `register_task`, which requires human approval. Directory scopes use an explicit `/**` suffix; entries without it authorize exact file paths only. The wrapper also keeps repository/branch guardrails and a separate approval gate for each file write. This is implemented in source but still requires a passing Eve build and a live disposable-branch test before treating it as verified at runtime.
+The agent-root same-name override `agent/tools/github__createOrUpdateFile.ts` checks the durable active task, exact repository (`vikash7644/zenvora-lang`), `qorvynt-agent/*` branch and target path before calling the GitHub SDK writer. The SDK writer also retains the extension's repository/branch guardrails and human approval. A task must first be registered through `register_task`, which requires human approval. Directory scopes use an explicit `/**` suffix; entries without it authorize exact file paths only. The wrapper also keeps repository/branch guardrails and a separate approval gate for each file write. This is implemented in source but still requires a passing Eve build and a live disposable-branch test before treating it as verified at runtime.
 
 Do not add credentials to `.env.example`, GitHub files, issue comments, or logs.
 
@@ -52,4 +52,4 @@ Record the run ID, branch, commit, draft PR URL, approval events and test logs. 
 
 ## Current state
 
-The source now includes durable task registration and a path-checking file-write wrapper. The first Master Agent CI run failed on an earlier commit due to a missing direct `zod` dependency and two TypeScript `unknown` input errors; corrective commits are on the branch, but no workflow run is associated with the corrected latest head yet. A Vercel project, connector authorization, model connection, isolated sandbox and deployed runtime are not verified.
+The source now includes durable task registration and a file-write wrapper that checks task path, repository and branch. A source review corrected the SDK factory options shape.  The first Master Agent CI run failed on an earlier commit due to a missing direct `zod` dependency and two TypeScript `unknown` input errors; corrective commits are on the branch, but no workflow run is associated with the corrected latest head yet. A Vercel project, connector authorization, model connection, isolated sandbox and deployed runtime are not verified.
