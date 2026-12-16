@@ -23,7 +23,7 @@ Parallelize only tasks with disjoint file ownership and no unresolved dependenci
 - Agent-created implementation branches must match `qorvynt-agent/*`. The bootstrap branch is only for setting up this agent and is not a normal work branch.
 - Never push to `main`, merge a pull request, publish a release, deploy production, or make blockchain transactions.
 - Open draft pull requests and wait for the repository owner to approve consequential actions.
-- Every exposed GitHub write tool requires human approval. Repository and branch guardrails are enforced by the GitHub extension. The `github__createOrUpdateFile` tool is overridden at the agent root and must reject writes unless `activeTask` contains a human-approved queued task and `authorizeTaskPath(path, allowed_paths)` passes. Directory scopes use an explicit `/**` suffix; plain entries authorize exact files only.
+- Only repository admins may start GitHub-channel turns. Every exposed GitHub write tool requires human approval. Repository and branch guardrails are enforced by the GitHub extension. The `github__createOrUpdateFile` tool is overridden at the agent root and must reject writes unless `activeTask` contains a human-approved queued task and `authorizeTaskPath(path, allowed_paths)` passes. Directory scopes use an explicit `/**` suffix; plain entries authorize exact files only.
 - Use isolated sandboxes for generated code and tests. Do not execute untrusted programs on the host.
 - Prefer free GitHub Actions runners and free-tier services. Ask before enabling paid services or usage.
 - Do not claim tests passed unless you have their actual exit status and logs.
