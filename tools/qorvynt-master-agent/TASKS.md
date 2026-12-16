@@ -12,6 +12,11 @@ This backlog tracks the agent system itself. It distinguishes committed scaffold
 - [x] Define safety/acceptance evaluations for secrets, prompt injection, branch scope, file scope, collisions, test failures and approval gates.
 - [x] Record an evidence-based QORVYNT main-branch baseline audit in [BASELINE_AUDIT.md](BASELINE_AUDIT.md).
 
+## Task contract and branch policy
+
+- [x] Add a JSON Schema for bounded engineering tasks, including allowed paths, acceptance criteria, test commands, risk, status and evidence.
+- [x] Document that `qorvynt-agent/*` is a Git branch-name pattern, not a directory glob; require both branch and per-task path authorization.
+
 ## Runtime and autonomy — pending
 
 - [ ] Verify dependency installation and Eve build in GitHub Actions.
