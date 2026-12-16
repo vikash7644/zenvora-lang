@@ -174,3 +174,67 @@ fn binary_artifact_rejects_invalid_boolean_encoding() {
     artifact.extend_from_slice(&[0, 1, 2, 27]); // Constant(Bool(2)), Halt
     assert!(qorvynt_qvm_core::decode_program(&artifact).is_err());
 }
+
+#[test]
+fn binary_artifact_round_trips_all_value_variants() {
+    use std::collections::BTreeMap;
+
+    let mut map = BTreeMap::new();
+    map.insert("empty".to_string(), Value::Null);
+    map.insert("nested".to_string(), Value::Array(vec![
+        Value::Int(-7),
+        Value::Bool(false),
+        Value::String("QORVYNT 🧠".to_string()),
+    ]));
+
+    let values = vec![
+        Value::Int(i64::MIN),
+        Value::Bool(true),
+        Value::Bool(false),
+        Value::String(String::new()),
+        Value::String("line one\\nline two".to_string()),
+        Value::Array(vec![]),
+        Value::Array(vec![Value::Null, Value::Int(0)]),
+        Value::Map(map),
+        Value::Null,
+    ];
+    let mut instructions = Vec::new();
+    for value in values {
+        instructions.push(I::Constant(value));
+        instructions.push(I::Print);
+    }
+    instructions.push(I::Halt);
+
+    let program = Program::new(instructions);
+    let artifact = qorvynt_qvm_core::encode_program(&program).unwrap();
+    assert_eq!(qorvynt_qvm_core::decode_program(&artifact).unwrap(), program);
+}
+
+#[test]
+fn binary_artifact_rejects_invalid_utf8_and_duplicate_map_keys() {
+    // Constant(String([0xff])), Halt.
+    let mut invalid_utf8 = b"QVM\\0".to_vec();
+    invalid_utf8.extend_from_slice(&1u16.to_le_bytes());
+    invalid_utf8.extend_from_slice(&0u32.to_le_bytes());
+    invalid_utf8.extend_from_slice(&2u32.to_le_bytes());
+    invalid_utf8.extend_from_slice(&[0, 2]);
+    invalid_utf8.extend_from_slice(&1u32.to_le_bytes());
+    invalid_utf8.push(0xff);
+    invalid_utf8.push(27);
+    assert!(qorvynt_qvm_core::decode_program(&invalid_utf8).is_err());
+
+    // Constant(Map([("x", Null), ("x", Null)])), Halt.
+    let mut duplicate_keys = b"QVM\\0".to_vec();
+    duplicate_keys.extend_from_slice(&1u16.to_le_bytes());
+    duplicate_keys.extend_from_slice(&0u32.to_le_bytes());
+    duplicate_keys.extend_from_slice(&2u32.to_le_bytes());
+    duplicate_keys.extend_from_slice(&[0, 4]);
+    duplicate_keys.extend_from_slice(&2u32.to_le_bytes());
+    for _ in 0..2 {
+        duplicate_keys.extend_from_slice(&1u32.to_le_bytes());
+        duplicate_keys.push(b'x');
+        duplicate_keys.extend_from_slice(&[5]);
+    }
+    duplicate_keys.push(27);
+    assert!(qorvynt_qvm_core::decode_program(&duplicate_keys).is_err());
+}
