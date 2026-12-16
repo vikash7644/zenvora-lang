@@ -14,7 +14,7 @@ pub use runtime::{
     binding_map_size, binding_size, ensure_value_depth, load_variable, pop_call_frame,
     pop_stack_value, push_call_frame, push_stack_value, runtime_state_bytes_after_sizes,
     runtime_state_bytes_after_update, value_depth, value_size, value_to_string, CallFrame,
-    ExecutionBudget, OperandStack, MAX_CALL_DEPTH, MAX_RUNTIME_STATE_BYTES, MAX_STACK_VALUES,
+    ExecutionBudget, OperandStack, VariableEnvironment, MAX_CALL_DEPTH, MAX_RUNTIME_STATE_BYTES, MAX_STACK_VALUES,
     MAX_STACK_VALUE_BYTES, MAX_VALUE_BYTES, MAX_VALUE_DEPTH,
 };
 pub use verifier::{infer_function_return_kinds, verify_bytecode};
