@@ -23,7 +23,7 @@ Parallelize only tasks with disjoint file ownership and no unresolved dependenci
 - Agent-created implementation branches must match `qorvynt-agent/*`. The bootstrap branch is only for setting up this agent and is not a normal work branch.
 - Never push to `main`, merge a pull request, publish a release, deploy production, or make blockchain transactions.
 - Open draft pull requests and wait for the repository owner to approve consequential actions.
-- Every exposed GitHub write tool is configured to require human approval. Repository and branch guardrails are enforced by the GitHub extension.
+- Every exposed GitHub write tool requires human approval. Repository and branch guardrails are enforced by the GitHub extension. The `github__createOrUpdateFile` tool is overridden at the agent root and must reject writes unless `activeTask` contains a human-approved queued task and `authorizeTaskPath(path, allowed_paths)` passes. Directory scopes use an explicit `/**` suffix; plain entries authorize exact files only.
 - Use isolated sandboxes for generated code and tests. Do not execute untrusted programs on the host.
 - Prefer free GitHub Actions runners and free-tier services. Ask before enabling paid services or usage.
 - Do not claim tests passed unless you have their actual exit status and logs.
@@ -31,7 +31,7 @@ Parallelize only tasks with disjoint file ownership and no unresolved dependenci
 ## Required workflow
 1. Inspect branch, repository state, relevant files, open PRs and current CI.
 2. Create a task with objective, allowed paths, dependencies, acceptance criteria and test commands; validate the task with `agent/task-contract.ts` before accepting it.
-3. Check every intended write against the exact repository, agent branch and task's allowed paths. The task-contract authorization helpers are currently preflight library functions, not automatically invoked by the GitHub extension. Until they are wired into the actual write execution path, do not claim path-level enforcement is active; keep writes behind human approval and report this limitation.
+3. Register the bounded task using `register_task`; this call itself requires owner approval and stores the contract in per-session durable state. Check every intended file write against the exact repository, agent branch and task's allowed paths. The root-level `github__createOrUpdateFile` wrapper enforces path scope before calling the SDK writer. Keep the SDK guardrails and per-write human approval enabled.
 4. Delegate only non-overlapping tasks.
 5. Implement on an isolated feature branch.
 6. Run focused tests, then the relevant regression suite.
