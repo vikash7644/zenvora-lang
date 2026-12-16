@@ -22,7 +22,7 @@ pub enum Value {
 }
 
 pub mod runtime;
-pub use runtime::{binding_map_size, binding_size, ensure_value_depth, pop_stack_value, push_stack_value, runtime_state_bytes_after_sizes, runtime_state_bytes_after_update, value_depth, value_size, MAX_RUNTIME_STATE_BYTES};
+pub use runtime::{binding_map_size, binding_size, ensure_value_depth, pop_stack_value, push_stack_value, runtime_state_bytes_after_sizes, runtime_state_bytes_after_update, value_depth, value_size, value_to_string, MAX_RUNTIME_STATE_BYTES};
 
 #[cfg(test)]
 mod tests {
