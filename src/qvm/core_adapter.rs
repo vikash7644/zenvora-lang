@@ -162,21 +162,27 @@ mod tests {
     }
 
     #[test]
-    fn relocates_branches_after_function_parameter_prologues() {
+    fn relocates_conditional_branches_and_function_parameter_prologues() {
         let code = vec![
             Op::PushBool(false),
-            Op::JumpIfFalse(3),
-            Op::Push(0),
+            Op::JumpIfFalse(4),
+            Op::Push(40),
+            Op::Jump(5),
+            Op::Push(40),
+            Op::Push(2),
             Op::CallTarget {
-                target: 5,
-                params: vec!["value".into()],
-                arg_count: 1,
+                target: 9,
+                params: vec!["left".into(), "right".into()],
+                arg_count: 2,
             },
             Op::Print,
-            Op::Load("value".into()),
+            Op::Jump(13),
+            Op::Load("left".into()),
+            Op::Load("right".into()),
+            Op::Add,
             Op::ReturnValue,
         ];
-        assert_eq!(execute(&code).unwrap(), Some(vec![]));
+        assert_eq!(execute(&code).unwrap(), Some(vec!["42".to_string()]));
     }
 
     #[test]
