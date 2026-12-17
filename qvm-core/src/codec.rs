@@ -159,7 +159,12 @@ pub fn encode_program(program: &Program) -> VmResult<Vec<u8>> {
                 out.push(29);
                 put_u32(&mut out, *n)?;
             }
-            Instruction::Call { target, params, arg_count, returns_value } => {
+            Instruction::Call {
+                target,
+                params,
+                arg_count,
+                returns_value,
+            } => {
                 out.push(30);
                 put_u32(&mut out, *target)?;
                 put_u32(&mut out, *arg_count)?;
@@ -328,9 +333,15 @@ pub fn decode_program(bytes: &[u8]) -> VmResult<Program> {
             30 => {
                 let target = r.u32()?;
                 let arg_count = r.u32()?;
-                let returns_value = match r.byte()? { 0 => false, 1 => true, _ => return Err(invalid("invalid function return flag")) };
+                let returns_value = match r.byte()? {
+                    0 => false,
+                    1 => true,
+                    _ => return Err(invalid("invalid function return flag")),
+                };
                 let count = r.u32()?;
-                if count > MAX_COLLECTION_ITEMS || count != arg_count { return Err(invalid("invalid function parameter count")); }
+                if count > MAX_COLLECTION_ITEMS || count != arg_count {
+                    return Err(invalid("invalid function parameter count"));
+                }
                 let mut params = Vec::with_capacity(count);
                 for _ in 0..count { params.push(r.string()?); }
                 Instruction::Call { target, params, arg_count, returns_value }
