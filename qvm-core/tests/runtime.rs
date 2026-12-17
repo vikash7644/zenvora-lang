@@ -415,7 +415,6 @@ fn function_local_shadowing_is_removed_when_call_returns() {
     assert_eq!(result.variables.get("value"), Some(&Value::Int(5)));
 }
 
-
 #[test]
 fn executes_recursive_factorial_with_bounded_call_frames() {
     let p = Program::new(vec![
@@ -447,7 +446,6 @@ fn executes_recursive_factorial_with_bounded_call_frames() {
     let result = Vm::default().execute(&verify(p).unwrap()).unwrap();
     assert_eq!(result.output, vec!["120"]);
 }
-
 
 #[test]
 fn executes_void_function_without_leaking_a_stack_value() {

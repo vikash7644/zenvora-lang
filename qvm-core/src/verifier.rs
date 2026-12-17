@@ -49,7 +49,8 @@ pub fn verify(program: Program) -> VmResult<VerifiedProgram> {
                 });
             }
         }
-        if let Instruction::Call { target, .. } | Instruction::CallVoid { target, .. } = instruction {
+        if let Instruction::Call { target, .. } | Instruction::CallVoid { target, .. } = instruction
+        {
             if *target >= len {
                 return Err(VmError::InvalidJump {
                     target: *target,
