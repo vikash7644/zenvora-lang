@@ -48,7 +48,7 @@ jobs:
         run: cargo build --locked --release --bin qorvynt
 
       - name: Smoke-test release CLI
-        run: ./target/release/qorvynt examples/hello.qv | grep -Fxq 35
+        run: ./target/release/qorvynt run examples/hello.qv | grep -Fxq 35
 
       - name: Export dependency inventory
         run: |
@@ -120,14 +120,14 @@ jobs:
           Copy-Item "target/${{ matrix.target }}/release/qorvynt.exe" "dist/qorvynt.exe"
           Copy-Item README.md "dist/README.md"
           Copy-Item LICENSE "dist/LICENSE"
-          Compress-Archive -Path dist/qorvynt.exe,dist/README.md,dist/LICENSE -DestinationPath "dist/zenvora-lang-${{ matrix.name }}.zip" -Force
+          Compress-Archive -Path dist/qorvynt.exe,dist/README.md,dist/LICENSE -DestinationPath "dist/qorvynt-${{ matrix.name }}.zip" -Force
           Remove-Item dist/qorvynt.exe,dist/README.md,dist/LICENSE
 
       - name: Upload packaged artifact
         uses: actions/upload-artifact@v4
         with:
           name: release-${{ matrix.name }}
-          path: dist/zenvora-lang-*
+          path: dist/qorvynt-*
           if-no-files-found: error
           retention-days: 7
 
