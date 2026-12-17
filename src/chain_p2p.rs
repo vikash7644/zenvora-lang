@@ -133,7 +133,7 @@ pub fn sync_from_peer(store_path: &str, chain_id: u64, peer: &str) -> Result<usi
 
         let staging_text = staging_path.to_string_lossy().to_string();
         let synced = sync_from_peer_in_place(&staging_text, chain_id, peer)?;
-        std::fs::rename(&staging_path, canonical_path)
+        replace_file_atomically(&staging_path, canonical_path)
             .map_err(|error| format!("cannot publish fully verified peer sync: {error}"))?;
         Ok(synced)
     })();
@@ -142,6 +142,44 @@ pub fn sync_from_peer(store_path: &str, chain_id: u64, peer: &str) -> Result<usi
         let _ = std::fs::remove_file(&staging_path);
     }
     result
+}
+
+
+/// Replace a file path atomically on supported desktop platforms.
+/// Windows uses MoveFileExW with REPLACE_EXISTING; Unix uses same-filesystem rename.
+fn replace_file_atomically(source: &std::path::Path, destination: &std::path::Path) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        use std::ptr;
+        #[link(name = "kernel32")]
+        extern "system" {
+            fn MoveFileExW(existing_name: *const u16, new_name: *const u16, flags: u32) -> i32;
+        }
+        const MOVEFILE_REPLACE_EXISTING: u32 = 0x1;
+        const MOVEFILE_WRITE_THROUGH: u32 = 0x8;
+        let source_wide: Vec<u16> = source.as_os_str().encode_wide().chain(Some(0)).collect();
+        let destination_wide: Vec<u16> = destination.as_os_str().encode_wide().chain(Some(0)).collect();
+        // SAFETY: both paths are valid NUL-terminated UTF-16 buffers for this call.
+        let succeeded = unsafe { MoveFileExW(source_wide.as_ptr(), destination_wide.as_ptr(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) };
+        if succeeded == 0 {
+            return Err(std::io::Error::last_os_error().to_string());
+        }
+        let _ = ptr::null::<u16>(); // keep the FFI block free of platform-specific helpers.
+        Ok(())
+    }
+    #[cfg(not(windows))]
+    {
+        std::fs::rename(source, destination).map_err(|error| error.to_string())?;
+        #[cfg(unix)]
+        {
+            let parent = destination.parent().filter(|path| !path.as_os_str().is_empty())
+                .unwrap_or_else(|| std::path::Path::new("."));
+            std::fs::File::open(parent).and_then(|directory| directory.sync_all())
+                .map_err(|error| format!("cannot sync published block-store directory: {error}"))?;
+        }
+        Ok(())
+    }
 }
 
 fn sync_from_peer_in_place(store_path: &str, chain_id: u64, peer: &str) -> Result<usize, String> {
