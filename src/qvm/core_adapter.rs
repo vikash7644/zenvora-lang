@@ -66,8 +66,6 @@ mod tests {
     }
     #[test]
     fn executes_short_circuit_and_without_evaluating_rhs() {
-        let code = [Op::PushBool(false), Op::JumpIfFalseKeep(4), Op::Push(1),
-            Op::Push(0), Op::Div, Op::And, Op::Print];
         // Target skips the invalid RHS and the combining opcode.
         let code = [Op::PushBool(false), Op::JumpIfFalseKeep(6), Op::Push(1),
             Op::Push(0), Op::Div, Op::And, Op::Print];
