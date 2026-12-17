@@ -15,6 +15,10 @@ The static site is in `website/` and is deployed by the GitHub Pages workflow wh
 
 QORVYNT is an actively developed programming language. The canonical and only supported source-file extension is `.qv`. This repository contains a working Rust compiler/interpreter, a stack-based bytecode virtual machine, a command-line tool, executable language examples, regression tests, and CI workflows. The underlying Rust-hosted implementation is still in its v0.8.0-era state; the QORVYNT rename and Rust-independent bootstrap are not yet complete. It is real runnable software—not only a blueprint—but it is not yet a stable v1.0 language or a production smart-contract toolchain. Experimental areas and remaining release gates are listed in [the project status checklist](docs/PROJECT_STATUS.md).
 
+## Download a prebuilt QORVYNT CLI
+
+Download the latest published prototype binaries from the [GitHub Releases page](https://github.com/vikash7644/zenvora-lang/releases/latest). Choose the archive for your operating system and CPU, extract it, then run `qorvynt run hello.qv` (Windows: `qorvynt.exe run hello.qv`). These release binaries are built by GitHub Actions, so end users do not need Rust or Cargo installed. If no release asset is available yet, the release build has not been published; do not substitute a source build unless you want to develop QORVYNT.
+
 ## Learn QORVYNT
 
 - [Public beginner guide](website/learn-qorvynt.html) — learn `.qv` syntax with short examples.
