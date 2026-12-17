@@ -343,8 +343,15 @@ pub fn decode_program(bytes: &[u8]) -> VmResult<Program> {
                     return Err(invalid("invalid function parameter count"));
                 }
                 let mut params = Vec::with_capacity(count);
-                for _ in 0..count { params.push(r.string()?); }
-                Instruction::Call { target, params, arg_count, returns_value }
+                for _ in 0..count {
+                    params.push(r.string()?);
+                }
+                Instruction::Call {
+                    target,
+                    params,
+                    arg_count,
+                    returns_value,
+                }
             }
             31 => Instruction::Return,
             32 => Instruction::ReturnValue,
