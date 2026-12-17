@@ -493,7 +493,7 @@ fn rejects_value_return_from_void_call() {
     let error = Vm::default().execute(&verify(p).unwrap()).unwrap_err();
     assert_eq!(
         error,
-        VmError::InvalidProgram("value return used by a call that expects no value".into())
+        qorvynt_qvm_core::VmError::InvalidProgram("value return used by a call that expects no value".into())
     );
 }
 
@@ -508,6 +508,6 @@ fn rejects_void_return_from_value_call() {
     let error = Vm::default().execute(&verify(p).unwrap()).unwrap_err();
     assert_eq!(
         error,
-        VmError::InvalidProgram("void return used by a call that expects a value".into())
+        qorvynt_qvm_core::VmError::InvalidProgram("void return used by a call that expects a value".into())
     );
 }
