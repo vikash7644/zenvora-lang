@@ -291,14 +291,11 @@ impl Vm {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{verify, Program};
+    use super::super::{verify, Program};
 
     #[test]
     fn rejects_programs_over_configured_instruction_limit_before_execution() {
-        let program = verify(Program::new(vec![
-            Instruction::Halt,
-            Instruction::Halt,
-        ]))
+        let program = verify(Program::new(vec![Instruction::Halt, Instruction::Halt]))
         .expect("program should be structurally valid");
         let mut limits = Limits::default();
         limits.max_instructions = 1;
