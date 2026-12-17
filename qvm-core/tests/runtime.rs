@@ -371,7 +371,6 @@ fn verifier_checks_callee_stack_from_an_empty_activation_stack() {
     );
 }
 
-
 #[test]
 fn calls_preserve_argument_order_for_multiple_parameters() {
     let p = Program::new(vec![
