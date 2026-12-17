@@ -1,6 +1,13 @@
 name: Build QORVYNT Lang release artifacts
 
 on:
+  pull_request:
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "src/**"
+      - "qvm-core/**"
+      - ".github/workflows/release.yml"
   push:
     branches:
       - main
