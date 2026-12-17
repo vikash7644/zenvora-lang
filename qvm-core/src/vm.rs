@@ -326,8 +326,8 @@ impl Vm {
                 } => {
                     if *arg_count != params.len() || *arg_count > self.limits.max_variables {
                         return Err(VmError::InvalidProgram(
-                        "invalid function argument count".into(),
-                    ));
+                            "invalid function argument count".into(),
+                        ));
                     }
                     let mut arguments = Vec::with_capacity(*arg_count);
                     for _ in 0..*arg_count {
