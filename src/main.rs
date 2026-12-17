@@ -2566,14 +2566,34 @@ fn write_contract_artifact(source_path: &str, output_path: &str) -> Result<(), S
     let artifact = contract_abi_and_artifact(&source)?;
     let json = serde_json::to_string_pretty(&artifact)
         .map_err(|error| format!("cannot encode contract artifact: {error}"))?;
-    let temp_path = format!("{output_path}.tmp");
-    fs::write(&temp_path, format!("{json}\n"))
-        .map_err(|error| format!("cannot write temporary artifact: {error}"))?;
-    fs::rename(&temp_path, output_path)
-        .map_err(|error| {
-            let _ = fs::remove_file(&temp_path);
-            format!("cannot install artifact at {output_path}: {error}")
-        })
+    write_contract_artifact_atomically(Path::new(output_path), format!("{json}\n").as_bytes())
+}
+
+fn write_contract_artifact_atomically(output_path: &Path, bytes: &[u8]) -> Result<(), String> {
+    use std::io::Write;
+    let file_name = output_path.file_name()
+        .ok_or_else(|| "contract artifact output path must name a file".to_string())?;
+    let mut temp_name = file_name.to_os_string();
+    temp_name.push(format!(".qorvynt-artifact-tmp-{}", std::process::id()));
+    let temp_path = output_path.with_file_name(temp_name);
+    let mut created_temp = false;
+    let result = (|| -> Result<(), String> {
+        let mut file = fs::OpenOptions::new()
+            .write(true).create_new(true).open(&temp_path)
+            .map_err(|error| format!("cannot create exclusive contract artifact temp file: {error}"))?;
+        created_temp = true;
+        file.write_all(bytes)
+            .map_err(|error| format!("cannot write temporary artifact: {error}"))?;
+        file.sync_all()
+            .map_err(|error| format!("cannot sync temporary artifact: {error}"))?;
+        fs::rename(&temp_path, output_path)
+            .map_err(|error| format!("cannot install artifact at {}: {error}", output_path.display()))?;
+        Ok(())
+    })();
+    if result.is_err() && created_temp {
+        let _ = fs::remove_file(&temp_path);
+    }
+    result
 }
 
 fn plan_required_string<'a>(value: &'a serde_json::Value, key: &str) -> Result<&'a str, String> {
