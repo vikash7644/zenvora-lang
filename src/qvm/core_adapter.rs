@@ -220,7 +220,7 @@ mod tests {
 
     #[test]
     fn executes_compiled_string_concatenation_through_qvm_core() {
-        let source = "show \"QOR\" + \"VYNT\"\\n";
+        let source = "show \"QOR\" + \"VYNT\"\n";
         let (code, _layout) = crate::compile_with_layout(source).expect("source should compile");
         assert_eq!(execute(&code).unwrap(), Some(vec!["QORVYNT".to_string()]));
     }
