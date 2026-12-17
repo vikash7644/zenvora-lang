@@ -49,10 +49,6 @@ pub(super) fn execute(code: &[Op]) -> Result<Option<Vec<String>>, String> {
 
     // Each function parameter is initialized from the active QVM call frame.
     // Account for these inserted instructions when relocating every old IP.
-    let insertions: BTreeMap<usize, usize> = function_params
-        .iter()
-        .map(|(entry, params)| (*entry, params.len() * 2))
-        .collect();
     let mut ip_map = vec![0usize; code.len() + 1];
     let mut cursor = 0usize;
     for old_ip in 0..=code.len() {
