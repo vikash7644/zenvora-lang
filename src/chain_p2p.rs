@@ -107,7 +107,6 @@ fn verify_advertised_tip_hash(actual_tip_hash: &[u8], advertised_tip_hash: &str)
 /// Synchronize into a sibling staging store and publish it only after the advertised tip is verified.
 /// A failed download or validation leaves the caller's canonical store untouched.
 pub fn sync_from_peer(store_path: &str, chain_id: u64, peer: &str) -> Result<usize, String> {
-    use std::io::{Read, Write};
     use std::path::Path;
     use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -813,6 +812,54 @@ mod tests {
         let (loaded, replayed) = BlockStore::load_from_file(&local_text, 71).unwrap();
         assert_eq!(loaded.blocks().len(), 2);
         assert_eq!(replayed.balance("bob"), 125);
+        std::fs::remove_file(remote_path).unwrap();
+        std::fs::remove_file(local_path).unwrap();
+    }
+
+    #[test]
+    fn peer_sync_discards_staged_blocks_when_advertised_tip_hash_is_wrong() {
+        let suffix = std::process::id();
+        let remote_path = std::env::temp_dir().join(format!("qorvynt-peer-tip-remote-{suffix}.qvb"));
+        let local_path = std::env::temp_dir().join(format!("qorvynt-peer-tip-local-{suffix}.qvb"));
+        let remote_text = remote_path.to_string_lossy().to_string();
+        let local_text = local_path.to_string_lossy().to_string();
+        let _ = std::fs::remove_file(&remote_path);
+        let _ = std::fs::remove_file(&local_path);
+        let (_remote_runtime, _remote_store, _) = build_store(&remote_text, true);
+        let (local_runtime, _local_store, _) = build_store(&local_text, false);
+        let original_bytes = std::fs::read(&local_path).unwrap();
+
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let peer = listener.local_addr().unwrap();
+        let remote_for_thread = remote_text.clone();
+        let server = thread::spawn(move || {
+            for _ in 0..2 {
+                let (mut stream, _) = listener.accept().unwrap();
+                let mut length_bytes = [0_u8; 4];
+                stream.read_exact(&mut length_bytes).unwrap();
+                let length = u32::from_be_bytes(length_bytes) as usize;
+                let mut request_bytes = vec![0_u8; length];
+                stream.read_exact(&mut request_bytes).unwrap();
+                let request: serde_json::Value = serde_json::from_slice(&request_bytes).unwrap();
+                let mut response = handle_message(&request, &remote_for_thread, 71);
+                if request["method"] == "status" {
+                    response["result"]["tipHash"] = json!("00".repeat(32));
+                }
+                let response_bytes = response.to_string().into_bytes();
+                stream.write_all(&(response_bytes.len() as u32).to_be_bytes()).unwrap();
+                stream.write_all(&response_bytes).unwrap();
+            }
+        });
+
+        let error = sync_from_peer(&local_text, 71, &peer.to_string()).unwrap_err();
+        server.join().unwrap();
+        assert!(error.contains("do not match the tip advertised"), "unexpected sync error: {error}");
+        assert_eq!(std::fs::read(&local_path).unwrap(), original_bytes,
+            "a failed sync must not modify the canonical store bytes");
+        let (stored, replayed) = BlockStore::load_from_file(&local_text, 71).unwrap();
+        assert_eq!(stored.blocks().last().unwrap().header.height, 0);
+        assert_eq!(replayed.state_root(), local_runtime.state_root());
+        assert_eq!(replayed.balance("bob"), 0);
         std::fs::remove_file(remote_path).unwrap();
         std::fs::remove_file(local_path).unwrap();
     }
