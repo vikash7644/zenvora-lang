@@ -49,7 +49,7 @@ pub fn verify(program: Program) -> VmResult<VerifiedProgram> {
                 });
             }
         }
-        if let Instruction::Call { target, .. } = instruction {
+        if let Instruction::Call { target, .. } | Instruction::CallVoid { target, .. } = instruction {
             if *target >= len {
                 return Err(VmError::InvalidJump {
                     target: *target,
@@ -82,9 +82,9 @@ pub fn verify(program: Program) -> VmResult<VerifiedProgram> {
         let mut successors = [None, None];
         let mut successor_depths = [depth, depth];
         match instruction {
-            Instruction::Halt | Instruction::Return => {}
+            Instruction::Halt | Instruction::Return | Instruction::ReturnVoid => {}
             Instruction::Jump(target) => successors[0] = Some(*target),
-            Instruction::Call { target, .. } => {
+            Instruction::Call { target, .. } | Instruction::CallVoid { target, .. } => {
                 successors[0] = Some(*target);
                 successor_depths[0] = 0;
                 successors[1] = Some(ip + 1);
@@ -148,7 +148,9 @@ fn stack_effect(instruction: &Instruction) -> (usize, usize, usize) {
         Instruction::MakeArray(count) => (*count, *count, 1),
         Instruction::SetIndex => (3, 3, 0),
         Instruction::Call { argument_count, .. } => (*argument_count, *argument_count, 1),
+        Instruction::CallVoid { argument_count, .. } => (*argument_count, *argument_count, 0),
         Instruction::Return => (1, 1, 0),
+        Instruction::ReturnVoid => (0, 0, 0),
         Instruction::Jump(_) | Instruction::Halt => (0, 0, 0),
     }
 }

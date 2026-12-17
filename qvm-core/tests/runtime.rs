@@ -447,3 +447,38 @@ fn executes_recursive_factorial_with_bounded_call_frames() {
     let result = Vm::default().execute(&verify(p).unwrap()).unwrap();
     assert_eq!(result.output, vec!["120"]);
 }
+
+
+#[test]
+fn executes_void_function_without_leaking_a_stack_value() {
+    let p = Program::new(vec![
+        I::CallVoid {
+            target: 4,
+            argument_count: 0,
+        },
+        I::Constant(Value::Int(42)),
+        I::Print,
+        I::Halt,
+        I::Constant(Value::Int(7)),
+        I::Print,
+        I::ReturnVoid,
+    ]);
+    let result = Vm::default().execute(&verify(p).unwrap()).unwrap();
+    assert_eq!(result.output, vec!["7", "42"]);
+}
+
+#[test]
+fn void_call_and_return_round_trip_through_binary_artifacts() {
+    let p = Program::new(vec![
+        I::CallVoid {
+            target: 2,
+            argument_count: 0,
+        },
+        I::Halt,
+        I::ReturnVoid,
+    ]);
+    let bytes = qorvynt_qvm_core::encode_program(&p).unwrap();
+    let decoded = qorvynt_qvm_core::decode_program(&bytes).unwrap();
+    assert_eq!(decoded, p);
+    assert!(Vm::default().execute(&verify(decoded).unwrap()).is_ok());
+}

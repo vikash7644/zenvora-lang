@@ -85,6 +85,10 @@ impl Vm {
                 Instruction::Call {
                     target,
                     argument_count,
+                }
+                | Instruction::CallVoid {
+                    target,
+                    argument_count,
                 } => {
                     let mut args = Vec::with_capacity(*argument_count);
                     for _ in 0..*argument_count {
@@ -111,6 +115,15 @@ impl Vm {
                     })?;
                     stack.truncate(frame.stack_base);
                     stack.push(result, &self.limits, current)?;
+                    ip = frame.return_ip;
+                }
+                Instruction::ReturnVoid => {
+                    let frame = calls.pop()?;
+                    env.leave_scope()?;
+                    call_arguments.pop().ok_or_else(|| {
+                        VmError::InvalidProgram("call arguments missing during return".into())
+                    })?;
+                    stack.truncate(frame.stack_base);
                     ip = frame.return_ip;
                 }
                 Instruction::Declare(name) => {

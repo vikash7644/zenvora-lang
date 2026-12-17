@@ -33,10 +33,17 @@ pub enum Instruction {
         target: usize,
         argument_count: usize,
     },
+    /// Call a function that does not produce an operand-stack result.
+    CallVoid {
+        target: usize,
+        argument_count: usize,
+    },
     /// Push an argument from the active call frame.
     Argument(usize),
     /// Return the top operand-stack value to the caller.
     Return,
+    /// Return from a function without producing a value.
+    ReturnVoid,
     Print,
     Halt,
 }
