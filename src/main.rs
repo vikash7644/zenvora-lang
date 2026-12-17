@@ -4102,7 +4102,6 @@ mod tests {
     use ed25519_dalek::Signer;
 
     #[test]
-    #[test]
     fn failed_artifact_write_preserves_preexisting_temp_file() {
         use std::time::{SystemTime, UNIX_EPOCH};
         let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
@@ -4111,12 +4110,13 @@ mod tests {
         temp_name.push(format!(".qorvynt-artifact-tmp-{}", std::process::id()));
         let temp_path = path.with_file_name(temp_name);
         std::fs::write(&temp_path, b"keep-me").unwrap();
-        let result = write_contract_artifact_atomically(&path, b"new-data");
+        let result = super::write_contract_artifact_atomically(&path, b"new-data");
         assert!(result.is_err());
         assert_eq!(std::fs::read(&temp_path).unwrap(), b"keep-me");
         let _ = std::fs::remove_file(temp_path);
     }
 
+    #[test]
     fn local_signed_chain_cli_keygen_transfer_and_replay_work_end_to_end() {
         let base = std::env::temp_dir();
         let key_path = base.join(format!("qorvynt-cli-key-{}.qvk", std::process::id()));
