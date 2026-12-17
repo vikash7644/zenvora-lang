@@ -104,7 +104,83 @@ fn verify_advertised_tip_hash(actual_tip_hash: &[u8], advertised_tip_hash: &str)
     Ok(())
 }
 
+/// Synchronize into a sibling staging store and publish it only after the advertised tip is verified.
+/// A failed download or validation leaves the caller's canonical store untouched.
 pub fn sync_from_peer(store_path: &str, chain_id: u64, peer: &str) -> Result<usize, String> {
+    use std::path::Path;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    let canonical_path = Path::new(store_path);
+    let parent = canonical_path.parent().filter(|value| !value.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let file_name = canonical_path.file_name()
+        .ok_or_else(|| "block-store path must name a file".to_string())?
+        .to_string_lossy();
+    let nonce = SystemTime::now().duration_since(UNIX_EPOCH)
+        .map_err(|error| format!("system clock is before Unix epoch: {error}"))?
+        .as_nanos();
+    let staging_path = parent.join(format!("{file_name}.sync-stage-{}-{nonce}", std::process::id()));
+
+    let result = (|| -> Result<usize, String> {
+        let mut source = std::fs::File::open(canonical_path)
+            .map_err(|error| format!("cannot open canonical block store for sync: {error}"))?;
+        let mut staging = std::fs::OpenOptions::new().write(true).create_new(true).open(&staging_path)
+            .map_err(|error| format!("cannot create exclusive sync staging store: {error}"))?;
+        std::io::copy(&mut source, &mut staging)
+            .map_err(|error| format!("cannot copy canonical store into sync staging: {error}"))?;
+        staging.sync_all().map_err(|error| format!("cannot sync initial staging store: {error}"))?;
+        drop(staging);
+
+        let staging_text = staging_path.to_string_lossy().to_string();
+        let synced = sync_from_peer_in_place(&staging_text, chain_id, peer)?;
+        replace_file_atomically(&staging_path, canonical_path)
+            .map_err(|error| format!("cannot publish fully verified peer sync: {error}"))?;
+        Ok(synced)
+    })();
+
+    if result.is_err() {
+        let _ = std::fs::remove_file(&staging_path);
+    }
+    result
+}
+
+
+/// Replace a file path atomically on supported desktop platforms.
+/// Windows uses MoveFileExW with REPLACE_EXISTING; Unix uses same-filesystem rename.
+fn replace_file_atomically(source: &std::path::Path, destination: &std::path::Path) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        #[link(name = "kernel32")]
+        extern "system" {
+            fn MoveFileExW(existing_name: *const u16, new_name: *const u16, flags: u32) -> i32;
+        }
+        const MOVEFILE_REPLACE_EXISTING: u32 = 0x1;
+        const MOVEFILE_WRITE_THROUGH: u32 = 0x8;
+        let source_wide: Vec<u16> = source.as_os_str().encode_wide().chain(Some(0)).collect();
+        let destination_wide: Vec<u16> = destination.as_os_str().encode_wide().chain(Some(0)).collect();
+        // SAFETY: both paths are valid NUL-terminated UTF-16 buffers for this call.
+        let succeeded = unsafe { MoveFileExW(source_wide.as_ptr(), destination_wide.as_ptr(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) };
+        if succeeded == 0 {
+            return Err(std::io::Error::last_os_error().to_string());
+        }
+        Ok(())
+    }
+    #[cfg(not(windows))]
+    {
+        std::fs::rename(source, destination).map_err(|error| error.to_string())?;
+        #[cfg(unix)]
+        {
+            let parent = destination.parent().filter(|path| !path.as_os_str().is_empty())
+                .unwrap_or_else(|| std::path::Path::new("."));
+            std::fs::File::open(parent).and_then(|directory| directory.sync_all())
+                .map_err(|error| format!("cannot sync published block-store directory: {error}"))?;
+        }
+        Ok(())
+    }
+}
+
+fn sync_from_peer_in_place(store_path: &str, chain_id: u64, peer: &str) -> Result<usize, String> {
     let peer_address: SocketAddr = peer.parse()
         .map_err(|_| "peer must be an IP:port socket address")?;
     let (mut store, mut runtime) = BlockStore::load_from_file(store_path, chain_id)?;
@@ -772,6 +848,54 @@ mod tests {
         let (loaded, replayed) = BlockStore::load_from_file(&local_text, 71).unwrap();
         assert_eq!(loaded.blocks().len(), 2);
         assert_eq!(replayed.balance("bob"), 125);
+        std::fs::remove_file(remote_path).unwrap();
+        std::fs::remove_file(local_path).unwrap();
+    }
+
+    #[test]
+    fn peer_sync_discards_staged_blocks_when_advertised_tip_hash_is_wrong() {
+        let suffix = std::process::id();
+        let remote_path = std::env::temp_dir().join(format!("qorvynt-peer-tip-remote-{suffix}.qvb"));
+        let local_path = std::env::temp_dir().join(format!("qorvynt-peer-tip-local-{suffix}.qvb"));
+        let remote_text = remote_path.to_string_lossy().to_string();
+        let local_text = local_path.to_string_lossy().to_string();
+        let _ = std::fs::remove_file(&remote_path);
+        let _ = std::fs::remove_file(&local_path);
+        let (_remote_runtime, _remote_store, _) = build_store(&remote_text, true);
+        let (local_runtime, _local_store, _) = build_store(&local_text, false);
+        let original_bytes = std::fs::read(&local_path).unwrap();
+
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let peer = listener.local_addr().unwrap();
+        let remote_for_thread = remote_text.clone();
+        let server = thread::spawn(move || {
+            for _ in 0..2 {
+                let (mut stream, _) = listener.accept().unwrap();
+                let mut length_bytes = [0_u8; 4];
+                stream.read_exact(&mut length_bytes).unwrap();
+                let length = u32::from_be_bytes(length_bytes) as usize;
+                let mut request_bytes = vec![0_u8; length];
+                stream.read_exact(&mut request_bytes).unwrap();
+                let request: serde_json::Value = serde_json::from_slice(&request_bytes).unwrap();
+                let mut response = handle_message(&request, &remote_for_thread, 71);
+                if request["method"] == "status" {
+                    response["result"]["tipHash"] = json!("00".repeat(32));
+                }
+                let response_bytes = response.to_string().into_bytes();
+                stream.write_all(&(response_bytes.len() as u32).to_be_bytes()).unwrap();
+                stream.write_all(&response_bytes).unwrap();
+            }
+        });
+
+        let error = sync_from_peer(&local_text, 71, &peer.to_string()).unwrap_err();
+        server.join().unwrap();
+        assert!(error.contains("do not match the tip advertised"), "unexpected sync error: {error}");
+        assert_eq!(std::fs::read(&local_path).unwrap(), original_bytes,
+            "a failed sync must not modify the canonical store bytes");
+        let (stored, replayed) = BlockStore::load_from_file(&local_text, 71).unwrap();
+        assert_eq!(stored.blocks().last().unwrap().header.height, 0);
+        assert_eq!(replayed.state_root(), local_runtime.state_root());
+        assert_eq!(replayed.balance("bob"), 0);
         std::fs::remove_file(remote_path).unwrap();
         std::fs::remove_file(local_path).unwrap();
     }
