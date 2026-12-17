@@ -5,7 +5,7 @@
 //! instructions remain on the reference executor until their contracts are
 //! represented in the serialized program layout.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use super::Op;
 use super::qvm_core::{verify, Instruction, Program, Value, Vm};
@@ -53,24 +53,24 @@ pub(super) fn execute(code: &[Op]) -> Result<Option<Vec<String>>, String> {
         .iter()
         .map(|(entry, params)| (*entry, params.len() * 2))
         .collect();
-    let mut relocated = Vec::with_capacity(code.len() + insertions.values().sum::<usize>());
     let mut ip_map = vec![0usize; code.len() + 1];
     let mut cursor = 0usize;
     for old_ip in 0..=code.len() {
         ip_map[old_ip] = cursor;
-        if let Some(params) = function_params.get(&old_ip) {
-            for (index, name) in params.iter().enumerate() {
-                relocated.push(Instruction::Argument(index));
-                relocated.push(Instruction::Declare(name.clone()));
-                cursor += 2;
-            }
-        }
+        cursor += function_params.get(&old_ip).map_or(0, |params| params.len() * 2);
         if old_ip < code.len() {
             cursor += 1;
         }
     }
 
-    for op in code {
+    let mut relocated = Vec::with_capacity(cursor + 1);
+    for (old_ip, op) in code.iter().enumerate() {
+        if let Some(params) = function_params.get(&old_ip) {
+            for (index, name) in params.iter().enumerate() {
+                relocated.push(Instruction::Argument(index));
+                relocated.push(Instruction::Declare(name.clone()));
+            }
+        }
         let instruction = match op {
             Op::Push(value) => Instruction::Constant(Value::Int(*value)),
             Op::PushString(value) => Instruction::Constant(Value::String(value.clone())),
@@ -94,15 +94,19 @@ pub(super) fn execute(code: &[Op]) -> Result<Option<Vec<String>>, String> {
             Op::Gt => Instruction::Greater,
             Op::Ge => Instruction::GreaterEqual,
             Op::Index => Instruction::Index,
-            Op::JumpIfFalse(target) => Instruction::JumpIfFalse(ip_map.get(*target).copied().unwrap_or(usize::MAX)),
-            Op::Jump(target) => Instruction::Jump(ip_map.get(*target).copied().unwrap_or(usize::MAX)),
-            Op::CallTarget { target, arg_count, .. } => Instruction::Call {
-                target: ip_map[*target],
-                argument_count: *arg_count,
-            },
+            Op::JumpIfFalse(target) => {
+                let Some(target) = ip_map.get(*target).copied() else { return Err("invalid branch target in compiler bytecode".into()); };
+                Instruction::JumpIfFalse(target)
+            }
+            Op::Jump(target) => {
+                let Some(target) = ip_map.get(*target).copied() else { return Err("invalid branch target in compiler bytecode".into()); };
+                Instruction::Jump(target)
+            }
+            Op::CallTarget { target, arg_count, .. } => {
+                let Some(target) = ip_map.get(*target).copied() else { return Err("invalid function target in compiler bytecode".into()); };
+                Instruction::Call { target, argument_count: *arg_count }
+            }
             Op::ReturnValue => Instruction::Return,
-            // The following operations still require semantics or metadata
-            // that the standalone core does not yet provide.
             Op::SetIndex(_)
             | Op::JumpIfFalseKeep(_)
             | Op::JumpIfTrueKeep(_)
@@ -112,7 +116,6 @@ pub(super) fn execute(code: &[Op]) -> Result<Option<Vec<String>>, String> {
         };
         relocated.push(instruction);
     }
-
     // The old compiler uses the end-of-stream as a valid branch target.
     relocated.push(Instruction::Halt);
     let program = Program::new(relocated);
