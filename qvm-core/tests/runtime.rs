@@ -500,7 +500,7 @@ fn rejects_value_return_from_void_call() {
 #[test]
 fn rejects_void_return_from_value_call() {
     let p = Program::new(vec![
-        I::Call { target: 2, argument_count: 0 },
+        I::Call { target: 3, argument_count: 0 },
         I::Print,
         I::Halt,
         I::ReturnVoid,
