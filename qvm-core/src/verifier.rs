@@ -77,11 +77,13 @@ pub fn verify(program: Program) -> VmResult<VerifiedProgram> {
         max_stack = max_stack.max(depth);
 
         let mut successors = [None, None];
+        let mut successor_depths = [depth, depth];
         match instruction {
             Instruction::Halt | Instruction::Return => {}
             Instruction::Jump(target) => successors[0] = Some(*target),
             Instruction::Call { target, .. } => {
                 successors[0] = Some(*target);
+                successor_depths[0] = 0;
                 successors[1] = Some(ip + 1);
             }
             Instruction::JumpIfFalse(target) => {
@@ -91,17 +93,18 @@ pub fn verify(program: Program) -> VmResult<VerifiedProgram> {
             _ => successors[0] = Some(ip + 1),
         }
 
-        for successor in successors.into_iter().flatten() {
+        for (successor, successor_depth) in successors.into_iter().zip(successor_depths) {
+            let Some(successor) = successor else { continue };
             // The end of the instruction stream is a valid program exit.
             if successor == len {
                 continue;
             }
             match incoming[successor] {
                 None => {
-                    incoming[successor] = Some(depth);
+                    incoming[successor] = Some(successor_depth);
                     worklist.push_back(successor);
                 }
-                Some(previous) if previous == depth => {}
+                Some(previous) if previous == successor_depth => {}
                 Some(previous) => {
                     return Err(VmError::InvalidProgram(format!(
                         "incompatible stack depths at control-flow merge {successor}:                          {previous} and {depth}"

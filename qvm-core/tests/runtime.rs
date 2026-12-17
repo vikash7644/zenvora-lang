@@ -320,3 +320,16 @@ fn call_instructions_round_trip_through_binary_artifacts() {
     assert_eq!(decoded, p);
     assert_eq!(Vm::default().execute(&verify(decoded).unwrap()).unwrap().output, vec!["9"]);
 }
+
+
+#[test]
+fn verifier_checks_callee_stack_from_an_empty_activation_stack() {
+    let p = Program::new(vec![
+        I::Call { target: 3, argument_count: 0 },
+        I::Halt,
+        I::Halt,
+        I::Pop,
+        I::Return,
+    ]);
+    assert!(verify(p).is_err(), "callee must not inherit caller operand values");
+}
