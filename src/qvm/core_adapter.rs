@@ -152,7 +152,7 @@ mod tests {
                 arg_count: 2,
             },
             Op::Print,
-            Op::Jump(8),
+            Op::Jump(9),
             Op::Load("left".into()),
             Op::Load("right".into()),
             Op::Add,
