@@ -91,7 +91,9 @@ impl Vm {
                     let left = stack.pop(current)?;
                     if matches!(&code[current], Instruction::Add) {
                         if let (Some(a), Some(b)) = (left.as_str(), right.as_str()) {
-                            let size = a.len().checked_add(b.len())
+                            let size = a
+                                .len()
+                                .checked_add(b.len())
                                 .ok_or(VmError::ArithmeticOverflow("string concatenation"))?;
                             if size > self.limits.max_string_bytes {
                                 return Err(VmError::ResourceLimit {
@@ -105,7 +107,11 @@ impl Vm {
                     }
                     let (Some(a), Some(b)) = (left.as_int(), right.as_int()) else {
                         return Err(VmError::TypeError {
-                            expected: if matches!(&code[current], Instruction::Add) { "integers or strings" } else { "integers" },
+                            expected: if matches!(&code[current], Instruction::Add) {
+                                "integers or strings"
+                            } else {
+                                "integers"
+                            },
                             found: if left.as_int().is_none() && left.as_str().is_none() {
                                 left.kind()
                             } else {
@@ -276,13 +282,21 @@ impl Vm {
                 Instruction::JumpIfFalse(target) => {
                     let condition = stack.pop(current)?;
                     let Some(value) = condition.as_bool() else {
-                        return Err(VmError::TypeError { expected: "boolean", found: condition.kind(), ip: current });
+                        return Err(VmError::TypeError {
+                            expected: "boolean",
+                            found: condition.kind(),
+                            ip: current,
+                        });
                     };
                     if !value { ip = *target; }
                 }
                 Instruction::JumpIfFalseKeep(target) => {
                     let Some(value) = stack.peek(current)?.as_bool() else {
-                        return Err(VmError::TypeError { expected: "boolean", found: stack.peek(current)?.kind(), ip: current });
+                        return Err(VmError::TypeError {
+                            expected: "boolean",
+                            found: stack.peek(current)?.kind(),
+                            ip: current,
+                        });
                     };
                     if !value { ip = *target; }
                 }
