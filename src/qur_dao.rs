@@ -380,6 +380,7 @@ fn create_treasury_proposal_with_token(state: &mut ContractState, dao_id: &str, 
     payload.extend_from_slice(&amount.to_be_bytes());
     payload.extend_from_slice(&quorum.to_be_bytes());
     payload.extend_from_slice(&timelock_blocks.to_be_bytes());
+    if let Some(token) = treasury_token { append_field(&mut payload, token.as_bytes()); }
     gas.charge_event(payload.len())?;
     state.commit(overlay)?;
     Ok(receipt("TreasuryProposalCreated", dao_id, id, &payload, &gas, state))
