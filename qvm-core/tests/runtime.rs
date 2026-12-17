@@ -481,11 +481,13 @@ fn void_call_and_return_round_trip_through_binary_artifacts() {
     assert!(Vm::default().execute(&verify(decoded).unwrap()).is_ok());
 }
 
-
 #[test]
 fn rejects_value_return_from_void_call() {
     let p = Program::new(vec![
-        I::CallVoid { target: 2, argument_count: 0 },
+        I::CallVoid {
+            target: 2,
+            argument_count: 0,
+        },
         I::Halt,
         I::Constant(Value::Int(9)),
         I::Return,
@@ -493,14 +495,19 @@ fn rejects_value_return_from_void_call() {
     let error = Vm::default().execute(&verify(p).unwrap()).unwrap_err();
     assert_eq!(
         error,
-        qorvynt_qvm_core::VmError::InvalidProgram("value return used by a call that expects no value".into())
+        qorvynt_qvm_core::VmError::InvalidProgram(
+            "value return used by a call that expects no value".into()
+        )
     );
 }
 
 #[test]
 fn rejects_void_return_from_value_call() {
     let p = Program::new(vec![
-        I::Call { target: 3, argument_count: 0 },
+        I::Call {
+            target: 3,
+            argument_count: 0,
+        },
         I::Print,
         I::Halt,
         I::ReturnVoid,
@@ -508,6 +515,8 @@ fn rejects_void_return_from_value_call() {
     let error = Vm::default().execute(&verify(p).unwrap()).unwrap_err();
     assert_eq!(
         error,
-        qorvynt_qvm_core::VmError::InvalidProgram("void return used by a call that expects a value".into())
+        qorvynt_qvm_core::VmError::InvalidProgram(
+            "void return used by a call that expects a value".into()
+        )
     );
 }
