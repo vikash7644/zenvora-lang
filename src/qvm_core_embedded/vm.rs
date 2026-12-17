@@ -34,6 +34,12 @@ impl Vm {
     }
     pub fn execute(&self, program: &VerifiedProgram) -> VmResult<Execution> {
         let code = &program.program().instructions;
+        if code.len() > self.limits.max_instructions {
+            return Err(VmError::ResourceLimit {
+                resource: "program instructions",
+                limit: self.limits.max_instructions,
+            });
+        }
         let mut stack = ValueStack::new();
         let mut env = Environment::new();
         let mut output = Vec::new();
@@ -279,5 +285,49 @@ impl Vm {
             steps,
             gas_used: gas.consumed(),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{verify, Program};
+
+    #[test]
+    fn rejects_programs_over_configured_instruction_limit_before_execution() {
+        let program = verify(Program::new(vec![
+            Instruction::Halt,
+            Instruction::Halt,
+        ]))
+        .expect("program should be structurally valid");
+        let mut limits = Limits::default();
+        limits.max_instructions = 1;
+
+        let error = Vm::new(limits)
+            .execute(&program)
+            .expect_err("oversized program must be rejected");
+
+        assert_eq!(
+            error,
+            VmError::ResourceLimit {
+                resource: "program instructions",
+                limit: 1,
+            }
+        );
+    }
+
+    #[test]
+    fn accepts_program_at_configured_instruction_limit() {
+        let program = verify(Program::new(vec![Instruction::Halt]))
+            .expect("program should be structurally valid");
+        let mut limits = Limits::default();
+        limits.max_instructions = 1;
+
+        let execution = Vm::new(limits)
+            .execute(&program)
+            .expect("program at limit should execute");
+
+        assert_eq!(execution.steps, 1);
+        assert_eq!(execution.gas_used, 1);
     }
 }
