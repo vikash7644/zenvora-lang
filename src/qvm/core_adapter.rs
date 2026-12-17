@@ -194,6 +194,16 @@ mod tests {
     }
 
     #[test]
+    fn executes_compiler_generated_function_bytecode_in_standalone_core() {
+        let source = "show increment(41)\nfn increment(value) {\nreturn value + 1\n}\n";
+        let (code, _) = crate::compile_with_layout(source).unwrap();
+        assert_eq!(
+            execute(&code).unwrap(),
+            Some(vec!["42".to_string()])
+        );
+    }
+
+    #[test]
     fn leaves_builtin_programs_on_legacy_executor() {
         assert_eq!(
             execute(&[Op::Push(1), Op::Builtin("len".into(), 1), Op::Print]).unwrap(),
