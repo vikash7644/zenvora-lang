@@ -176,7 +176,7 @@ mod tests {
         let code = [
             Op::Push(9),
             Op::CallTarget {
-                target: 4,
+                target: 5,
                 params: vec!["local".into()],
                 arg_count: 1,
             },
