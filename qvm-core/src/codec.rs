@@ -159,6 +159,18 @@ pub fn encode_program(program: &Program) -> VmResult<Vec<u8>> {
                 out.push(29);
                 put_u32(&mut out, *n)?;
             }
+            Instruction::Call { target, params, arg_count, returns_value } => {
+                out.push(30);
+                put_u32(&mut out, *target)?;
+                put_u32(&mut out, *arg_count)?;
+                out.push(u8::from(*returns_value));
+                put_u32(&mut out, params.len())?;
+                for param in params {
+                    put_bytes(&mut out, param.as_bytes())?;
+                }
+            }
+            Instruction::Return => out.push(31),
+            Instruction::ReturnValue => out.push(32),
         }
         if out.len() > MAX_ARTIFACT_BYTES {
             return Err(invalid("artifact exceeds size limit"));
@@ -313,6 +325,18 @@ pub fn decode_program(bytes: &[u8]) -> VmResult<Program> {
             27 => Instruction::Halt,
             28 => Instruction::JumpIfFalseKeep(r.u32()?),
             29 => Instruction::JumpIfTrueKeep(r.u32()?),
+            30 => {
+                let target = r.u32()?;
+                let arg_count = r.u32()?;
+                let returns_value = match r.byte()? { 0 => false, 1 => true, _ => return Err(invalid("invalid function return flag")) };
+                let count = r.u32()?;
+                if count > MAX_COLLECTION_ITEMS || count != arg_count { return Err(invalid("invalid function parameter count")); }
+                let mut params = Vec::with_capacity(count);
+                for _ in 0..count { params.push(r.string()?); }
+                Instruction::Call { target, params, arg_count, returns_value }
+            }
+            31 => Instruction::Return,
+            32 => Instruction::ReturnValue,
             tag => return Err(invalid(format!("unknown opcode {tag}"))),
         };
         instructions.push(instruction);
