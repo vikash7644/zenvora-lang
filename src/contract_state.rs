@@ -321,7 +321,6 @@ mod tests {
     use super::{AccessMode, ContractState, MAX_STORAGE_VALUE_BYTES};
 
     #[test]
-    #[test]
     fn failed_snapshot_save_preserves_preexisting_temp_file() {
         use std::time::{SystemTime, UNIX_EPOCH};
         let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
@@ -336,6 +335,7 @@ mod tests {
         let _ = std::fs::remove_file(temp_path);
     }
 
+    #[test]
     fn writes_are_invisible_until_atomic_commit() {
         let mut state = ContractState::new();
         let mut action = state.begin("counter", AccessMode::Action).unwrap();
