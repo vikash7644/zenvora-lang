@@ -133,14 +133,14 @@ mod tests {
 
     #[test]
     fn executes_real_qv_function_source_through_compiler_and_qvm_core() {
-        let source = "show add(20, 22)\\nfn add(left, right) {\\n    return left + right\\n}\\n";
+        let source = "show add(20, 22)\nfn add(left, right) {\n    return left + right\n}\n";
         let (code, _layout) = crate::compile_with_layout(source).expect("source should compile");
         assert_eq!(execute(&code).unwrap(), Some(vec!["42".to_string()]));
     }
 
     #[test]
     fn executes_nested_qv_function_calls_through_compiler_and_qvm_core() {
-        let source = "show outer(20, 22)\\nfn add(left, right) {\\n    return left + right\\n}\\nfn outer(a, b) {\\n    return add(a, b)\\n}\\n";
+        let source = "show outer(20, 22)\nfn add(left, right) {\n    return left + right\n}\nfn outer(a, b) {\n    return add(a, b)\n}\n";
         let (code, _layout) = crate::compile_with_layout(source).expect("source should compile");
         assert_eq!(execute(&code).unwrap(), Some(vec!["42".to_string()]));
     }
