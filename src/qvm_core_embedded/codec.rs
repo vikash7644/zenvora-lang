@@ -151,6 +151,14 @@ pub fn encode_program(program: &Program) -> VmResult<Vec<u8>> {
             }
             Instruction::Print => out.push(26),
             Instruction::Halt => out.push(27),
+            Instruction::JumpIfFalseKeep(n) => {
+                out.push(28);
+                put_u32(&mut out, *n)?;
+            }
+            Instruction::JumpIfTrueKeep(n) => {
+                out.push(29);
+                put_u32(&mut out, *n)?;
+            }
         }
         if out.len() > MAX_ARTIFACT_BYTES {
             return Err(invalid("artifact exceeds size limit"));
@@ -303,6 +311,8 @@ pub fn decode_program(bytes: &[u8]) -> VmResult<Program> {
             25 => Instruction::JumpIfFalse(r.u32()?),
             26 => Instruction::Print,
             27 => Instruction::Halt,
+            28 => Instruction::JumpIfFalseKeep(r.u32()?),
+            29 => Instruction::JumpIfTrueKeep(r.u32()?),
             tag => return Err(invalid(format!("unknown opcode {tag}"))),
         };
         instructions.push(instruction);
