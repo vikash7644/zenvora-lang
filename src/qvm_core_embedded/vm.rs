@@ -90,6 +90,7 @@ impl Vm {
                     target,
                     argument_count,
                 } => {
+                    let returns_value = matches!(&code[current], Instruction::Call { .. });
                     let mut args = Vec::with_capacity(*argument_count);
                     for _ in 0..*argument_count {
                         args.push(stack.pop(current)?);
@@ -101,12 +102,21 @@ impl Vm {
                         stack_base,
                         local_base: env.len(),
                         argument_count: *argument_count,
+                        returns_value,
                     })?;
                     call_arguments.push(args);
                     env.enter_scope();
                     ip = *target;
                 }
                 Instruction::Return => {
+                    let frame = calls.current().ok_or_else(|| {
+                        VmError::InvalidProgram("return executed without an active call frame".into())
+                    })?;
+                    if !frame.returns_value {
+                        return Err(VmError::InvalidProgram(
+                            "value return used by a call that expects no value".into(),
+                        ));
+                    }
                     let result = stack.pop(current)?;
                     let frame = calls.pop()?;
                     env.leave_scope()?;
@@ -118,6 +128,14 @@ impl Vm {
                     ip = frame.return_ip;
                 }
                 Instruction::ReturnVoid => {
+                    let frame = calls.current().ok_or_else(|| {
+                        VmError::InvalidProgram("return executed without an active call frame".into())
+                    })?;
+                    if frame.returns_value {
+                        return Err(VmError::InvalidProgram(
+                            "void return used by a call that expects a value".into(),
+                        ));
+                    }
                     let frame = calls.pop()?;
                     env.leave_scope()?;
                     call_arguments.pop().ok_or_else(|| {

@@ -6,6 +6,7 @@ fn frame(return_ip: usize) -> CallFrame {
         stack_base: return_ip + 10,
         local_base: return_ip + 20,
         argument_count: 2,
+        returns_value: true,
     }
 }
 
