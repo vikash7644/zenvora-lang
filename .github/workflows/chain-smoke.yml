@@ -2,10 +2,28 @@ name: QORVYNT local chain smoke test
 
 on:
   pull_request:
+    paths:
+      - "src/chain_*.rs"
+      - "src/block_store.rs"
+      - "src/main.rs"
+      - "scripts/check_rpc.sh"
+      - "scripts/verify_chain_store.sh"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/chain-smoke.yml"
   push:
     branches:
       - chain-lang-integration
       - tools/rpc-check
+    paths:
+      - "src/chain_*.rs"
+      - "src/block_store.rs"
+      - "src/main.rs"
+      - "scripts/check_rpc.sh"
+      - "scripts/verify_chain_store.sh"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/chain-smoke.yml"
   workflow_dispatch:
 
 permissions:
