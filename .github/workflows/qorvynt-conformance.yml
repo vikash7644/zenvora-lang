@@ -2,8 +2,26 @@ name: QORVYNT Language Conformance
 on:
   push:
     branches: [main, qorvynt-master-agent/bootstrap]
+    paths:
+      - "src/**"
+      - "compiler/**"
+      - "examples/**"
+      - "scripts/test_conformance.sh"
+      - "scripts/check_qv_extension.sh"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/qorvynt-conformance.yml"
   pull_request:
     branches: [main]
+    paths:
+      - "src/**"
+      - "compiler/**"
+      - "examples/**"
+      - "scripts/test_conformance.sh"
+      - "scripts/check_qv_extension.sh"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/qorvynt-conformance.yml"
   workflow_dispatch:
 permissions:
   contents: read
