@@ -290,8 +290,8 @@ impl Vm {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::super::{verify, Program};
+    use super::*;
 
     #[test]
     fn rejects_programs_over_configured_instruction_limit_before_execution() {
