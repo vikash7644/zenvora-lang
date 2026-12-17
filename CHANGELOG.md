@@ -1,8 +1,10 @@
 # Changelog
 
-Notable changes to Zenvora Lang are recorded here.
+Notable changes to QORVYNT Lang are recorded here.
 
 ## Unreleased
+
+- Add the native `qorvynt run <file.qv>` command and `qorvynt run --check <file.qv>` alias so developers can invoke the language CLI without Cargo's `run` wrapper. Existing direct-file invocation remains supported.
 
 - Fixed the browser playground's same-line `} otherwise {` parsing and function-call executor scope; added regression coverage for nested branches and recursive functions.
 - Main CI now packages the VS Code syntax-highlighting extension as a `.vsix` artifact and uploads it for manual installation; Marketplace publishing remains separate.
@@ -55,12 +57,12 @@ Notable changes to Zenvora Lang are recorded here.
 
 - Hardened block-store appends by independently executing each candidate against a verified tip-runtime cache before persistence; loading still rebuilds state by replaying the complete stored chain. Added regression coverage proving that state/receipt commitments from unrelated transactions are rejected without altering the stored tip. The verified cache avoids replaying the entire chain on every append.
 
-- Added `zv --new <project-name>` to create a safe starter project with a runnable `main.qv` and project README; existing paths are never overwritten. Added CLI dispatch and regression coverage.
+- Added `qorvynt --new <project-name>` to create a safe starter project with a runnable `main.qv` and project README; existing paths are never overwritten. Added CLI dispatch and regression coverage.
 - Documented the beginner starter-project workflow in the README.
 - Added DNA complement and GC-content helpers plus an integer atomic-mass summation helper, with input validation and regression tests.
 - Added checked integer mathematics helpers (`gcd`, `lcm`, `factorial`, `is_prime`, `fibonacci`, `pow_int`, `mean`) and introductory integer-only science formula helpers (`speed`, `force`, `kinetic_energy`, `density`, `molarity`, `bmi_x10`), with regression tests and `examples/science.qv`.
 
-- Added `zv --check <file.qv>` to compile source and relative imports without executing the program; added regression coverage for successful compile-only validation and syntax errors.
+- Added `qorvynt run --check <file.qv>` to compile source and relative imports without executing the program; added regression coverage for successful compile-only validation and syntax errors.
 
 - Rejected language keywords as variable, function, parameter, and contract-state identifiers, with regression coverage for declaration and function headers.
 

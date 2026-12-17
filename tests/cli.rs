@@ -5,6 +5,40 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 static NEXT_BYTECODE_TEST_ID: AtomicUsize = AtomicUsize::new(0);
 
 #[test]
+#[test]
+fn native_run_subcommand_executes_qv_source() {
+    let id = NEXT_BYTECODE_TEST_ID.fetch_add(1, Ordering::Relaxed);
+    let path = std::env::temp_dir().join(format!("qorvynt_native_run_{}_{}.qv", std::process::id(), id));
+    fs::write(&path, "define answer := 6 * 7\nshow answer\n").unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_qorvynt"))
+        .arg("run")
+        .arg(&path)
+        .output()
+        .unwrap();
+    let _ = fs::remove_file(path);
+
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout), "42\n");
+}
+
+#[test]
+fn native_run_subcommand_accepts_check_mode() {
+    let id = NEXT_BYTECODE_TEST_ID.fetch_add(1, Ordering::Relaxed);
+    let path = std::env::temp_dir().join(format!("qorvynt_native_check_{}_{}.qv", std::process::id(), id));
+    fs::write(&path, "show 42\n").unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_qorvynt"))
+        .arg("run")
+        .arg("--check")
+        .arg(&path)
+        .output()
+        .unwrap();
+    let _ = fs::remove_file(path);
+
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+}
+
 fn runs_arithmetic_program() {
     let path = std::env::temp_dir().join("qorvynt_lang_test.qv");
     fs::write(&path, "define a := 10\ndefine b := 20\nshow a + b * 2\n").unwrap();

@@ -108,7 +108,7 @@ Each archive includes the `qorvynt` CLI, README, and MIT license. These binaries
 The CLI can start a loopback-only HTTP service that uses the actual Rust compiler and VM (not the browser demo interpreter):
 
 ```sh
-cargo run -- --compiler-api
+qorvynt --compiler-api
 # listens on http://127.0.0.1:8787
 ```
 
@@ -127,31 +127,32 @@ curl -sS http://127.0.0.1:8787/compile-run \
 
 ## Build and run
 
-Requires Rust and Cargo (including on Android through Termux if the Rust toolchain is installed).
+Build the compiler once with the Rust toolchain, then use QORVYNT's own `run` command to execute `.qv` programs. End users of a prebuilt release do not need Cargo.
 
 ```sh
-cargo check
-cargo test
-cargo run -- --new my-first-project
-cargo run -- my-first-project/main.qv
-cargo run -- --check my-first-project/main.qv
-cargo run -- examples/hello.qv
-cargo run -- examples/loops.qv
-cargo run -- examples/functions.qv
-cargo run -- examples/booleans.qv
-cargo run -- examples/strings.qv
-cargo run -- examples/collections.qv
-cargo run -- examples/indexing.qv
-cargo run -- examples/stdlib.qv
-cargo run -- examples/science.qv
-cargo run -- examples/stdlib-strings.qv
-cargo run -- examples/contracts.qv
-cargo run -- examples/modules.qv
-cargo run -- --check examples/functions.qv
-cargo run -- --emit-bytecode examples/functions.qv functions.qvb
-cargo run -- --run-bytecode functions.qvb
-cargo run -- --version
-cargo run -- --help
+cargo build --release --bin qorvynt
+./target/release/qorvynt run examples/hello.qv
+./target/release/qorvynt run --check examples/hello.qv
+qorvynt --new my-first-project
+qorvynt run my-first-project/main.qv
+qorvynt run --check my-first-project/main.qv
+qorvynt run examples/hello.qv
+qorvynt run examples/loops.qv
+qorvynt run examples/functions.qv
+qorvynt run examples/booleans.qv
+qorvynt run examples/strings.qv
+qorvynt run examples/collections.qv
+qorvynt run examples/indexing.qv
+qorvynt run examples/stdlib.qv
+qorvynt run examples/science.qv
+qorvynt run examples/stdlib-strings.qv
+qorvynt run examples/contracts.qv
+qorvynt run examples/modules.qv
+qorvynt run --check examples/functions.qv
+qorvynt --emit-bytecode examples/functions.qv functions.qvb
+qorvynt --run-bytecode functions.qvb
+qorvynt --version
+qorvynt --help
 ```
 
 Expected example output:
@@ -168,22 +169,22 @@ Expected example output:
 The starter command creates a new folder with `main.qv` and a project `README.md`. It refuses to overwrite an existing path and validates the project name.
 
 ```sh
-cargo run -- --new my-first-project
-cargo run -- my-first-project/main.qv
-cargo run -- --check my-first-project/main.qv
+qorvynt --new my-first-project
+qorvynt run my-first-project/main.qv
+qorvynt run --check my-first-project/main.qv
 ```
 
-The generated program demonstrates variables, strings, arithmetic, arrays, and `sum`. When using a built release binary, the same commands are `qorvynt --new my-first-project`, `qorvynt my-first-project/main.qv`, and `qorvynt --check my-first-project/main.qv`.
+The generated program demonstrates variables, strings, arithmetic, arrays, and `sum`. When using a built release binary, the same commands are `qorvynt --new my-first-project`, `qorvynt run my-first-project/main.qv`, and `qorvynt run --check my-first-project/main.qv`.
 
 ## Beginner workflow: from idea to runnable project
 
 1. Create a project: `qorvynt --new my-project`.
 2. Open `my-project/main.qv` in any text editor and change the example.
-3. Compile-check it: `qorvynt --check my-project/main.qv`.
-4. Run it: `qorvynt my-project/main.qv`.
+3. Compile-check it: `qorvynt run --check my-project/main.qv`.
+4. Run it: `qorvynt run my-project/main.qv`.
 5. Keep a small runnable example for each new feature and add a regression test when changing the compiler or VM.
 
-During development from this repository, prefix each command with `cargo run --`. For example, `cargo run -- --new my-project`. A successful `--check` means the current compiler accepted the syntax; it does not guarantee that runtime operations will succeed. The current CLI is not yet a full package manager, IDE, debugger, or cross-platform installer.
+During development from this repository, invoke the built binary by path (for example, `./target/debug/qorvynt run my-project/main.qv`). A successful `--check` means the current compiler accepted the syntax; it does not guarantee that runtime operations will succeed. The current CLI is not yet a full package manager, IDE, debugger, or cross-platform installer.
 
 ## Automated regression tests
 
@@ -191,10 +192,10 @@ During development from this repository, prefix each command with `cargo run --`
 
 ## Compile-only validation
 
-Use `qorvynt --check <file.qv>` to load relative imports and compile the program without executing it. This catches syntax and compile-time errors without running application logic or its side effects. It is not a static type checker: many value-type errors are still detected at runtime.
+Use `qorvynt run --check <file.qv>` to load relative imports and compile the program without executing it. This catches syntax and compile-time errors without running application logic or its side effects. It is not a static type checker: many value-type errors are still detected at runtime.
 
 ```sh
-cargo run -- --check examples/functions.qv
+qorvynt run --check examples/functions.qv
 ```
 
 ## Local signed-chain development prototype
@@ -235,12 +236,12 @@ The runtime now includes checked integer helpers: `gcd`, `lcm`, `factorial` (0â€
 The compiler can write and run versioned stack-machine bytecode files:
 
 ```sh
-cargo run -- --emit-bytecode examples/functions.qv functions.qvb
-cargo run -- --run-bytecode functions.qvb
+qorvynt --emit-bytecode examples/functions.qv functions.qvb
+qorvynt --run-bytecode functions.qvb
 
 # Experimental opt-in v2 output:
-cargo run -- --emit-bytecode-v2 examples/functions.qv functions.qv2b
-cargo run -- --run-bytecode functions.qv2b
+qorvynt --emit-bytecode-v2 examples/functions.qv functions.qv2b
+qorvynt --run-bytecode functions.qv2b
 ```
 
 Version 1 remains the default and its serializer/loader behavior is unchanged. The experimental v2 format starts with `QORVYNT_BYTECODE 2` and includes explicit main/function regions, parameter names, and return-kind metadata. The v2 compiler emission path verifies the generated file before writing it; the loader verifies a v2 file again before passing its instructions to the VM. The verifier checks region boundaries, opcodes/operands, jumps, calls/argument counts, return kinds, stack underflow/joins, and main exit stack cleanliness. Both versions are bounded by bytecode-size, instruction-count, string-size, argument-count, call-depth, and operand-stack limits.
