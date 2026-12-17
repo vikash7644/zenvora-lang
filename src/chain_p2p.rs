@@ -17,6 +17,8 @@ use super::tx_pool::TransactionPool;
 
 const PROTOCOL_VERSION: u64 = 1;
 const MAX_FRAME_BYTES: usize = 16 * 1024 * 1024;
+// Bound one sync request so a malicious peer cannot force unbounded block downloads.
+const MAX_SYNC_BLOCKS: u64 = 1_024;
 const PEER_TIMEOUT: Duration = Duration::from_secs(5);
 
 pub fn serve(store_path: String, chain_id: u64, bind_ip: &str, port: u16) -> Result<(), String> {
@@ -84,6 +86,17 @@ fn serve_inner(
     Ok(())
 }
 
+fn ensure_sync_limit(local_height: u64, remote_height: u64) -> Result<(), String> {
+    let blocks_to_sync = remote_height.saturating_sub(local_height);
+    if blocks_to_sync > MAX_SYNC_BLOCKS {
+        return Err(format!(
+            "peer is {} blocks ahead; sync limit is {} blocks per request",
+            blocks_to_sync, MAX_SYNC_BLOCKS
+        ));
+    }
+    Ok(())
+}
+
 pub fn sync_from_peer(store_path: &str, chain_id: u64, peer: &str) -> Result<usize, String> {
     let peer_address: SocketAddr = peer.parse()
         .map_err(|_| "peer must be an IP:port socket address")?;
@@ -117,6 +130,7 @@ pub fn sync_from_peer(store_path: &str, chain_id: u64, peer: &str) -> Result<usi
     if remote_height < local_tip.header.height {
         return Err("peer is behind the local chain; rollback/fork choice is not implemented".into());
     }
+    ensure_sync_limit(local_tip.header.height, remote_height)?;
     if remote_height == local_tip.header.height {
         let remote_hash = status.get("tipHash").and_then(Value::as_str)
             .ok_or_else(|| "peer status has no tip hash".to_string())?;
@@ -1046,6 +1060,15 @@ mod tests {
         std::fs::remove_file(local_path).unwrap();
     }
 
+
+    #[test]
+    fn sync_limit_allows_bounded_ranges_and_rejects_unbounded_peer_heights() {
+        assert!(super::ensure_sync_limit(0, 1_024).is_ok());
+        assert!(super::ensure_sync_limit(100, 1_124).is_ok());
+        let error = super::ensure_sync_limit(0, 1_025).unwrap_err();
+        assert!(error.contains("sync limit is 1024 blocks"));
+        assert!(super::ensure_sync_limit(50, 49).is_ok());
+    }
 
     #[test]
     fn peer_frame_rejects_zero_and_oversized_lengths_before_reading_payload() {
