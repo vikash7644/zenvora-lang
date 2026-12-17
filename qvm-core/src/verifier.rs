@@ -51,7 +51,10 @@ pub fn verify(program: Program) -> VmResult<VerifiedProgram> {
         }
         if let Instruction::Call { target, .. } = instruction {
             if *target >= len {
-                return Err(VmError::InvalidJump { target: *target, length: len });
+                return Err(VmError::InvalidJump {
+                    target: *target,
+                    length: len,
+                });
             }
         }
     }

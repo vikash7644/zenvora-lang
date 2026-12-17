@@ -29,7 +29,10 @@ pub enum Instruction {
     Jump(usize),
     JumpIfFalse(usize),
     /// Call a function entry with the given number of arguments.
-    Call { target: usize, argument_count: usize },
+    Call {
+        target: usize,
+        argument_count: usize,
+    },
     /// Push an argument from the active call frame.
     Argument(usize),
     /// Return the top operand-stack value to the caller.

@@ -245,12 +245,14 @@ fn binary_artifact_rejects_invalid_utf8_and_duplicate_map_keys() {
     assert!(qorvynt_qvm_core::decode_program(&duplicate_keys).is_err());
 }
 
-
 #[test]
 fn calls_function_with_argument_and_returns_value() {
     let p = Program::new(vec![
         I::Constant(Value::Int(41)),
-        I::Call { target: 4, argument_count: 1 },
+        I::Call {
+            target: 4,
+            argument_count: 1,
+        },
         I::Print,
         I::Halt,
         I::Argument(0),
@@ -266,12 +268,18 @@ fn calls_function_with_argument_and_returns_value() {
 fn nested_function_calls_restore_the_caller_operand_stack() {
     let p = Program::new(vec![
         I::Constant(Value::Int(40)),
-        I::Call { target: 5, argument_count: 1 },
+        I::Call {
+            target: 5,
+            argument_count: 1,
+        },
         I::Print,
         I::Halt,
         I::Halt,
         I::Argument(0),
-        I::Call { target: 10, argument_count: 1 },
+        I::Call {
+            target: 10,
+            argument_count: 1,
+        },
         I::Return,
         I::Halt,
         I::Halt,
@@ -289,20 +297,32 @@ fn rejects_return_without_active_call_frame() {
     let p = Program::new(vec![I::Constant(Value::Int(1)), I::Return]);
     // A top-level Return is structurally valid as a terminator but invalid at runtime.
     let error = Vm::default().execute(&verify(p).unwrap()).unwrap_err();
-    assert!(matches!(error, qorvynt_qvm_core::VmError::InvalidProgram(_)));
+    assert!(matches!(
+        error,
+        qorvynt_qvm_core::VmError::InvalidProgram(_)
+    ));
 }
 
 #[test]
 fn rejects_calls_beyond_the_configured_call_depth() {
     let p = Program::new(vec![
-        I::Call { target: 2, argument_count: 0 },
+        I::Call {
+            target: 2,
+            argument_count: 0,
+        },
         I::Halt,
         I::Call { target: 2, argument_count: 0 },
     ]);
     let mut limits = qorvynt_qvm_core::Limits::default();
     limits.max_call_depth = 2;
     let error = Vm::new(limits).execute(&verify(p).unwrap()).unwrap_err();
-    assert!(matches!(error, qorvynt_qvm_core::VmError::ResourceLimit { resource: "call depth", limit: 2 }));
+    assert!(matches!(
+        error,
+        qorvynt_qvm_core::VmError::ResourceLimit {
+            resource: "call depth",
+            limit: 2
+        }
+    ));
 }
 
 #[test]
@@ -318,18 +338,29 @@ fn call_instructions_round_trip_through_binary_artifacts() {
     let bytes = qorvynt_qvm_core::encode_program(&p).unwrap();
     let decoded = qorvynt_qvm_core::decode_program(&bytes).unwrap();
     assert_eq!(decoded, p);
-    assert_eq!(Vm::default().execute(&verify(decoded).unwrap()).unwrap().output, vec!["9"]);
+    assert_eq!(
+        Vm::default()
+            .execute(&verify(decoded).unwrap())
+            .unwrap()
+            .output,
+        vec!["9"]
+    );
 }
-
 
 #[test]
 fn verifier_checks_callee_stack_from_an_empty_activation_stack() {
     let p = Program::new(vec![
-        I::Call { target: 3, argument_count: 0 },
+        I::Call {
+            target: 3,
+            argument_count: 0,
+        },
         I::Halt,
         I::Halt,
         I::Pop,
         I::Return,
     ]);
-    assert!(verify(p).is_err(), "callee must not inherit caller operand values");
+    assert!(
+        verify(p).is_err(),
+        "callee must not inherit caller operand values"
+    );
 }

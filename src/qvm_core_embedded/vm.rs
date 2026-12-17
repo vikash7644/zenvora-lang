@@ -75,10 +75,17 @@ impl Vm {
                         .last()
                         .and_then(|args| args.get(*index))
                         .cloned()
-                        .ok_or_else(|| VmError::InvalidProgram(format!("argument index {index} is unavailable")))?;
+                        .ok_or_else(|| {
+                            VmError::InvalidProgram(format!(
+                                "argument index {index} is unavailable"
+                            ))
+                        })?;
                     stack.push(value, &self.limits, current)?;
                 }
-                Instruction::Call { target, argument_count } => {
+                Instruction::Call {
+                    target,
+                    argument_count,
+                } => {
                     let mut args = Vec::with_capacity(*argument_count);
                     for _ in 0..*argument_count {
                         args.push(stack.pop(current)?);
@@ -99,7 +106,9 @@ impl Vm {
                     let result = stack.pop(current)?;
                     let frame = calls.pop()?;
                     env.leave_scope()?;
-                    call_arguments.pop().ok_or_else(|| VmError::InvalidProgram("call arguments missing during return".into()))?;
+                    call_arguments.pop().ok_or_else(|| {
+                        VmError::InvalidProgram("call arguments missing during return".into())
+                    })?;
                     stack.truncate(frame.stack_base);
                     stack.push(result, &self.limits, current)?;
                     ip = frame.return_ip;
