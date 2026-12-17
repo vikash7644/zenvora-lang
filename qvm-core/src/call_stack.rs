@@ -1,4 +1,5 @@
 use super::{
+    environment::Environment,
     error::{VmError, VmResult},
     limits::Limits,
 };
@@ -14,6 +15,7 @@ pub struct CallFrame {
     pub stack_base: usize,
     pub local_base: usize,
     pub argument_count: usize,
+    pub caller_environment: Environment,
 }
 
 /// Bounded last-in-first-out storage for nested function activations.
