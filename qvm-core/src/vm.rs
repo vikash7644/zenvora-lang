@@ -1,4 +1,5 @@
 use super::{
+    call_stack::{CallFrame, CallStack},
     environment::Environment,
     error::{VmError, VmResult},
     gas::GasMeter,
@@ -42,6 +43,7 @@ impl Vm {
         }
         let mut stack = ValueStack::new();
         let mut env = Environment::new();
+        let mut calls = CallStack::new(&self.limits);
         let mut output = Vec::new();
         let mut gas = GasMeter::new(self.limits.max_gas);
         let mut ip = program.program().entry;
@@ -315,6 +317,47 @@ impl Vm {
                     if value {
                         ip = *target;
                     }
+                }
+                Instruction::Call { target, params, arg_count, .. } => {
+                    if *arg_count != params.len() || *arg_count > self.limits.max_variables {
+                        return Err(VmError::InvalidProgram("invalid function argument count".into()));
+                    }
+                    let mut arguments = Vec::with_capacity(*arg_count);
+                    for _ in 0..*arg_count {
+                        arguments.push(stack.pop(current)?);
+                    }
+                    arguments.reverse();
+                    let caller_environment = env.clone();
+                    let stack_base = stack.len();
+                    let frame = CallFrame {
+                        return_ip: ip,
+                        stack_base,
+                        local_base: env.len(),
+                        argument_count: *arg_count,
+                        caller_environment,
+                    };
+                    calls.push(frame)?;
+                    env = Environment::new();
+                    for (name, value) in params.iter().zip(arguments) {
+                        env.declare(name.clone(), value, &self.limits)?;
+                    }
+                    ip = *target;
+                    continue;
+                }
+                Instruction::Return | Instruction::ReturnValue => {
+                    let return_value = if matches!(&code[current], Instruction::ReturnValue) {
+                        Some(stack.pop(current)?)
+                    } else {
+                        None
+                    };
+                    let frame = calls.pop()?;
+                    stack.truncate(frame.stack_base);
+                    env = frame.caller_environment;
+                    ip = frame.return_ip;
+                    if let Some(value) = return_value {
+                        stack.push(value, &self.limits, current)?;
+                    }
+                    continue;
                 }
                 Instruction::Print => {
                     let value = stack.pop(current)?;
