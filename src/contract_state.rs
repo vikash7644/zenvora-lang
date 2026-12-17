@@ -136,16 +136,18 @@ impl ContractState {
         let mut temp_name = file_name.to_os_string();
         temp_name.push(format!(".tmp-{}", std::process::id()));
         let temp_path = path.with_file_name(temp_name);
+        let mut created_temp = false;
         let result = (|| {
             let mut file = std::fs::OpenOptions::new()
                 .write(true).create_new(true).open(&temp_path)
                 .map_err(|e| format!("cannot create temporary snapshot: {e}"))?;
+            created_temp = true;
             file.write_all(&bytes).map_err(|e| format!("cannot write snapshot: {e}"))?;
             file.sync_all().map_err(|e| format!("cannot sync snapshot: {e}"))?;
             std::fs::rename(&temp_path, path).map_err(|e| format!("cannot atomically install snapshot: {e}"))?;
             Ok(())
         })();
-        if result.is_err() { let _ = std::fs::remove_file(&temp_path); }
+        if result.is_err() && created_temp { let _ = std::fs::remove_file(&temp_path); }
         result
     }
 
