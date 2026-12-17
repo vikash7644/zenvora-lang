@@ -52,12 +52,16 @@ fn serve_inner(
                 let _ = stream.set_write_timeout(Some(READ_TIMEOUT));
                 match read_http_body(&mut stream) {
                     Ok(body) => {
+                        let notification = is_json_rpc_notification(&body);
                         let response = handle_json_rpc_with_pool(
                             &body, &store_path, chain_id, pool_path.as_deref(),
                         ).to_string();
-                        if let Err(error) = write_http_response(&mut stream, "200 OK", &response) {
-                            // A client that disconnects while reading must not stop the RPC listener.
-                            eprintln!("RPC response write failed: {error}");
+                        // JSON-RPC 2.0 notifications are processed but never receive a response.
+                        if !notification {
+                            if let Err(error) = write_http_response(&mut stream, "200 OK", &response) {
+                                // A client that disconnects while reading must not stop the RPC listener.
+                                eprintln!("RPC response write failed: {error}");
+                            }
                         }
                     }
                     Err(error) => {
@@ -76,6 +80,15 @@ fn serve_inner(
         }
     }
     Ok(())
+}
+
+/// A JSON-RPC notification is an object request that omits the `id` member.
+/// Invalid JSON and non-object payloads are not classified as notifications.
+fn is_json_rpc_notification(body: &[u8]) -> bool {
+    serde_json::from_slice::<Value>(body)
+        .ok()
+        .and_then(|request| request.as_object().map(|object| !object.contains_key("id")))
+        .unwrap_or(false)
 }
 
 fn read_http_body(stream: &mut TcpStream) -> Result<Vec<u8>, String> {
@@ -510,6 +523,15 @@ mod tests {
         assert_eq!(response["error"]["code"], -32602);
         assert_eq!(response["id"], 10);
         std::fs::remove_file(cleanup_path).unwrap();
+    }
+
+    #[test]
+    fn json_rpc_notification_detection_requires_object_without_id() {
+        assert!(super::is_json_rpc_notification(br#"{"jsonrpc":"2.0","method":"ping"}"#));
+        assert!(!super::is_json_rpc_notification(br#"{"jsonrpc":"2.0","method":"ping","id":null}"#));
+        assert!(!super::is_json_rpc_notification(br#"{"jsonrpc":"2.0","method":"ping","id":7}"#));
+        assert!(!super::is_json_rpc_notification(b"[]"));
+        assert!(!super::is_json_rpc_notification(b"not-json"));
     }
 
     #[test]
