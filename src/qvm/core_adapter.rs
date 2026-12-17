@@ -11,14 +11,6 @@ use super::Op;
 use super::qvm_core::{verify, Instruction, Program, Value, Vm};
 
 pub(super) fn execute(code: &[Op]) -> Result<Option<Vec<String>>, String> {
-    // Legacy string addition is concatenation; the core currently performs
-    // checked integer addition only.
-    if code.iter().any(|op| matches!(op, Op::PushString(_)))
-        && code.iter().any(|op| matches!(op, Op::Add))
-    {
-        return Ok(None);
-    }
-
     let mut function_params = BTreeMap::<usize, Vec<String>>::new();
     for op in code {
         if let Op::CallTarget { target, params, arg_count } = op {
@@ -216,14 +208,21 @@ mod tests {
     }
 
     #[test]
-    fn leaves_string_concatenation_on_legacy_executor() {
+    fn executes_string_concatenation_in_standalone_core() {
         let code = vec![
             Op::PushString("qor".into()),
             Op::PushString("vynt".into()),
             Op::Add,
             Op::Print,
         ];
-        assert_eq!(execute(&code).unwrap(), None);
+        assert_eq!(execute(&code).unwrap(), Some(vec!["qorvynt".to_string()]));
+    }
+
+    #[test]
+    fn executes_compiled_string_concatenation_through_qvm_core() {
+        let source = "show \"QOR\" + \"VYNT\"\\n";
+        let (code, _layout) = crate::compile_with_layout(source).expect("source should compile");
+        assert_eq!(execute(&code).unwrap(), Some(vec!["QORVYNT".to_string()]));
     }
 
     #[test]
