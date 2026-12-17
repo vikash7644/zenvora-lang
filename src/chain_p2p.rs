@@ -151,7 +151,6 @@ fn replace_file_atomically(source: &std::path::Path, destination: &std::path::Pa
     #[cfg(windows)]
     {
         use std::os::windows::ffi::OsStrExt;
-        use std::ptr;
         #[link(name = "kernel32")]
         extern "system" {
             fn MoveFileExW(existing_name: *const u16, new_name: *const u16, flags: u32) -> i32;
@@ -165,7 +164,6 @@ fn replace_file_atomically(source: &std::path::Path, destination: &std::path::Pa
         if succeeded == 0 {
             return Err(std::io::Error::last_os_error().to_string());
         }
-        let _ = ptr::null::<u16>(); // keep the FFI block free of platform-specific helpers.
         Ok(())
     }
     #[cfg(not(windows))]
