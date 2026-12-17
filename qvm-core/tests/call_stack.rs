@@ -1,4 +1,4 @@
-use qorvynt_qvm_core::{CallFrame, CallStack, Limits, VmError};
+use qorvynt_qvm_core::{CallFrame, CallStack, Environment, Limits, VmError};
 
 fn frame(return_ip: usize) -> CallFrame {
     CallFrame {
@@ -6,6 +6,7 @@ fn frame(return_ip: usize) -> CallFrame {
         stack_base: return_ip + 10,
         local_base: return_ip + 20,
         argument_count: 2,
+        caller_environment: Environment::new(),
     }
 }
 
