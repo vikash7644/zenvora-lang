@@ -32,6 +32,9 @@ pub enum Instruction {
     JumpIfFalseKeep(usize),
     /// Branch when the top value is true, retaining it on either path.
     JumpIfTrueKeep(usize),
+    Call { target: usize, params: Vec<String>, arg_count: usize, returns_value: bool },
+    Return,
+    ReturnValue,
     Print,
     Halt,
 }
