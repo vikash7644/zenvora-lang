@@ -300,7 +300,9 @@ impl Vm {
                             ip: current,
                         });
                     };
-                    if !value { ip = *target; }
+                    if !value {
+                        ip = *target;
+                    }
                 }
                 Instruction::JumpIfTrueKeep(target) => {
                     let Some(value) = stack.peek(current)?.as_bool() else {
