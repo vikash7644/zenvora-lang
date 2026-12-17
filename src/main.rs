@@ -2566,14 +2566,34 @@ fn write_contract_artifact(source_path: &str, output_path: &str) -> Result<(), S
     let artifact = contract_abi_and_artifact(&source)?;
     let json = serde_json::to_string_pretty(&artifact)
         .map_err(|error| format!("cannot encode contract artifact: {error}"))?;
-    let temp_path = format!("{output_path}.tmp");
-    fs::write(&temp_path, format!("{json}\n"))
-        .map_err(|error| format!("cannot write temporary artifact: {error}"))?;
-    fs::rename(&temp_path, output_path)
-        .map_err(|error| {
-            let _ = fs::remove_file(&temp_path);
-            format!("cannot install artifact at {output_path}: {error}")
-        })
+    write_contract_artifact_atomically(Path::new(output_path), format!("{json}\n").as_bytes())
+}
+
+fn write_contract_artifact_atomically(output_path: &Path, bytes: &[u8]) -> Result<(), String> {
+    use std::io::Write;
+    let file_name = output_path.file_name()
+        .ok_or_else(|| "contract artifact output path must name a file".to_string())?;
+    let mut temp_name = file_name.to_os_string();
+    temp_name.push(format!(".qorvynt-artifact-tmp-{}", std::process::id()));
+    let temp_path = output_path.with_file_name(temp_name);
+    let mut created_temp = false;
+    let result = (|| -> Result<(), String> {
+        let mut file = fs::OpenOptions::new()
+            .write(true).create_new(true).open(&temp_path)
+            .map_err(|error| format!("cannot create exclusive contract artifact temp file: {error}"))?;
+        created_temp = true;
+        file.write_all(bytes)
+            .map_err(|error| format!("cannot write temporary artifact: {error}"))?;
+        file.sync_all()
+            .map_err(|error| format!("cannot sync temporary artifact: {error}"))?;
+        fs::rename(&temp_path, output_path)
+            .map_err(|error| format!("cannot install artifact at {}: {error}", output_path.display()))?;
+        Ok(())
+    })();
+    if result.is_err() && created_temp {
+        let _ = fs::remove_file(&temp_path);
+    }
+    result
 }
 
 fn plan_required_string<'a>(value: &'a serde_json::Value, key: &str) -> Result<&'a str, String> {
@@ -4080,6 +4100,21 @@ fn main() {
 mod tests {
     use super::{compile, compile_core, lex, read_chain_key, run_chain_command, run_with_output, Op};
     use ed25519_dalek::Signer;
+
+    #[test]
+    fn failed_artifact_write_preserves_preexisting_temp_file() {
+        use std::time::{SystemTime, UNIX_EPOCH};
+        let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let path = std::env::temp_dir().join(format!("qorvynt-artifact-safe-{}-{nonce}.json", std::process::id()));
+        let mut temp_name = path.file_name().unwrap().to_os_string();
+        temp_name.push(format!(".qorvynt-artifact-tmp-{}", std::process::id()));
+        let temp_path = path.with_file_name(temp_name);
+        std::fs::write(&temp_path, b"keep-me").unwrap();
+        let result = super::write_contract_artifact_atomically(&path, b"new-data");
+        assert!(result.is_err());
+        assert_eq!(std::fs::read(&temp_path).unwrap(), b"keep-me");
+        let _ = std::fs::remove_file(temp_path);
+    }
 
     #[test]
     fn local_signed_chain_cli_keygen_transfer_and_replay_work_end_to_end() {

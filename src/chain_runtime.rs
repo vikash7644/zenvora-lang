@@ -190,10 +190,17 @@ impl ChainRuntime {
         if self.genesis_balances.len() > MAX_ACCOUNTS || self.receipts.len() > MAX_RECEIPTS {
             return Err("ledger exceeds configured account or receipt limit".into());
         }
-        let temp_path = path.with_extension("zvr.tmp");
+        let file_name = path.file_name()
+            .ok_or_else(|| "ledger path must name a file".to_string())?;
+        let mut temp_name = file_name.to_os_string();
+        temp_name.push(format!(".tmp-{}", std::process::id()));
+        let temp_path = path.with_file_name(temp_name);
+        let mut temp_created = false;
         let write_result = (|| -> Result<(), String> {
-            let mut file = std::fs::File::create(&temp_path)
-                .map_err(|e| format!("cannot create ledger temp file: {e}"))?;
+            let mut file = std::fs::OpenOptions::new()
+                .write(true).create_new(true).open(&temp_path)
+                .map_err(|e| format!("cannot create exclusive ledger temp file: {e}"))?;
+            temp_created = true;
             writeln!(file, "{LEDGER_VERSION}").map_err(|e| format!("cannot write ledger: {e}"))?;
             for (address, balance) in &self.genesis_balances {
                 writeln!(file, "G\t{address}\t{balance}")
@@ -217,7 +224,7 @@ impl ChainRuntime {
                 .map_err(|e| format!("cannot replace ledger file: {e}"))?;
             Ok(())
         })();
-        if write_result.is_err() {
+        if write_result.is_err() && temp_created {
             let _ = std::fs::remove_file(&temp_path);
         }
         write_result
@@ -531,6 +538,21 @@ mod tests {
     use super::ChainRuntime;
     use super::super::chain_protocol::{address_from_public_key, TransactionV1};
     use ed25519_dalek::{Signer, SigningKey};
+
+    #[test]
+    fn failed_ledger_save_preserves_preexisting_temp_file() {
+        use std::time::{SystemTime, UNIX_EPOCH};
+        let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let path = std::env::temp_dir().join(format!("qorvynt-ledger-safe-{}-{nonce}.bin", std::process::id()));
+        let mut temp_name = path.file_name().unwrap().to_os_string();
+        temp_name.push(format!(".tmp-{}", std::process::id()));
+        let temp_path = path.with_file_name(temp_name);
+        std::fs::write(&temp_path, b"keep-me").unwrap();
+        let result = ChainRuntime::new().save_to_file(&path);
+        assert!(result.is_err());
+        assert_eq!(std::fs::read(&temp_path).unwrap(), b"keep-me");
+        let _ = std::fs::remove_file(temp_path);
+    }
 
     fn funded_runtime() -> ChainRuntime {
         let mut runtime = ChainRuntime::new();
