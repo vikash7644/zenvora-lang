@@ -107,7 +107,7 @@ pub fn verify(program: Program) -> VmResult<VerifiedProgram> {
                 Some(previous) if previous == successor_depth => {}
                 Some(previous) => {
                     return Err(VmError::InvalidProgram(format!(
-                        "incompatible stack depths at control-flow merge {successor}:                          {previous} and {depth}"
+                        "incompatible stack depths at control-flow merge {successor}:                          {previous} and {successor_depth}"
                     )));
                 }
             }
