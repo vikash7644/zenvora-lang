@@ -42,6 +42,12 @@ pub fn verify(program: Program) -> VmResult<VerifiedProgram> {
             | Instruction::JumpIfFalse(t)
             | Instruction::JumpIfFalseKeep(t)
             | Instruction::JumpIfTrueKeep(t) => Some(*t),
+            Instruction::Call { target, params, arg_count, .. } => {
+                if target >= &len || params.len() != *arg_count {
+                    return Err(VmError::InvalidProgram("invalid function call target or argument metadata".into()));
+                }
+                None
+            }
             _ => None,
         };
         if let Some(target) = target {
@@ -75,7 +81,7 @@ pub fn verify(program: Program) -> VmResult<VerifiedProgram> {
 
         let mut successors = [None, None];
         match instruction {
-            Instruction::Halt => {}
+            Instruction::Halt | Instruction::Return | Instruction::ReturnValue => {}
             Instruction::Jump(target) => successors[0] = Some(*target),
             Instruction::JumpIfFalse(target)
             | Instruction::JumpIfFalseKeep(target)
@@ -134,6 +140,8 @@ fn stack_effect(instruction: &Instruction) -> (usize, usize, usize) {
         | Instruction::Index => (2, 2, 1),
         Instruction::MakeArray(count) => (*count, *count, 1),
         Instruction::SetIndex => (3, 3, 0),
-        Instruction::Jump(_) | Instruction::Halt => (0, 0, 0),
+        Instruction::Call { arg_count, returns_value, .. } => (*arg_count, *arg_count, usize::from(*returns_value)),
+        Instruction::ReturnValue => (1, 1, 0),
+        Instruction::Jump(_) | Instruction::Halt | Instruction::Return => (0, 0, 0),
     }
 }
