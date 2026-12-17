@@ -5,7 +5,7 @@ use super::{
 };
 use std::collections::BTreeMap;
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Environment {
     values: BTreeMap<String, Value>,
 }
