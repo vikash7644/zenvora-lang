@@ -780,8 +780,8 @@ token GOLD {
         let mut ledger = super::super::qur_runtime::QurLedger::from_manifest(&manifest).unwrap();
         ledger.transfer("GOLD", "genesis", "dao_community", 100).unwrap();
         let mut state = ContractState::new();
-        create_treasury_proposal(&mut state, "community", "tokenpay1", "founder",
-            "Contributor payout", "contributor", 40, 1, 5, 30_000).unwrap();
+        create_treasury_token_proposal(&mut state, "community", "tokenpay1", "founder",
+            "Contributor payout", "contributor", 40, 1, 5, "GOLD", 30_000).unwrap();
         let key = SigningKey::from_bytes(&[21u8; 32]);
         let message = vote_signing_message("community", "tokenpay1", VoteChoice::Yes).unwrap();
         let signature = key.sign(&message);
@@ -790,6 +790,10 @@ token GOLD {
         finalize_proposal_at_height(&mut state, "community", "tokenpay1", 100, 30_000).unwrap();
         let before_state = state.state_root();
         let before_ledger = ledger.state_root();
+        assert!(execute_treasury_token_proposal(&mut state, &mut ledger, "community", "tokenpay1",
+            "SILVER", 105, 50_000).is_err());
+        assert_eq!(state.state_root(), before_state);
+        assert_eq!(ledger.state_root(), before_ledger);
         assert!(execute_treasury_token_proposal(&mut state, &mut ledger, "community", "tokenpay1",
             "GOLD", 104, 50_000).is_err());
         assert_eq!(state.state_root(), before_state);
