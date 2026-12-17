@@ -74,10 +74,17 @@ impl TransactionPool {
 
     pub fn save_to_file(&self, path: impl AsRef<std::path::Path>) -> Result<(), String> {
         let path = path.as_ref();
-        let temporary = path.with_extension("zpool.tmp");
+        let file_name = path.file_name()
+            .ok_or_else(|| "transaction-pool path must name a file".to_string())?;
+        let mut temporary_name = file_name.to_os_string();
+        temporary_name.push(format!(".zpool-tmp-{}", std::process::id()));
+        let temporary = path.with_file_name(temporary_name);
+        let mut created_temporary = false;
         let result = (|| -> Result<(), String> {
-            let mut file = std::fs::File::create(&temporary)
-                .map_err(|error| format!("cannot create pool temporary file: {error}"))?;
+            let mut file = std::fs::OpenOptions::new()
+                .write(true).create_new(true).open(&temporary)
+                .map_err(|error| format!("cannot create exclusive pool temporary file: {error}"))?;
+            created_temporary = true;
             writeln!(file, "{POOL_VERSION}").map_err(|error| format!("cannot write pool: {error}"))?;
             writeln!(file, "C\t{}", self.chain_id).map_err(|error| format!("cannot write pool chain ID: {error}"))?;
             writeln!(file, "H\t{}", self.next_height).map_err(|error| format!("cannot write pool height: {error}"))?;
@@ -95,7 +102,7 @@ impl TransactionPool {
                 .map_err(|error| format!("cannot replace transaction pool: {error}"))?;
             Ok(())
         })();
-        if result.is_err() {
+        if result.is_err() && created_temporary {
             let _ = std::fs::remove_file(&temporary);
         }
         result
