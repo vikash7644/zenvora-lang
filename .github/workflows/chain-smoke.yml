@@ -6,6 +6,7 @@ on:
       - "src/chain_*.rs"
       - "src/block_store.rs"
       - "src/main.rs"
+      - "src/bin/check_node_rpc.rs"
       - "scripts/check_rpc.sh"
       - "scripts/verify_chain_store.sh"
       - "Cargo.toml"
