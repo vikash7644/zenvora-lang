@@ -311,7 +311,10 @@ fn rejects_calls_beyond_the_configured_call_depth() {
             argument_count: 0,
         },
         I::Halt,
-        I::Call { target: 2, argument_count: 0 },
+        I::Call {
+            target: 2,
+            argument_count: 0,
+        },
     ]);
     let mut limits = qorvynt_qvm_core::Limits::default();
     limits.max_call_depth = 2;
@@ -329,7 +332,10 @@ fn rejects_calls_beyond_the_configured_call_depth() {
 fn call_instructions_round_trip_through_binary_artifacts() {
     let p = Program::new(vec![
         I::Constant(Value::Int(9)),
-        I::Call { target: 4, argument_count: 1 },
+        I::Call {
+            target: 4,
+            argument_count: 1,
+        },
         I::Print,
         I::Halt,
         I::Argument(0),
