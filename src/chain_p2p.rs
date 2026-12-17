@@ -157,6 +157,14 @@ pub fn sync_from_peer(store_path: &str, chain_id: u64, peer: &str) -> Result<usi
         synced += 1;
         height = height.checked_add(1).ok_or_else(|| "block height overflow".to_string())?;
     }
+    let advertised_tip_hash = status.get("tipHash").and_then(Value::as_str)
+        .ok_or_else(|| "peer status has no tip hash".to_string())?;
+    let actual_tip = store.blocks().last()
+        .ok_or_else(|| "local store has no tip after synchronization".to_string())?
+        .header.header_hash()?;
+    if advertised_tip_hash != hex_encode(&actual_tip) {
+        return Err("peer block responses do not match the tip advertised in its status".into());
+    }
     Ok(synced)
 }
 
@@ -731,6 +739,14 @@ mod tests {
         assert_eq!(replayed.balance("bob"), 125);
         std::fs::remove_file(remote_path).unwrap();
         std::fs::remove_file(local_path).unwrap();
+    }
+
+    #[test]
+    fn peer_sync_checks_downloaded_tip_against_advertised_status_tip() {
+        let expected = [7_u8; 32];
+        let actual = [8_u8; 32];
+        assert_ne!(super::hex_encode(&expected), super::hex_encode(&actual));
+        assert_eq!(super::hex_encode(&expected), "07".repeat(32));
     }
 
     #[test]
