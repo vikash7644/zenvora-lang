@@ -49,6 +49,11 @@ pub fn verify(program: Program) -> VmResult<VerifiedProgram> {
                 });
             }
         }
+        if let Instruction::Call { target, .. } = instruction {
+            if *target >= len {
+                return Err(VmError::InvalidJump { target: *target, length: len });
+            }
+        }
     }
 
     let mut incoming = vec![None; len];
@@ -73,8 +78,12 @@ pub fn verify(program: Program) -> VmResult<VerifiedProgram> {
 
         let mut successors = [None, None];
         match instruction {
-            Instruction::Halt => {}
+            Instruction::Halt | Instruction::Return => {}
             Instruction::Jump(target) => successors[0] = Some(*target),
+            Instruction::Call { target, .. } => {
+                successors[0] = Some(*target);
+                successors[1] = Some(ip + 1);
+            }
             Instruction::JumpIfFalse(target) => {
                 successors[0] = Some(*target);
                 successors[1] = Some(ip + 1);
@@ -108,7 +117,7 @@ pub fn verify(program: Program) -> VmResult<VerifiedProgram> {
 /// Returns (minimum required, values popped, values pushed).
 fn stack_effect(instruction: &Instruction) -> (usize, usize, usize) {
     match instruction {
-        Instruction::Constant(_) | Instruction::Load(_) => (0, 0, 1),
+        Instruction::Constant(_) | Instruction::Load(_) | Instruction::Argument(_) => (0, 0, 1),
         Instruction::Declare(_)
         | Instruction::Store(_)
         | Instruction::Pop
@@ -132,6 +141,8 @@ fn stack_effect(instruction: &Instruction) -> (usize, usize, usize) {
         | Instruction::Index => (2, 2, 1),
         Instruction::MakeArray(count) => (*count, *count, 1),
         Instruction::SetIndex => (3, 3, 0),
+        Instruction::Call { argument_count, .. } => (*argument_count, *argument_count, 1),
+        Instruction::Return => (1, 1, 0),
         Instruction::Jump(_) | Instruction::Halt => (0, 0, 0),
     }
 }

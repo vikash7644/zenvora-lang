@@ -1,4 +1,5 @@
 use super::{
+    call_stack::{CallFrame, CallStack},
     environment::Environment,
     error::{VmError, VmResult},
     gas::GasMeter,
@@ -42,6 +43,8 @@ impl Vm {
         }
         let mut stack = ValueStack::new();
         let mut env = Environment::new();
+        let mut calls = CallStack::new(&self.limits);
+        let mut call_arguments: Vec<Vec<Value>> = Vec::new();
         let mut output = Vec::new();
         let mut gas = GasMeter::new(self.limits.max_gas);
         let mut ip = program.program().entry;
@@ -67,6 +70,40 @@ impl Vm {
                     &self.limits,
                     current,
                 )?,
+                Instruction::Argument(index) => {
+                    let value = call_arguments
+                        .last()
+                        .and_then(|args| args.get(*index))
+                        .cloned()
+                        .ok_or_else(|| VmError::InvalidProgram(format!("argument index {index} is unavailable")))?;
+                    stack.push(value, &self.limits, current)?;
+                }
+                Instruction::Call { target, argument_count } => {
+                    let mut args = Vec::with_capacity(*argument_count);
+                    for _ in 0..*argument_count {
+                        args.push(stack.pop(current)?);
+                    }
+                    args.reverse();
+                    let stack_base = stack.len();
+                    calls.push(CallFrame {
+                        return_ip: ip,
+                        stack_base,
+                        local_base: env.len(),
+                        argument_count: *argument_count,
+                    })?;
+                    call_arguments.push(args);
+                    env.enter_scope();
+                    ip = *target;
+                }
+                Instruction::Return => {
+                    let result = stack.pop(current)?;
+                    let frame = calls.pop()?;
+                    env.leave_scope()?;
+                    call_arguments.pop().ok_or_else(|| VmError::InvalidProgram("call arguments missing during return".into()))?;
+                    stack.truncate(frame.stack_base);
+                    stack.push(result, &self.limits, current)?;
+                    ip = frame.return_ip;
+                }
                 Instruction::Declare(name) => {
                     let value = stack.pop(current)?;
                     env.declare(name.clone(), value, &self.limits)?;
