@@ -100,12 +100,11 @@ mod tests {
             Op::Push(41),
             Op::CallTarget { target: 4, params: vec!["value".into()], arg_count: 1 },
             Op::Print,
-            Op::Jump(9),
+            Op::Jump(8),
             Op::Load("value".into()),
             Op::Push(1),
             Op::Add,
             Op::ReturnValue,
-            Op::Halt,
         ];
         assert_eq!(execute(&code).unwrap(), Some(vec!["42".to_string()]));
     }
