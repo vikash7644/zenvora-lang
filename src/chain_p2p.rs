@@ -84,6 +84,13 @@ fn serve_inner(
     Ok(())
 }
 
+fn verify_advertised_tip_hash(actual_tip_hash: &[u8], advertised_tip_hash: &str) -> Result<(), String> {
+    if advertised_tip_hash != hex_encode(actual_tip_hash) {
+        return Err("peer block responses do not match the tip advertised in its status".into());
+    }
+    Ok(())
+}
+
 pub fn sync_from_peer(store_path: &str, chain_id: u64, peer: &str) -> Result<usize, String> {
     let peer_address: SocketAddr = peer.parse()
         .map_err(|_| "peer must be an IP:port socket address")?;
@@ -162,9 +169,7 @@ pub fn sync_from_peer(store_path: &str, chain_id: u64, peer: &str) -> Result<usi
     let actual_tip = store.blocks().last()
         .ok_or_else(|| "local store has no tip after synchronization".to_string())?
         .header.header_hash()?;
-    if advertised_tip_hash != hex_encode(&actual_tip) {
-        return Err("peer block responses do not match the tip advertised in its status".into());
-    }
+    verify_advertised_tip_hash(&actual_tip, advertised_tip_hash)?;
     Ok(synced)
 }
 
@@ -745,8 +750,9 @@ mod tests {
     fn peer_sync_checks_downloaded_tip_against_advertised_status_tip() {
         let expected = [7_u8; 32];
         let actual = [8_u8; 32];
-        assert_ne!(super::hex_encode(&expected), super::hex_encode(&actual));
-        assert_eq!(super::hex_encode(&expected), "07".repeat(32));
+        assert!(super::verify_advertised_tip_hash(&expected, &super::hex_encode(&expected)).is_ok());
+        let error = super::verify_advertised_tip_hash(&actual, &super::hex_encode(&expected)).unwrap_err();
+        assert!(error.contains("do not match the tip advertised"));
     }
 
     #[test]
