@@ -370,3 +370,48 @@ fn verifier_checks_callee_stack_from_an_empty_activation_stack() {
         "callee must not inherit caller operand values"
     );
 }
+
+
+#[test]
+fn calls_preserve_argument_order_for_multiple_parameters() {
+    let p = Program::new(vec![
+        I::Constant(Value::Int(10)),
+        I::Constant(Value::Int(32)),
+        I::Call {
+            target: 5,
+            argument_count: 2,
+        },
+        I::Print,
+        I::Halt,
+        I::Argument(0),
+        I::Argument(1),
+        I::Add,
+        I::Return,
+    ]);
+    let result = Vm::default().execute(&verify(p).unwrap()).unwrap();
+    assert_eq!(result.output, vec!["42"]);
+}
+
+#[test]
+fn function_local_shadowing_is_removed_when_call_returns() {
+    let p = Program::new(vec![
+        I::Constant(Value::Int(5)),
+        I::Declare("value".into()),
+        I::Constant(Value::Int(9)),
+        I::Call {
+            target: 8,
+            argument_count: 1,
+        },
+        I::Print,
+        I::Load("value".into()),
+        I::Print,
+        I::Halt,
+        I::Argument(0),
+        I::Declare("value".into()),
+        I::Argument(0),
+        I::Return,
+    ]);
+    let result = Vm::default().execute(&verify(p).unwrap()).unwrap();
+    assert_eq!(result.output, vec!["9", "5"]);
+    assert_eq!(result.variables.get("value"), Some(&Value::Int(5)));
+}
