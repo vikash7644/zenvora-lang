@@ -448,13 +448,18 @@ fn write_frame(stream: &mut TcpStream, payload: &[u8]) -> Result<(), String> {
         .map_err(|error| format!("cannot write peer frame: {error}"))
 }
 
-fn read_frame(stream: &mut TcpStream) -> Result<Vec<u8>, String> {
-    let mut length_bytes = [0_u8; 4];
-    stream.read_exact(&mut length_bytes).map_err(|error| format!("cannot read peer frame length: {error}"))?;
+fn checked_frame_length(length_bytes: [u8; 4]) -> Result<usize, String> {
     let length = u32::from_be_bytes(length_bytes) as usize;
     if length == 0 || length > MAX_FRAME_BYTES {
         return Err("peer frame size is outside the permitted range".into());
     }
+    Ok(length)
+}
+
+fn read_frame(stream: &mut TcpStream) -> Result<Vec<u8>, String> {
+    let mut length_bytes = [0_u8; 4];
+    stream.read_exact(&mut length_bytes).map_err(|error| format!("cannot read peer frame length: {error}"))?;
+    let length = checked_frame_length(length_bytes)?;
     let mut payload = vec![0_u8; length];
     stream.read_exact(&mut payload).map_err(|error| format!("cannot read peer frame: {error}"))?;
     Ok(payload)
@@ -499,6 +504,17 @@ mod tests {
     use std::net::TcpListener;
     use std::net::TcpStream;
     use std::thread;
+
+    #[test]
+    fn peer_frame_length_rejects_zero_and_oversized_payloads() {
+        assert!(super::checked_frame_length(0_u32.to_be_bytes()).is_err());
+        assert!(super::checked_frame_length(((super::MAX_FRAME_BYTES as u32) + 1).to_be_bytes()).is_err());
+        assert_eq!(
+            super::checked_frame_length((super::MAX_FRAME_BYTES as u32).to_be_bytes()).unwrap(),
+            super::MAX_FRAME_BYTES
+        );
+        assert_eq!(super::checked_frame_length(1_u32.to_be_bytes()).unwrap(), 1);
+    }
 
     fn build_store(path: &str, include_transfer: bool) -> (ChainRuntime, BlockStore, SigningKey) {
         let key = SigningKey::from_bytes(&[91; 32]);
