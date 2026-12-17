@@ -202,6 +202,37 @@ mod tests {
     }
 
     #[test]
+    fn quorum_boundary_is_enforced_for_varied_validator_set_sizes() {
+        for validator_count in [2_usize, 3, 4, 5, 6, 7, 10, 41, 42] {
+            let keys: Vec<SigningKey> = (0..validator_count)
+                .map(|index| SigningKey::from_bytes(&[(150 + index) as u8; 32]))
+                .collect();
+            let allocations = genesis(&keys);
+            let quorum = (validator_count * 2) / 3 + 1;
+
+            let mut accepted = header();
+            sign_header_as_proposer(&mut accepted, &keys[0]).unwrap();
+            for key in keys.iter().take(quorum).skip(1) {
+                add_validator_signature(&mut accepted, key).unwrap();
+            }
+            assert!(
+                verify_consensus_proof(&accepted, &allocations).is_ok(),
+                "{validator_count} validators should accept {quorum} signatures"
+            );
+
+            let mut insufficient = header();
+            sign_header_as_proposer(&mut insufficient, &keys[0]).unwrap();
+            for key in keys.iter().take(quorum.saturating_sub(1)).skip(1) {
+                add_validator_signature(&mut insufficient, key).unwrap();
+            }
+            assert!(
+                verify_consensus_proof(&insufficient, &allocations).is_err(),
+                "{validator_count} validators must reject fewer than {quorum} signatures"
+            );
+        }
+    }
+
+    #[test]
     fn non_validator_and_unsigned_non_genesis_blocks_are_rejected() {
         let validator = SigningKey::from_bytes(&[121; 32]);
         let outsider = SigningKey::from_bytes(&[122; 32]);
