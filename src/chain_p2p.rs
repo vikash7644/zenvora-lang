@@ -97,6 +97,13 @@ fn ensure_sync_limit(local_height: u64, remote_height: u64) -> Result<(), String
     Ok(())
 }
 
+fn verify_advertised_tip_hash(actual_tip_hash: &[u8], advertised_tip_hash: &str) -> Result<(), String> {
+    if advertised_tip_hash != hex_encode(actual_tip_hash) {
+        return Err("peer block responses do not match the tip advertised in its status".into());
+    }
+    Ok(())
+}
+
 pub fn sync_from_peer(store_path: &str, chain_id: u64, peer: &str) -> Result<usize, String> {
     let peer_address: SocketAddr = peer.parse()
         .map_err(|_| "peer must be an IP:port socket address")?;
@@ -171,6 +178,12 @@ pub fn sync_from_peer(store_path: &str, chain_id: u64, peer: &str) -> Result<usi
         synced += 1;
         height = height.checked_add(1).ok_or_else(|| "block height overflow".to_string())?;
     }
+    let advertised_tip_hash = status.get("tipHash").and_then(Value::as_str)
+        .ok_or_else(|| "peer status has no tip hash".to_string())?;
+    let actual_tip = store.blocks().last()
+        .ok_or_else(|| "local store has no tip after synchronization".to_string())?
+        .header.header_hash()?;
+    verify_advertised_tip_hash(&actual_tip, advertised_tip_hash)?;
     Ok(synced)
 }
 
@@ -1076,6 +1089,15 @@ mod tests {
         std::fs::remove_file(local_path).unwrap();
     }
 
+
+    #[test]
+    fn peer_sync_checks_downloaded_tip_against_advertised_status_tip() {
+        let expected = [7_u8; 32];
+        let actual = [8_u8; 32];
+        assert!(super::verify_advertised_tip_hash(&expected, &super::hex_encode(&expected)).is_ok());
+        let error = super::verify_advertised_tip_hash(&actual, &super::hex_encode(&expected)).unwrap_err();
+        assert!(error.contains("do not match the tip advertised"));
+    }
 
     #[test]
     fn sync_limit_allows_bounded_ranges_and_rejects_unbounded_peer_heights() {
