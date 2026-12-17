@@ -39,9 +39,10 @@ impl Environment {
 
     /// Leave the innermost lexical scope; the root scope cannot be removed.
     pub fn leave_scope(&mut self) -> VmResult<()> {
-        self.scopes.pop().map(|_| ()).ok_or_else(|| {
-            VmError::InvalidProgram("cannot leave the root variable scope".into())
-        })
+        self.scopes
+            .pop()
+            .map(|_| ())
+            .ok_or_else(|| VmError::InvalidProgram("cannot leave the root variable scope".into()))
     }
 
     pub fn get(&self, name: &str) -> Option<&Value> {
@@ -91,7 +92,11 @@ impl Environment {
     pub fn snapshot(&self) -> BTreeMap<String, Value> {
         let mut visible = self.values.clone();
         for scope in &self.scopes {
-            visible.extend(scope.iter().map(|(name, value)| (name.clone(), value.clone())));
+            visible.extend(
+                scope
+                    .iter()
+                    .map(|(name, value)| (name.clone(), value.clone())),
+            );
         }
         visible
     }
@@ -100,7 +105,6 @@ impl Environment {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Limits, Value};
 
     #[test]
     fn inner_scope_shadows_outer_value_and_restores_it_on_exit() {
@@ -136,7 +140,8 @@ mod tests {
         let mut env = Environment::new();
         let mut limits = Limits::default();
         limits.max_variables = 1;
-        env.declare("global".into(), Value::Int(1), &limits).unwrap();
+        env.declare("global".into(), Value::Int(1), &limits)
+            .unwrap();
         env.enter_scope();
 
         assert_eq!(
