@@ -49,6 +49,15 @@ pub fn verify(program: Program) -> VmResult<VerifiedProgram> {
                 });
             }
         }
+        if let Instruction::Call { target, .. } | Instruction::CallVoid { target, .. } = instruction
+        {
+            if *target >= len {
+                return Err(VmError::InvalidJump {
+                    target: *target,
+                    length: len,
+                });
+            }
+        }
     }
 
     let mut incoming = vec![None; len];
@@ -72,9 +81,15 @@ pub fn verify(program: Program) -> VmResult<VerifiedProgram> {
         max_stack = max_stack.max(depth);
 
         let mut successors = [None, None];
+        let mut successor_depths = [depth, depth];
         match instruction {
-            Instruction::Halt => {}
+            Instruction::Halt | Instruction::Return | Instruction::ReturnVoid => {}
             Instruction::Jump(target) => successors[0] = Some(*target),
+            Instruction::Call { target, .. } | Instruction::CallVoid { target, .. } => {
+                successors[0] = Some(*target);
+                successor_depths[0] = 0;
+                successors[1] = Some(ip + 1);
+            }
             Instruction::JumpIfFalse(target) => {
                 successors[0] = Some(*target);
                 successors[1] = Some(ip + 1);
@@ -82,20 +97,21 @@ pub fn verify(program: Program) -> VmResult<VerifiedProgram> {
             _ => successors[0] = Some(ip + 1),
         }
 
-        for successor in successors.into_iter().flatten() {
+        for (successor, successor_depth) in successors.into_iter().zip(successor_depths) {
+            let Some(successor) = successor else { continue };
             // The end of the instruction stream is a valid program exit.
             if successor == len {
                 continue;
             }
             match incoming[successor] {
                 None => {
-                    incoming[successor] = Some(depth);
+                    incoming[successor] = Some(successor_depth);
                     worklist.push_back(successor);
                 }
-                Some(previous) if previous == depth => {}
+                Some(previous) if previous == successor_depth => {}
                 Some(previous) => {
                     return Err(VmError::InvalidProgram(format!(
-                        "incompatible stack depths at control-flow merge {successor}:                          {previous} and {depth}"
+                        "incompatible stack depths at control-flow merge {successor}:                          {previous} and {successor_depth}"
                     )));
                 }
             }
@@ -108,7 +124,7 @@ pub fn verify(program: Program) -> VmResult<VerifiedProgram> {
 /// Returns (minimum required, values popped, values pushed).
 fn stack_effect(instruction: &Instruction) -> (usize, usize, usize) {
     match instruction {
-        Instruction::Constant(_) | Instruction::Load(_) => (0, 0, 1),
+        Instruction::Constant(_) | Instruction::Load(_) | Instruction::Argument(_) => (0, 0, 1),
         Instruction::Declare(_)
         | Instruction::Store(_)
         | Instruction::Pop
@@ -132,6 +148,10 @@ fn stack_effect(instruction: &Instruction) -> (usize, usize, usize) {
         | Instruction::Index => (2, 2, 1),
         Instruction::MakeArray(count) => (*count, *count, 1),
         Instruction::SetIndex => (3, 3, 0),
+        Instruction::Call { argument_count, .. } => (*argument_count, *argument_count, 1),
+        Instruction::CallVoid { argument_count, .. } => (*argument_count, *argument_count, 0),
+        Instruction::Return => (1, 1, 0),
+        Instruction::ReturnVoid => (0, 0, 0),
         Instruction::Jump(_) | Instruction::Halt => (0, 0, 0),
     }
 }

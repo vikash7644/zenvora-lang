@@ -14,6 +14,8 @@ pub struct CallFrame {
     pub stack_base: usize,
     pub local_base: usize,
     pub argument_count: usize,
+    /// Whether the caller expects a value from this invocation.
+    pub returns_value: bool,
 }
 
 /// Bounded last-in-first-out storage for nested function activations.

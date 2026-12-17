@@ -1,21 +1,72 @@
-//! Compatibility bridge from the legacy bytecode instruction enum to the
-//! standalone QVM core. Unsupported or conservatively unverifiable programs
-//! remain on the legacy executor until their semantics are ported explicitly.
+//! Compatibility bridge from legacy compiler bytecode into the standalone QVM core.
+//!
+//! Function lowering is supported for value-returning functions whose every
+//! reachable exit returns a value. Void functions and other legacy-only
+//! instructions remain on the reference executor until their contracts are
+//! represented in the serialized program layout.
+
+use std::collections::BTreeMap;
 
 use super::Op;
 use super::qvm_core::{verify, Instruction, Program, Value, Vm};
 
 pub(super) fn execute(code: &[Op]) -> Result<Option<Vec<String>>, String> {
-    // String addition has legacy concatenation semantics; the standalone core
-    // currently implements checked integer addition only.
+    // Legacy string addition is concatenation; the core currently performs
+    // checked integer addition only.
     if code.iter().any(|op| matches!(op, Op::PushString(_)))
         && code.iter().any(|op| matches!(op, Op::Add))
     {
         return Ok(None);
     }
 
-    let mut instructions = Vec::with_capacity(code.len() + 1);
+    let mut function_params = BTreeMap::<usize, Vec<String>>::new();
     for op in code {
+        if let Op::CallTarget { target, params, arg_count } = op {
+            if *arg_count != params.len() {
+                return Err("invalid function call argument count".into());
+            }
+            if let Some(existing) = function_params.insert(*target, params.clone()) {
+                if existing != *params {
+                    return Err("conflicting parameter metadata for function entry".into());
+                }
+            }
+        }
+    }
+
+    // The current artifact format does not persist return-kind metadata.
+    // Only lower functions whose bodies contain value returns exclusively;
+    // silently changing a void call into a value call would be unsound.
+    let entries: Vec<usize> = function_params.keys().copied().collect();
+    for (index, entry) in entries.iter().enumerate() {
+        let end = entries.get(index + 1).copied().unwrap_or(code.len());
+        if code[*entry..end].iter().any(|op| matches!(op, Op::Return)) {
+            return Ok(None);
+        }
+        if !code[*entry..end].iter().any(|op| matches!(op, Op::ReturnValue)) {
+            return Ok(None);
+        }
+    }
+
+    // Each function parameter is initialized from the active QVM call frame.
+    // Account for these inserted instructions when relocating every old IP.
+    let mut ip_map = vec![0usize; code.len() + 1];
+    let mut cursor = 0usize;
+    for old_ip in 0..=code.len() {
+        ip_map[old_ip] = cursor;
+        cursor += function_params.get(&old_ip).map_or(0, |params| params.len() * 2);
+        if old_ip < code.len() {
+            cursor += 1;
+        }
+    }
+
+    let mut relocated = Vec::with_capacity(cursor + 1);
+    for (old_ip, op) in code.iter().enumerate() {
+        if let Some(params) = function_params.get(&old_ip) {
+            for (index, name) in params.iter().enumerate() {
+                relocated.push(Instruction::Argument(index));
+                relocated.push(Instruction::Declare(name.clone()));
+            }
+        }
         let instruction = match op {
             Op::Push(value) => Instruction::Constant(Value::Int(*value)),
             Op::PushString(value) => Instruction::Constant(Value::String(value.clone())),
@@ -39,30 +90,33 @@ pub(super) fn execute(code: &[Op]) -> Result<Option<Vec<String>>, String> {
             Op::Gt => Instruction::Greater,
             Op::Ge => Instruction::GreaterEqual,
             Op::Index => Instruction::Index,
-            Op::JumpIfFalse(target) => Instruction::JumpIfFalse(*target),
-            Op::Jump(target) => Instruction::Jump(*target),
-            // These opcodes have semantics not yet represented by the core.
+            Op::JumpIfFalse(target) => {
+                let Some(target) = ip_map.get(*target).copied() else { return Err("invalid branch target in compiler bytecode".into()); };
+                Instruction::JumpIfFalse(target)
+            }
+            Op::Jump(target) => {
+                let Some(target) = ip_map.get(*target).copied() else { return Err("invalid branch target in compiler bytecode".into()); };
+                Instruction::Jump(target)
+            }
+            Op::CallTarget { target, arg_count, .. } => {
+                let Some(target) = ip_map.get(*target).copied() else { return Err("invalid function target in compiler bytecode".into()); };
+                Instruction::Call { target, argument_count: *arg_count }
+            }
+            Op::ReturnValue => Instruction::Return,
             Op::SetIndex(_)
             | Op::JumpIfFalseKeep(_)
             | Op::JumpIfTrueKeep(_)
             | Op::Call(_, _)
             | Op::Builtin(_, _)
-            | Op::CallTarget { .. }
-            | Op::Return
-            | Op::ReturnValue => return Ok(None),
+            | Op::Return => return Ok(None),
         };
-        instructions.push(instruction);
+        relocated.push(instruction);
     }
-
-    // Legacy bytecode permits branches to the end of the stream. A terminal
-    // Halt instruction gives that boundary an explicit instruction address.
-    instructions.push(Instruction::Halt);
-    let program = Program::new(instructions);
+    // The old compiler uses the end-of-stream as a valid branch target.
+    relocated.push(Instruction::Halt);
+    let program = Program::new(relocated);
     let verified = match verify(program) {
         Ok(program) => program,
-        // The current verifier is deliberately conservative and not CFG-aware.
-        // Preserve compatibility by using the established executor when it
-        // cannot prove the translated instruction stream safe.
         Err(_) => return Ok(None),
     };
 
@@ -78,9 +132,81 @@ mod tests {
     use crate::qvm::Op;
 
     #[test]
+    fn executes_real_qv_function_source_through_compiler_and_qvm_core() {
+        let source = "show add(20, 22)\nfn add(left, right) {\n    return left + right\n}\n";
+        let (code, _layout) = crate::compile_with_layout(source).expect("source should compile");
+        assert_eq!(execute(&code).unwrap(), Some(vec!["42".to_string()]));
+    }
+
+    #[test]
+    fn executes_nested_qv_function_calls_through_compiler_and_qvm_core() {
+        let source = "show outer(20, 22)\nfn add(left, right) {\n    return left + right\n}\nfn outer(a, b) {\n    return add(a, b)\n}\n";
+        let (code, _layout) = crate::compile_with_layout(source).expect("source should compile");
+        assert_eq!(execute(&code).unwrap(), Some(vec!["42".to_string()]));
+    }
+
+    #[test]
     fn executes_supported_integer_programs_in_standalone_core() {
         let code = vec![Op::Push(20), Op::Push(22), Op::Add, Op::Print];
         assert_eq!(execute(&code).unwrap(), Some(vec!["42".to_string()]));
+    }
+
+    #[test]
+    fn executes_compiled_value_function_with_parameter_binding() {
+        let code = vec![
+            Op::Push(40),
+            Op::Push(2),
+            Op::CallTarget {
+                target: 5,
+                params: vec!["left".into(), "right".into()],
+                arg_count: 2,
+            },
+            Op::Print,
+            Op::Jump(9),
+            Op::Load("left".into()),
+            Op::Load("right".into()),
+            Op::Add,
+            Op::ReturnValue,
+        ];
+        assert_eq!(execute(&code).unwrap(), Some(vec!["42".to_string()]));
+    }
+
+    #[test]
+    fn relocates_conditional_branches_and_function_parameter_prologues() {
+        let code = vec![
+            Op::PushBool(false),
+            Op::JumpIfFalse(4),
+            Op::Push(40),
+            Op::Jump(5),
+            Op::Push(40),
+            Op::Push(2),
+            Op::CallTarget {
+                target: 9,
+                params: vec!["left".into(), "right".into()],
+                arg_count: 2,
+            },
+            Op::Print,
+            Op::Jump(13),
+            Op::Load("left".into()),
+            Op::Load("right".into()),
+            Op::Add,
+            Op::ReturnValue,
+        ];
+        assert_eq!(execute(&code).unwrap(), Some(vec!["42".to_string()]));
+    }
+
+    #[test]
+    fn leaves_void_functions_on_legacy_executor() {
+        let code = vec![
+            Op::CallTarget {
+                target: 2,
+                params: vec![],
+                arg_count: 0,
+            },
+            Op::Jump(3),
+            Op::Return,
+        ];
+        assert_eq!(execute(&code).unwrap(), None);
     }
 
     #[test]

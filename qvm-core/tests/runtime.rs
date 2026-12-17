@@ -244,3 +244,279 @@ fn binary_artifact_rejects_invalid_utf8_and_duplicate_map_keys() {
     duplicate_keys.push(27);
     assert!(qorvynt_qvm_core::decode_program(&duplicate_keys).is_err());
 }
+
+#[test]
+fn calls_function_with_argument_and_returns_value() {
+    let p = Program::new(vec![
+        I::Constant(Value::Int(41)),
+        I::Call {
+            target: 4,
+            argument_count: 1,
+        },
+        I::Print,
+        I::Halt,
+        I::Argument(0),
+        I::Constant(Value::Int(1)),
+        I::Add,
+        I::Return,
+    ]);
+    let result = Vm::default().execute(&verify(p).unwrap()).unwrap();
+    assert_eq!(result.output, vec!["42"]);
+}
+
+#[test]
+fn nested_function_calls_restore_the_caller_operand_stack() {
+    let p = Program::new(vec![
+        I::Constant(Value::Int(40)),
+        I::Call {
+            target: 5,
+            argument_count: 1,
+        },
+        I::Print,
+        I::Halt,
+        I::Halt,
+        I::Argument(0),
+        I::Call {
+            target: 10,
+            argument_count: 1,
+        },
+        I::Return,
+        I::Halt,
+        I::Halt,
+        I::Argument(0),
+        I::Constant(Value::Int(2)),
+        I::Add,
+        I::Return,
+    ]);
+    let result = Vm::default().execute(&verify(p).unwrap()).unwrap();
+    assert_eq!(result.output, vec!["42"]);
+}
+
+#[test]
+fn rejects_return_without_active_call_frame() {
+    let p = Program::new(vec![I::Constant(Value::Int(1)), I::Return]);
+    // A top-level Return is structurally valid as a terminator but invalid at runtime.
+    let error = Vm::default().execute(&verify(p).unwrap()).unwrap_err();
+    assert!(matches!(
+        error,
+        qorvynt_qvm_core::VmError::InvalidProgram(_)
+    ));
+}
+
+#[test]
+fn rejects_calls_beyond_the_configured_call_depth() {
+    let p = Program::new(vec![
+        I::Call {
+            target: 2,
+            argument_count: 0,
+        },
+        I::Halt,
+        I::Call {
+            target: 2,
+            argument_count: 0,
+        },
+    ]);
+    let mut limits = qorvynt_qvm_core::Limits::default();
+    limits.max_call_depth = 2;
+    let error = Vm::new(limits).execute(&verify(p).unwrap()).unwrap_err();
+    assert!(matches!(
+        error,
+        qorvynt_qvm_core::VmError::ResourceLimit {
+            resource: "call depth",
+            limit: 2
+        }
+    ));
+}
+
+#[test]
+fn call_instructions_round_trip_through_binary_artifacts() {
+    let p = Program::new(vec![
+        I::Constant(Value::Int(9)),
+        I::Call {
+            target: 4,
+            argument_count: 1,
+        },
+        I::Print,
+        I::Halt,
+        I::Argument(0),
+        I::Return,
+    ]);
+    let bytes = qorvynt_qvm_core::encode_program(&p).unwrap();
+    let decoded = qorvynt_qvm_core::decode_program(&bytes).unwrap();
+    assert_eq!(decoded, p);
+    assert_eq!(
+        Vm::default()
+            .execute(&verify(decoded).unwrap())
+            .unwrap()
+            .output,
+        vec!["9"]
+    );
+}
+
+#[test]
+fn verifier_checks_callee_stack_from_an_empty_activation_stack() {
+    let p = Program::new(vec![
+        I::Call {
+            target: 3,
+            argument_count: 0,
+        },
+        I::Halt,
+        I::Halt,
+        I::Pop,
+        I::Return,
+    ]);
+    assert!(
+        verify(p).is_err(),
+        "callee must not inherit caller operand values"
+    );
+}
+
+#[test]
+fn calls_preserve_argument_order_for_multiple_parameters() {
+    let p = Program::new(vec![
+        I::Constant(Value::Int(10)),
+        I::Constant(Value::Int(32)),
+        I::Call {
+            target: 5,
+            argument_count: 2,
+        },
+        I::Print,
+        I::Halt,
+        I::Argument(0),
+        I::Argument(1),
+        I::Add,
+        I::Return,
+    ]);
+    let result = Vm::default().execute(&verify(p).unwrap()).unwrap();
+    assert_eq!(result.output, vec!["42"]);
+}
+
+#[test]
+fn function_local_shadowing_is_removed_when_call_returns() {
+    let p = Program::new(vec![
+        I::Constant(Value::Int(5)),
+        I::Declare("value".into()),
+        I::Constant(Value::Int(9)),
+        I::Call {
+            target: 8,
+            argument_count: 1,
+        },
+        I::Print,
+        I::Load("value".into()),
+        I::Print,
+        I::Halt,
+        I::Argument(0),
+        I::Declare("value".into()),
+        I::Argument(0),
+        I::Return,
+    ]);
+    let result = Vm::default().execute(&verify(p).unwrap()).unwrap();
+    assert_eq!(result.output, vec!["9", "5"]);
+    assert_eq!(result.variables.get("value"), Some(&Value::Int(5)));
+}
+
+#[test]
+fn executes_recursive_factorial_with_bounded_call_frames() {
+    let p = Program::new(vec![
+        I::Constant(Value::Int(5)),
+        I::Call {
+            target: 4,
+            argument_count: 1,
+        },
+        I::Print,
+        I::Halt,
+        I::Argument(0),
+        I::Constant(Value::Int(1)),
+        I::LessEqual,
+        I::JumpIfFalse(11),
+        I::Constant(Value::Int(1)),
+        I::Return,
+        I::Halt,
+        I::Argument(0),
+        I::Argument(0),
+        I::Constant(Value::Int(1)),
+        I::Subtract,
+        I::Call {
+            target: 4,
+            argument_count: 1,
+        },
+        I::Multiply,
+        I::Return,
+    ]);
+    let result = Vm::default().execute(&verify(p).unwrap()).unwrap();
+    assert_eq!(result.output, vec!["120"]);
+}
+
+#[test]
+fn executes_void_function_without_leaking_a_stack_value() {
+    let p = Program::new(vec![
+        I::CallVoid {
+            target: 4,
+            argument_count: 0,
+        },
+        I::Constant(Value::Int(42)),
+        I::Print,
+        I::Halt,
+        I::Constant(Value::Int(7)),
+        I::Print,
+        I::ReturnVoid,
+    ]);
+    let result = Vm::default().execute(&verify(p).unwrap()).unwrap();
+    assert_eq!(result.output, vec!["7", "42"]);
+}
+
+#[test]
+fn void_call_and_return_round_trip_through_binary_artifacts() {
+    let p = Program::new(vec![
+        I::CallVoid {
+            target: 2,
+            argument_count: 0,
+        },
+        I::Halt,
+        I::ReturnVoid,
+    ]);
+    let bytes = qorvynt_qvm_core::encode_program(&p).unwrap();
+    let decoded = qorvynt_qvm_core::decode_program(&bytes).unwrap();
+    assert_eq!(decoded, p);
+    assert!(Vm::default().execute(&verify(decoded).unwrap()).is_ok());
+}
+
+#[test]
+fn rejects_value_return_from_void_call() {
+    let p = Program::new(vec![
+        I::CallVoid {
+            target: 2,
+            argument_count: 0,
+        },
+        I::Halt,
+        I::Constant(Value::Int(9)),
+        I::Return,
+    ]);
+    let error = Vm::default().execute(&verify(p).unwrap()).unwrap_err();
+    assert_eq!(
+        error,
+        qorvynt_qvm_core::VmError::InvalidProgram(
+            "value return used by a call that expects no value".into()
+        )
+    );
+}
+
+#[test]
+fn rejects_void_return_from_value_call() {
+    let p = Program::new(vec![
+        I::Call {
+            target: 3,
+            argument_count: 0,
+        },
+        I::Print,
+        I::Halt,
+        I::ReturnVoid,
+    ]);
+    let error = Vm::default().execute(&verify(p).unwrap()).unwrap_err();
+    assert_eq!(
+        error,
+        qorvynt_qvm_core::VmError::InvalidProgram(
+            "void return used by a call that expects a value".into()
+        )
+    );
+}
