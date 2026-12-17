@@ -5,6 +5,11 @@ use super::qvm_core::{verify, Instruction, Program, Value, Vm};
 
 pub(super) fn execute(code: &[Op]) -> Result<Option<Vec<String>>, String> {
     let mut instructions = Vec::with_capacity(code.len() + 1);
+    let mut function_entries: Vec<usize> = code.iter().filter_map(|op| {
+        if let Op::CallTarget { target, .. } = op { Some(*target) } else { None }
+    }).collect();
+    function_entries.sort_unstable();
+    function_entries.dedup();
     for op in code {
         let instruction = match op {
             Op::Push(value) => Instruction::Constant(Value::Int(*value)),
@@ -33,8 +38,20 @@ pub(super) fn execute(code: &[Op]) -> Result<Option<Vec<String>>, String> {
             Op::JumpIfFalseKeep(target) => Instruction::JumpIfFalseKeep(*target),
             Op::JumpIfTrueKeep(target) => Instruction::JumpIfTrueKeep(*target),
             Op::Jump(target) => Instruction::Jump(*target),
-            Op::SetIndex(_) | Op::Call(_, _) | Op::Builtin(_, _)
-            | Op::CallTarget { .. } | Op::Return | Op::ReturnValue => return Ok(None),
+            Op::CallTarget { target, params, arg_count } => {
+                let end = function_entries.iter().copied().find(|entry| *entry > *target).unwrap_or(code.len());
+                let returns_value = code.get(*target..end).unwrap_or(&[]).iter()
+                    .any(|instruction| matches!(instruction, Op::ReturnValue));
+                Instruction::Call {
+                    target: *target,
+                    params: params.clone(),
+                    arg_count: *arg_count,
+                    returns_value,
+                }
+            }
+            Op::Return => Instruction::Return,
+            Op::ReturnValue => Instruction::ReturnValue,
+            Op::SetIndex(_) | Op::Call(_, _) | Op::Builtin(_, _) => return Ok(None),
         };
         instructions.push(instruction);
     }
@@ -77,6 +94,38 @@ mod tests {
             Op::Push(0), Op::Div, Op::Or, Op::Print];
         assert_eq!(execute(&code).unwrap(), Some(vec!["true".to_string()]));
     }
+    #[test]
+    fn executes_function_calls_and_value_returns_in_standalone_core() {
+        let code = [
+            Op::Push(41),
+            Op::CallTarget { target: 4, params: vec!["value".into()], arg_count: 1 },
+            Op::Print,
+            Op::Jump(9),
+            Op::Load("value".into()),
+            Op::Push(1),
+            Op::Add,
+            Op::ReturnValue,
+            Op::Halt,
+        ];
+        assert_eq!(execute(&code).unwrap(), Some(vec!["42".to_string()]));
+    }
+
+    #[test]
+    fn executes_void_function_calls_without_leaking_local_variables() {
+        let code = [
+            Op::Push(9),
+            Op::CallTarget { target: 4, params: vec!["local".into()], arg_count: 1 },
+            Op::Push(42),
+            Op::Print,
+            Op::Jump(8),
+            Op::Load("local".into()),
+            Op::Print,
+            Op::Return,
+            Op::Halt,
+        ];
+        assert_eq!(execute(&code).unwrap(), Some(vec!["9".to_string(), "42".to_string()]));
+    }
+
     #[test]
     fn leaves_builtin_programs_on_legacy_executor() {
         assert_eq!(execute(&[Op::Push(1), Op::Builtin("len".into(), 1), Op::Print]).unwrap(), None);
