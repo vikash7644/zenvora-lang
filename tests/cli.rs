@@ -120,6 +120,25 @@ fn bytecode_cli_rejects_malformed_files() {
 
 
 #[test]
+fn unsigned_dao_vote_command_is_rejected() {
+    let id = NEXT_BYTECODE_TEST_ID.fetch_add(1, Ordering::Relaxed);
+    let path = std::env::temp_dir().join(format!("qorvynt_unsigned_dao_vote_{}_{}.bin", std::process::id(), id));
+    let output = Command::new(env!("CARGO_BIN_EXE_qorvynt"))
+        .arg("--qur-dao-vote")
+        .arg(&path)
+        .arg("community")
+        .arg("proposal")
+        .arg("voter")
+        .arg("yes")
+        .arg("21000")
+        .output()
+        .unwrap();
+    let _ = fs::remove_file(path);
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("unsigned DAO voting is disabled"));
+}
+
+#[test]
 fn version_flag_reports_current_language_version() {
     let output = Command::new(env!("CARGO_BIN_EXE_qorvynt"))
         .arg("--version")
