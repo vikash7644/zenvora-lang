@@ -164,7 +164,7 @@ jobs:
           set -euo pipefail
           cargo run --locked -- --qur-token-init examples/qur/manifest.qv /tmp/qorvynt-dao-native-ledger.json
           cargo run --locked -- --qur-token-transfer /tmp/qorvynt-dao-native-ledger.json GOLD genesis dao_community 100
-          cargo run --locked -- --qur-dao-propose-treasury /tmp/qorvynt-dao-native-state.bin community nativepayout founder "Native token contributor payout" contributor 40 1 5 30000
+          cargo run --locked -- --qur-dao-propose-treasury-token /tmp/qorvynt-dao-native-state.bin community nativepayout founder "Native token contributor payout" contributor 40 1 5 GOLD 30000
           cargo run --locked -- --qur-dao-vote-signed /tmp/qorvynt-dao-native-state.bin community nativepayout /tmp/qorvynt-dao-alice.qvk yes 30000
           cargo run --locked -- --qur-dao-finalize-height /tmp/qorvynt-dao-native-state.bin community nativepayout 100 30000
           set +e
