@@ -321,6 +321,21 @@ mod tests {
     use super::{AccessMode, ContractState, MAX_STORAGE_VALUE_BYTES};
 
     #[test]
+    #[test]
+    fn failed_snapshot_save_preserves_preexisting_temp_file() {
+        use std::time::{SystemTime, UNIX_EPOCH};
+        let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let path = std::env::temp_dir().join(format!("qorvynt-snapshot-safe-{}-{nonce}.bin", std::process::id()));
+        let mut temp_name = path.file_name().unwrap().to_os_string();
+        temp_name.push(format!(".tmp-{}", std::process::id()));
+        let temp_path = path.with_file_name(temp_name);
+        std::fs::write(&temp_path, b"keep-me").unwrap();
+        let result = ContractState::new().save_snapshot(&path);
+        assert!(result.is_err());
+        assert_eq!(std::fs::read(&temp_path).unwrap(), b"keep-me");
+        let _ = std::fs::remove_file(temp_path);
+    }
+
     fn writes_are_invisible_until_atomic_commit() {
         let mut state = ContractState::new();
         let mut action = state.begin("counter", AccessMode::Action).unwrap();
