@@ -12,41 +12,29 @@ pub struct VerifiedProgram {
 }
 
 impl VerifiedProgram {
-    pub fn program(&self) -> &Program {
-        &self.program
-    }
-
-    pub fn max_stack(&self) -> usize {
-        self.max_stack
-    }
+    pub fn program(&self) -> &Program { &self.program }
+    pub fn max_stack(&self) -> usize { self.max_stack }
 }
 
 /// Verifies stack depth over the reachable control-flow graph.
-///
-/// Every reachable instruction must receive the same stack depth from all
-/// predecessors. This is structural verification, not type verification.
+/// Every reachable instruction must receive the same stack depth from all predecessors.
 pub fn verify(program: Program) -> VmResult<VerifiedProgram> {
     let len = program.len();
     if len == 0 {
-        return Err(VmError::InvalidProgram(
-            "program has no instructions".into(),
-        ));
+        return Err(VmError::InvalidProgram("program has no instructions".into()));
     }
     if program.entry >= len {
-        return Err(VmError::InvalidJump {
-            target: program.entry,
-            length: len,
-        });
+        return Err(VmError::InvalidJump { target: program.entry, length: len });
     }
-
-    // Validate even unreachable jump operands.
     for instruction in &program.instructions {
-        if let Instruction::Jump(target) | Instruction::JumpIfFalse(target) = instruction {
-            if *target > len {
-                return Err(VmError::InvalidJump {
-                    target: *target,
-                    length: len,
-                });
+        let target = match instruction {
+            Instruction::Jump(t) | Instruction::JumpIfFalse(t)
+            | Instruction::JumpIfFalseKeep(t) | Instruction::JumpIfTrueKeep(t) => Some(*t),
+            _ => None,
+        };
+        if let Some(target) = target {
+            if target > len {
+                return Err(VmError::InvalidJump { target, length: len });
             }
         }
     }
@@ -61,7 +49,6 @@ pub fn verify(program: Program) -> VmResult<VerifiedProgram> {
         let mut depth = incoming[ip].expect("queued instructions have an incoming state");
         let instruction = &program.instructions[ip];
         max_stack = max_stack.max(depth);
-
         let (required, pops, pushes) = stack_effect(instruction);
         if depth < required {
             return Err(VmError::InvalidProgram(format!(
@@ -75,7 +62,9 @@ pub fn verify(program: Program) -> VmResult<VerifiedProgram> {
         match instruction {
             Instruction::Halt => {}
             Instruction::Jump(target) => successors[0] = Some(*target),
-            Instruction::JumpIfFalse(target) => {
+            Instruction::JumpIfFalse(target)
+            | Instruction::JumpIfFalseKeep(target)
+            | Instruction::JumpIfTrueKeep(target) => {
                 successors[0] = Some(*target);
                 successors[1] = Some(ip + 1);
             }
@@ -83,53 +72,32 @@ pub fn verify(program: Program) -> VmResult<VerifiedProgram> {
         }
 
         for successor in successors.into_iter().flatten() {
-            // The end of the instruction stream is a valid program exit.
-            if successor == len {
-                continue;
-            }
+            if successor == len { continue; }
             match incoming[successor] {
-                None => {
-                    incoming[successor] = Some(depth);
-                    worklist.push_back(successor);
-                }
+                None => { incoming[successor] = Some(depth); worklist.push_back(successor); }
                 Some(previous) if previous == depth => {}
-                Some(previous) => {
-                    return Err(VmError::InvalidProgram(format!(
-                        "incompatible stack depths at control-flow merge {successor}:                          {previous} and {depth}"
-                    )));
-                }
+                Some(previous) => return Err(VmError::InvalidProgram(format!(
+                    "incompatible stack depths at control-flow merge {successor}: {previous} and {depth}"
+                ))),
             }
         }
     }
-
     Ok(VerifiedProgram { program, max_stack })
 }
 
-/// Returns (minimum required, values popped, values pushed).
 fn stack_effect(instruction: &Instruction) -> (usize, usize, usize) {
     match instruction {
         Instruction::Constant(_) | Instruction::Load(_) => (0, 0, 1),
-        Instruction::Declare(_)
-        | Instruction::Store(_)
-        | Instruction::Pop
-        | Instruction::Print
-        | Instruction::JumpIfFalse(_) => (1, 1, 0),
+        Instruction::Declare(_) | Instruction::Store(_) | Instruction::Pop
+        | Instruction::Print | Instruction::JumpIfFalse(_) => (1, 1, 0),
+        Instruction::JumpIfFalseKeep(_) | Instruction::JumpIfTrueKeep(_) => (1, 0, 0),
         Instruction::Negate | Instruction::Not => (1, 0, 0),
         Instruction::Duplicate => (1, 0, 1),
-        Instruction::Add
-        | Instruction::Subtract
-        | Instruction::Multiply
-        | Instruction::Divide
-        | Instruction::Remainder
-        | Instruction::Equal
-        | Instruction::NotEqual
-        | Instruction::Less
-        | Instruction::LessEqual
-        | Instruction::Greater
-        | Instruction::GreaterEqual
-        | Instruction::And
-        | Instruction::Or
-        | Instruction::Index => (2, 2, 1),
+        Instruction::Add | Instruction::Subtract | Instruction::Multiply
+        | Instruction::Divide | Instruction::Remainder | Instruction::Equal
+        | Instruction::NotEqual | Instruction::Less | Instruction::LessEqual
+        | Instruction::Greater | Instruction::GreaterEqual | Instruction::And
+        | Instruction::Or | Instruction::Index => (2, 2, 1),
         Instruction::MakeArray(count) => (*count, *count, 1),
         Instruction::SetIndex => (3, 3, 0),
         Instruction::Jump(_) | Instruction::Halt => (0, 0, 0),
