@@ -288,7 +288,9 @@ impl Vm {
                             ip: current,
                         });
                     };
-                    if !value { ip = *target; }
+                    if !value {
+                        ip = *target;
+                    }
                 }
                 Instruction::JumpIfFalseKeep(target) => {
                     let Some(value) = stack.peek(current)?.as_bool() else {
@@ -302,9 +304,15 @@ impl Vm {
                 }
                 Instruction::JumpIfTrueKeep(target) => {
                     let Some(value) = stack.peek(current)?.as_bool() else {
-                        return Err(VmError::TypeError { expected: "boolean", found: stack.peek(current)?.kind(), ip: current });
+                        return Err(VmError::TypeError {
+                            expected: "boolean",
+                            found: stack.peek(current)?.kind(),
+                            ip: current,
+                        });
                     };
-                    if value { ip = *target; }
+                    if value {
+                        ip = *target;
+                    }
                 }
                 Instruction::Print => {
                     let value = stack.pop(current)?;
