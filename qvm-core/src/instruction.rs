@@ -35,15 +35,26 @@ pub enum Instruction {
     Print,
     Halt,
 }
+
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Program {
     pub instructions: Vec<Instruction>,
     pub entry: usize,
 }
+
 impl Program {
     pub fn new(instructions: Vec<Instruction>) -> Self {
-        Self { instructions, entry: 0 }
+        Self {
+            instructions,
+            entry: 0,
+        }
     }
-    pub fn len(&self) -> usize { self.instructions.len() }
-    pub fn is_empty(&self) -> bool { self.instructions.is_empty() }
+
+    pub fn len(&self) -> usize {
+        self.instructions.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.instructions.is_empty()
+    }
 }
