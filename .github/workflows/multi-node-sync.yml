@@ -2,9 +2,25 @@ name: QORVYNT multi-node sync smoke test
 
 on:
   pull_request:
+    paths:
+      - "src/chain_*.rs"
+      - "src/block_store.rs"
+      - "src/main.rs"
+      - "scripts/verify_chain_store.sh"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/multi-node-sync.yml"
   push:
     branches:
       - testnet/multi-node-sync-smoke
+    paths:
+      - "src/chain_*.rs"
+      - "src/block_store.rs"
+      - "src/main.rs"
+      - "scripts/verify_chain_store.sh"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/multi-node-sync.yml"
   workflow_dispatch:
 
 permissions:
