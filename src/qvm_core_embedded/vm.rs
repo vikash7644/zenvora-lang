@@ -110,7 +110,9 @@ impl Vm {
                 }
                 Instruction::Return => {
                     let frame = calls.current().ok_or_else(|| {
-                        VmError::InvalidProgram("return executed without an active call frame".into())
+                        VmError::InvalidProgram(
+                            "return executed without an active call frame".into(),
+                        )
                     })?;
                     if !frame.returns_value {
                         return Err(VmError::InvalidProgram(
@@ -129,7 +131,9 @@ impl Vm {
                 }
                 Instruction::ReturnVoid => {
                     let frame = calls.current().ok_or_else(|| {
-                        VmError::InvalidProgram("return executed without an active call frame".into())
+                        VmError::InvalidProgram(
+                            "return executed without an active call frame".into(),
+                        )
                     })?;
                     if frame.returns_value {
                         return Err(VmError::InvalidProgram(
