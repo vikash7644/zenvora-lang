@@ -146,12 +146,12 @@ mod tests {
     #[test]
     fn health_endpoint_reports_qorvynt_identity() {
         let response = response_for(
-            b"GET /health HTTP/1.1\\r\\nHost: localhost\\r\\n\\r\\n",
+            b"GET /health HTTP/1.1\r\nHost: localhost\r\n\r\n",
         );
         assert!(response.starts_with("HTTP/1.1 200 OK"));
-        assert!(response.contains("\\\"compiler\\\":\\\"QORVYNT\\\""));
-        assert!(response.contains("\\\"version\\\":\\\"0.8\\\""));
-        assert!(!response.contains("\\\"compiler\\\":\\\"Rust\\\""));
+        assert!(response.contains("\"compiler\":\"QORVYNT\""));
+        assert!(response.contains("\"version\":\"0.8\""));
+        assert!(!response.contains("\"compiler\":\"Rust\""));
     }
 
     #[test]
