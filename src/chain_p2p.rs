@@ -104,7 +104,48 @@ fn verify_advertised_tip_hash(actual_tip_hash: &[u8], advertised_tip_hash: &str)
     Ok(())
 }
 
+/// Synchronize into a sibling staging store and publish it only after the advertised tip is verified.
+/// A failed download or validation leaves the caller's canonical store untouched.
 pub fn sync_from_peer(store_path: &str, chain_id: u64, peer: &str) -> Result<usize, String> {
+    use std::io::{Read, Write};
+    use std::path::Path;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    let canonical_path = Path::new(store_path);
+    let parent = canonical_path.parent().filter(|value| !value.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let file_name = canonical_path.file_name()
+        .ok_or_else(|| "block-store path must name a file".to_string())?
+        .to_string_lossy();
+    let nonce = SystemTime::now().duration_since(UNIX_EPOCH)
+        .map_err(|error| format!("system clock is before Unix epoch: {error}"))?
+        .as_nanos();
+    let staging_path = parent.join(format!("{file_name}.sync-stage-{}-{nonce}", std::process::id()));
+
+    let result = (|| -> Result<usize, String> {
+        let mut source = std::fs::File::open(canonical_path)
+            .map_err(|error| format!("cannot open canonical block store for sync: {error}"))?;
+        let mut staging = std::fs::OpenOptions::new().write(true).create_new(true).open(&staging_path)
+            .map_err(|error| format!("cannot create exclusive sync staging store: {error}"))?;
+        std::io::copy(&mut source, &mut staging)
+            .map_err(|error| format!("cannot copy canonical store into sync staging: {error}"))?;
+        staging.sync_all().map_err(|error| format!("cannot sync initial staging store: {error}"))?;
+        drop(staging);
+
+        let staging_text = staging_path.to_string_lossy().to_string();
+        let synced = sync_from_peer_in_place(&staging_text, chain_id, peer)?;
+        std::fs::rename(&staging_path, canonical_path)
+            .map_err(|error| format!("cannot publish fully verified peer sync: {error}"))?;
+        Ok(synced)
+    })();
+
+    if result.is_err() {
+        let _ = std::fs::remove_file(&staging_path);
+    }
+    result
+}
+
+fn sync_from_peer_in_place(store_path: &str, chain_id: u64, peer: &str) -> Result<usize, String> {
     let peer_address: SocketAddr = peer.parse()
         .map_err(|_| "peer must be an IP:port socket address")?;
     let (mut store, mut runtime) = BlockStore::load_from_file(store_path, chain_id)?;
