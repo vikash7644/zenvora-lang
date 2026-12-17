@@ -341,6 +341,27 @@ fn with_source_column(raw_line: &str, trimmed_line: &str, expression: &str, erro
     error
 }
 
+fn strip_trailing_comment(line: &str) -> &str {
+    let mut in_string = false;
+    let mut escaped = false;
+    for (index, ch) in line.char_indices() {
+        if in_string {
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == '"' {
+                in_string = false;
+            }
+        } else if ch == '"' {
+            in_string = true;
+        } else if ch == '#' {
+            return &line[..index];
+        }
+    }
+    line
+}
+
 fn compile_core(source: &str) -> Result<Vec<Op>, String> {
     if source.len() > MAX_SOURCE_BYTES {
         return Err(format!("source exceeds safety limit ({MAX_SOURCE_BYTES} bytes)"));
@@ -349,7 +370,7 @@ fn compile_core(source: &str) -> Result<Vec<Op>, String> {
     let mut blocks: Vec<BlockFrame> = Vec::new();
 
     for (line_no, raw) in source.lines().enumerate() {
-        let line = raw.trim().trim_end_matches(';').trim();
+        let line = strip_trailing_comment(raw).trim().trim_end_matches(';').trim();
         if line.is_empty() || line.starts_with('#') { continue; }
         if code.len() >= MAX_BYTECODE_INSTRUCTIONS {
             return Err(format!("line {}: compiled instruction count exceeds safety limit ({MAX_BYTECODE_INSTRUCTIONS})", line_no + 1));
@@ -898,7 +919,7 @@ fn compile_with_layout(source: &str) -> Result<(Vec<Op>, bytecode_v2::ProgramLay
     let lines: Vec<&str> = source.lines().collect();
     let mut i = 0usize;
     while i < lines.len() {
-        let line = lines[i].trim();
+        let line = strip_trailing_comment(lines[i]).trim();
         if let Some(header) = line.strip_prefix("fn ").and_then(|s| s.strip_suffix('{')) {
             let header = header.trim();
             let (name, params_text) = header.split_once('(').ok_or_else(|| format!("line {}: expected 'fn name(parameters) {{'", i + 1))?;
@@ -4213,6 +4234,19 @@ mod tests {
         }
     }
 
+    #[test]
+    fn trailing_comments_are_ignored_without_truncating_string_literals() {
+        let source = r#"
+fn greet(name) { # function header comment
+    show "hello # world" # output comment
+}
+call greet("QORVYNT") # call comment
+"#;
+        assert_eq!(
+            execute_source_for_test(source).unwrap(),
+            vec!["hello # world"]
+        );
+    }
     fn execute_source_for_test(source: &str) -> Result<Vec<String>, String> {
         let code = compile(source)?;
         let mut output = Vec::new();
