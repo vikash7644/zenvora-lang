@@ -28,6 +28,10 @@ pub enum Instruction {
     SetIndex,
     Jump(usize),
     JumpIfFalse(usize),
+    /// Branch when the top value is false, retaining it on either path.
+    JumpIfFalseKeep(usize),
+    /// Branch when the top value is true, retaining it on either path.
+    JumpIfTrueKeep(usize),
     Print,
     Halt,
 }
@@ -38,15 +42,8 @@ pub struct Program {
 }
 impl Program {
     pub fn new(instructions: Vec<Instruction>) -> Self {
-        Self {
-            instructions,
-            entry: 0,
-        }
+        Self { instructions, entry: 0 }
     }
-    pub fn len(&self) -> usize {
-        self.instructions.len()
-    }
-    pub fn is_empty(&self) -> bool {
-        self.instructions.is_empty()
-    }
+    pub fn len(&self) -> usize { self.instructions.len() }
+    pub fn is_empty(&self) -> bool { self.instructions.is_empty() }
 }
