@@ -919,7 +919,7 @@ fn compile_with_layout(source: &str) -> Result<(Vec<Op>, bytecode_v2::ProgramLay
     let lines: Vec<&str> = source.lines().collect();
     let mut i = 0usize;
     while i < lines.len() {
-        let line = lines[i].trim();
+        let line = strip_trailing_comment(lines[i]).trim();
         if let Some(header) = line.strip_prefix("fn ").and_then(|s| s.strip_suffix('{')) {
             let header = header.trim();
             let (name, params_text) = header.split_once('(').ok_or_else(|| format!("line {}: expected 'fn name(parameters) {{'", i + 1))?;
