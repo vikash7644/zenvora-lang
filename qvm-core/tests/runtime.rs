@@ -414,3 +414,36 @@ fn function_local_shadowing_is_removed_when_call_returns() {
     assert_eq!(result.output, vec!["9", "5"]);
     assert_eq!(result.variables.get("value"), Some(&Value::Int(5)));
 }
+
+
+#[test]
+fn executes_recursive_factorial_with_bounded_call_frames() {
+    let p = Program::new(vec![
+        I::Constant(Value::Int(5)),
+        I::Call {
+            target: 4,
+            argument_count: 1,
+        },
+        I::Print,
+        I::Halt,
+        I::Argument(0),
+        I::Constant(Value::Int(1)),
+        I::LessEqual,
+        I::JumpIfFalse(11),
+        I::Constant(Value::Int(1)),
+        I::Return,
+        I::Halt,
+        I::Argument(0),
+        I::Argument(0),
+        I::Constant(Value::Int(1)),
+        I::Subtract,
+        I::Call {
+            target: 4,
+            argument_count: 1,
+        },
+        I::Multiply,
+        I::Return,
+    ]);
+    let result = Vm::default().execute(&verify(p).unwrap()).unwrap();
+    assert_eq!(result.output, vec!["120"]);
+}
