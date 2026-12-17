@@ -55,6 +55,7 @@ fn serve_inner(
     port: u16,
 ) -> Result<(), String> {
     let ip: IpAddr = bind_ip.parse().map_err(|_| "bind IP must be a valid IPv4 or IPv6 address")?;
+    ensure_loopback_bind(ip)?;
     let address = SocketAddr::from((ip, port));
     let listener = TcpListener::bind(address)
         .map_err(|error| format!("cannot bind P2P listener at {address}: {error}"))?;
@@ -82,6 +83,15 @@ fn serve_inner(
             }
             Err(error) => eprintln!("P2P connection failed: {error}"),
         }
+    }
+    Ok(())
+}
+
+/// The prototype P2P protocol has no peer authentication or transport encryption.
+/// Refuse public-interface listeners until an authenticated transport is implemented.
+fn ensure_loopback_bind(ip: IpAddr) -> Result<(), String> {
+    if !ip.is_loopback() {
+        return Err("unauthenticated P2P is restricted to loopback; public network binding is disabled".into());
     }
     Ok(())
 }
@@ -617,6 +627,15 @@ mod tests {
             super::MAX_FRAME_BYTES
         );
         assert_eq!(super::checked_frame_length(1_u32.to_be_bytes()).unwrap(), 1);
+    }
+
+    #[test]
+    fn unauthenticated_p2p_only_accepts_loopback_addresses() {
+        assert!(super::ensure_loopback_bind("127.0.0.1".parse().unwrap()).is_ok());
+        assert!(super::ensure_loopback_bind("::1".parse().unwrap()).is_ok());
+        assert!(super::ensure_loopback_bind("0.0.0.0".parse().unwrap()).is_err());
+        assert!(super::ensure_loopback_bind("192.0.2.10".parse().unwrap()).is_err());
+        assert!(super::ensure_loopback_bind("::".parse().unwrap()).is_err());
     }
 
     fn build_store(path: &str, include_transfer: bool) -> (ChainRuntime, BlockStore, SigningKey) {
