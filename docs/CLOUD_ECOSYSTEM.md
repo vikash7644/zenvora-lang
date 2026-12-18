@@ -51,6 +51,19 @@ Example request:
 }
 ```
 
+## Compiler runtime compatibility gate
+
+The existing Rust HTTP API is a **local development server**, not a Cloudflare service-binding target. It binds to `127.0.0.1`, uses `std::net::TcpListener`, and is started by the native CLI. A Cloudflare Worker service binding cannot reach a process running on a developer's phone or computer, and the current binary is not a Worker module.
+
+Before connecting `COMPILER`, one of these runtime paths must be implemented and tested:
+
+1. **WASM Worker runtime:** extract the language compiler/VM from the CLI into a reusable Rust library, audit target-specific dependencies (including `getrandom` and Ed25519 signing), compile for a supported WASM target, and expose a bounded Fetch-compatible handler. Keep filesystem, process, chain-node, and signing-key operations out of untrusted playground execution.
+2. **Separately hosted sandbox service:** package the compiler behind a network API in a provider-supported isolated runtime, then connect it using a supported authenticated service-to-service route. This is not currently deployed and may exceed free-tier limits.
+
+The Worker proxy path `/v1/compile` forwards to the internal `/compile-run` contract. Any runtime adapter must accept JSON `{ source, filename }` and return the compiler's JSON response. Add end-to-end tests against the actual adapter before enabling the binding.
+
+**Do not configure a fake binding or point the public playground at the loopback API.** Until the runtime gate is passed, HTTP 503 from the cloud compile endpoint is the expected safe behavior.
+
 ## Deployment plan
 
 1. Merge the gateway scaffold after CI passes.
