@@ -1,0 +1,99 @@
+const ALLOWED_ORIGINS = new Set([
+  "https://vikash7644.github.io",
+  "http://localhost:8787",
+  "http://127.0.0.1:8787",
+]);
+
+function json(body, status = 200, headers = {}) {
+  return new Response(JSON.stringify(body, null, 2), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers },
+  });
+}
+
+function corsHeaders(origin) {
+  if (!origin || !ALLOWED_ORIGINS.has(origin)) return {};
+  return {
+    "access-control-allow-origin": origin,
+    "access-control-allow-methods": "GET, POST, OPTIONS",
+    "access-control-allow-headers": "content-type",
+    "access-control-max-age": "86400",
+    vary: "Origin",
+  };
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const origin = request.headers.get("origin") || "";
+    const cors = corsHeaders(origin);
+
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: cors });
+    }
+
+    if (url.pathname === "/health" && request.method === "GET") {
+      return json({ ok: true, service: "qorvynt-cloud-api", status: "healthy" }, 200, cors);
+    }
+
+    if (url.pathname === "/v1/info" && request.method === "GET") {
+      return json({
+        name: "QORVYNT",
+        service: "cloud-api",
+        apiVersion: "v1",
+        sourceExtension: ".qv",
+        compilerExecution: env.COMPILER ? "connected" : "not-configured",
+        endpoints: ["/health", "/v1/info", "/v1/compile"],
+      }, 200, cors);
+    }
+
+    if (url.pathname === "/v1/compile" && request.method === "POST") {
+      const declaredLength = Number(request.headers.get("content-length") || 0);
+      if (declaredLength > 64 * 1024) {
+        return json({ error: "source_too_large", message: "Maximum request size is 64 KiB." }, 413, cors);
+      }
+
+      let payload;
+      try {
+        payload = await request.json();
+      } catch {
+        return json({ error: "invalid_json", message: "Send a JSON request body." }, 400, cors);
+      }
+
+      if (!payload || typeof payload.source !== "string" || payload.source.length === 0) {
+        return json({ error: "invalid_source", message: "The source field must be a non-empty string." }, 400, cors);
+      }
+      if (new TextEncoder().encode(payload.source).byteLength > 64 * 1024) {
+        return json({ error: "source_too_large", message: "Maximum source size is 64 KiB." }, 413, cors);
+      }
+      if (payload.filename !== undefined &&
+          (typeof payload.filename !== "string" || !payload.filename.endsWith(".qv") ||
+           payload.filename.includes("/") || payload.filename.includes("\\\\"))) {
+        return json({ error: "invalid_filename", message: "Use a simple .qv source filename." }, 400, cors);
+      }
+
+      if (!env.COMPILER || typeof env.COMPILER.fetch !== "function") {
+        return json({
+          error: "compiler_unavailable",
+          message: "The QORVYNT compiler runtime is not connected yet. No source was executed.",
+        }, 503, cors);
+      }
+
+      const upstream = await env.COMPILER.fetch(new Request("https://compiler.internal/v1/compile", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ source: payload.source, filename: payload.filename || "playground.qv" }),
+      }));
+      const headers = new Headers(upstream.headers);
+      for (const [key, value] of Object.entries(cors)) headers.set(key, value);
+      headers.set("cache-control", "no-store");
+      return new Response(upstream.body, { status: upstream.status, headers });
+    }
+
+    if (url.pathname === "/v1/compile") {
+      return json({ error: "method_not_allowed", message: "Use POST for compilation." }, 405, cors);
+    }
+
+    return json({ error: "not_found", message: "Unknown QORVYNT API endpoint." }, 404, cors);
+  },
+};
