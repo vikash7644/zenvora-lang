@@ -190,6 +190,7 @@ impl<'a> ExpressionParser<'a> {
         loop {
             let op = match self.peek() { Token::Star => BinaryOp::Multiply, Token::Slash => BinaryOp::Divide, _ => break };
             self.take(); let right = self.factor()?;
+            self.account_node()?;
             left = Expr::Binary { op, left: Box::new(left), right: Box::new(right) };
         }
         Ok(left)
