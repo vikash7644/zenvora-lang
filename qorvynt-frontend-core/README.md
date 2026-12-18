@@ -15,6 +15,9 @@ future browser/WASM frontend work.
 
 ## Checks
 
+The lexer token type implements `Debug`, `Clone`, and `PartialEq` so the
+existing native expression parser can consume the exact same token stream.
+
 ```sh
 cargo test --manifest-path qorvynt-frontend-core/Cargo.toml
 cargo check --manifest-path qorvynt-frontend-core/Cargo.toml --target wasm32-unknown-unknown --lib
