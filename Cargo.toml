@@ -20,3 +20,12 @@ sha2 = "0.10"
 ed25519-dalek = "2"
 getrandom = "0.2"
 serde_json = "1"
+
+[dependencies.qorvynt-frontend-core]
+version = "0.1.0"
+path = "qorvynt-frontend-core"
+
+[workspace]
+members = ["qorvynt-frontend-core"]
+exclude = ["compiler", "fuzz", "qvm-core"]
+resolver = "2"

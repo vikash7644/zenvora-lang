@@ -1,0 +1,9 @@
+name = "qorvynt-cloud-api"
+main = "worker/index.mjs"
+compatibility_date = "2026-12-18"
+
+# Deploy only after a compiler runtime service named below has been built
+# and bound in Cloudflare. Until then /v1/compile safely returns HTTP 503.
+# [[services]]
+# binding = "COMPILER"
+# service = "qorvynt-compiler-runtime"

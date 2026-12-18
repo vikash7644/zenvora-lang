@@ -9,6 +9,10 @@ pub struct Limits {
     pub max_steps: u64,
     pub max_gas: u64,
 }
+
+/// Maximum nested array/map depth accepted by the runtime.
+pub const MAX_VALUE_DEPTH: usize = 128;
+
 impl Default for Limits {
     fn default() -> Self {
         Self {

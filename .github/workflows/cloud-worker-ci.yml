@@ -1,0 +1,35 @@
+name: QORVYNT Cloud Worker CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "cloud/worker/**"
+      - "cloud/wrangler.toml"
+      - ".github/workflows/cloud-worker-ci.yml"
+  pull_request:
+    paths:
+      - "cloud/worker/**"
+      - "cloud/wrangler.toml"
+      - ".github/workflows/cloud-worker-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qorvynt-cloud-worker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  worker-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run Worker unit tests
+        run: node --test cloud/worker/worker.test.mjs

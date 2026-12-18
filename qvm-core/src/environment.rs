@@ -1,6 +1,6 @@
 use super::{
     error::{VmError, VmResult},
-    limits::Limits,
+    limits::{Limits, MAX_VALUE_DEPTH},
     value::Value,
 };
 use std::collections::BTreeMap;
@@ -32,12 +32,10 @@ impl Environment {
         self.scopes.len()
     }
 
-    /// Enter a lexical scope. The caller must leave it on every return path.
     pub fn enter_scope(&mut self) {
         self.scopes.push(BTreeMap::new());
     }
 
-    /// Leave the innermost lexical scope; the root scope cannot be removed.
     pub fn leave_scope(&mut self) -> VmResult<()> {
         self.scopes
             .pop()
@@ -160,7 +158,15 @@ impl Environment {
                 });
             }
         }
-        if updated.estimated_size() > limits.max_string_bytes {
+
+        let (updated_size, nesting_depth) = updated.estimated_size_and_depth();
+        if nesting_depth > MAX_VALUE_DEPTH {
+            return Err(VmError::ResourceLimit {
+                resource: "value nesting depth",
+                limit: MAX_VALUE_DEPTH,
+            });
+        }
+        if updated_size > limits.max_string_bytes {
             return Err(VmError::ResourceLimit {
                 resource: "value bytes",
                 limit: limits.max_string_bytes,
@@ -193,11 +199,9 @@ mod tests {
         let mut env = Environment::new();
         let limits = Limits::default();
         env.declare("item".into(), Value::Int(1), &limits).unwrap();
-
         env.enter_scope();
         env.declare("item".into(), Value::Int(2), &limits).unwrap();
         assert_eq!(env.get("item"), Some(&Value::Int(2)));
-
         env.leave_scope().unwrap();
         assert_eq!(env.get("item"), Some(&Value::Int(1)));
     }
@@ -209,10 +213,8 @@ mod tests {
         env.declare("count".into(), Value::Int(1), &limits).unwrap();
         env.enter_scope();
         env.declare("count".into(), Value::Int(2), &limits).unwrap();
-
         env.store("count", Value::Int(3)).unwrap();
         assert_eq!(env.get("count"), Some(&Value::Int(3)));
-
         env.leave_scope().unwrap();
         assert_eq!(env.get("count"), Some(&Value::Int(1)));
     }
@@ -225,7 +227,6 @@ mod tests {
         env.declare("global".into(), Value::Int(1), &limits)
             .unwrap();
         env.enter_scope();
-
         assert_eq!(
             env.declare("local".into(), Value::Int(2), &limits),
             Err(VmError::ResourceLimit {
@@ -242,21 +243,43 @@ mod tests {
         limits.max_string_bytes = 7;
         env.declare("profile".into(), Value::Map(BTreeMap::new()), &limits)
             .unwrap();
-
         assert_eq!(
             env.set_index(
                 "profile",
                 Value::String("long-key".into()),
                 Value::Int(1),
                 &limits,
-                12,
+                12
             ),
             Err(VmError::ResourceLimit {
                 resource: "map key bytes",
-                limit: 7,
+                limit: 7
             })
         );
         assert_eq!(env.get("profile"), Some(&Value::Map(BTreeMap::new())));
+    }
+
+    #[test]
+    fn indexed_assignment_cannot_create_excessive_value_nesting() {
+        let mut env = Environment::new();
+        let limits = Limits::default();
+        let mut nested = Value::Null;
+        for _ in 0..MAX_VALUE_DEPTH {
+            nested = Value::Array(vec![nested]);
+        }
+        env.declare("nested".into(), Value::Array(vec![Value::Null]), &limits)
+            .unwrap();
+        let error = env
+            .set_index("nested", Value::Int(0), nested, &limits, 0)
+            .unwrap_err();
+        assert_eq!(
+            error,
+            VmError::ResourceLimit {
+                resource: "value nesting depth",
+                limit: MAX_VALUE_DEPTH,
+            }
+        );
+        assert_eq!(env.get("nested"), Some(&Value::Array(vec![Value::Null])));
     }
 
     #[test]

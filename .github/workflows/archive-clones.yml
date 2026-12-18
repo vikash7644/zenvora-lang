@@ -1,6 +1,11 @@
 name: Archive GitHub clone traffic
 
 on:
+  push:
+    branches: [main, feat/qorvynt-free-cloud-foundation]
+    paths:
+      - "scripts/archive-github-clones.py"
+      - ".github/workflows/archive-clones.yml"
   schedule:
     - cron: "17 0 * * *"
   workflow_dispatch:

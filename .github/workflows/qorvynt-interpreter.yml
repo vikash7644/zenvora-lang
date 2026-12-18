@@ -2,9 +2,10 @@ name: QORVYNT Reference Interpreter
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/qorvynt-free-cloud-foundation]
     paths:
       - "compiler/**"
+      - "Cargo.toml"
       - "examples/**"
       - ".github/workflows/qorvynt-interpreter.yml"
       - ".github/workflows/rust.yml"

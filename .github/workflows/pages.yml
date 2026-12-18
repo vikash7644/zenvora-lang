@@ -33,11 +33,13 @@ jobs:
         run: |
           test -s website/index.html
           test -s website/playground.html
+          test -s website/language.html
           grep -q '<title>' website/index.html
           grep -q 'playground.html' website/index.html
           grep -q '<title>QORVYNT' website/index.html
           grep -q '<title>QORVYNT' website/playground.html
-          ! grep -Eqi 'Zenvora Lang' website/index.html website/playground.html
+          grep -q '<title>QORVYNT Lang' website/language.html
+          ! grep -Eqi 'Zenvora Lang' website/index.html website/playground.html website/language.html
 
       - name: Generate Google-compatible raster favicons
         run: |

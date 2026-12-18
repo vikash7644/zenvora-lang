@@ -3,13 +3,17 @@
 import csv
 import json
 import os
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
 owner = "vikash7644"
 repo = "zenvora-lang"
-token = os.environ["TRAFFIC_TOKEN"]
+token = os.environ.get("TRAFFIC_TOKEN", "").strip()
+if not token:
+    print("::warning::TRAFFIC_TOKEN is not configured; skipping optional clone-traffic archive.")
+    raise SystemExit(0)
 url = f"https://api.github.com/repos/{owner}/{repo}/traffic/clones"
 request = urllib.request.Request(
     url,
@@ -20,8 +24,12 @@ request = urllib.request.Request(
         "User-Agent": "qorvynt-clone-traffic-archiver",
     },
 )
-with urllib.request.urlopen(request, timeout=30) as response:
-    payload = json.load(response)
+try:
+    with urllib.request.urlopen(request, timeout=30) as response:
+        payload = json.load(response)
+except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as error:
+    print(f"::warning::GitHub traffic API is unavailable; skipping optional archive: {error}")
+    raise SystemExit(0)
 
 path = Path("traffic/clones.csv")
 path.parent.mkdir(parents=True, exist_ok=True)

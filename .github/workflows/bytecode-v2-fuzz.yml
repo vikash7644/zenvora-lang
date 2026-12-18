@@ -6,10 +6,12 @@ on:
       - "src/bytecode_v2.rs"
       - "src/main.rs"
       - "fuzz/**"
+      - "Cargo.toml"
       - ".github/workflows/bytecode-v2-fuzz.yml"
   push:
     branches:
       - "main"
+      - "feat/qorvynt-free-cloud-foundation"
     paths:
       - "src/bytecode_v2.rs"
       - "src/main.rs"

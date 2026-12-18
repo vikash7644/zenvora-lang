@@ -1,0 +1,10 @@
+[package]
+name = "qorvynt-frontend-core"
+version = "0.1.0"
+edition = "2021"
+description = "Portable source lexer and expression parser for QORVYNT"
+license = "MIT"
+
+[lib]
+name = "qorvynt_frontend_core"
+path = "src/lib.rs"
