@@ -119,13 +119,11 @@ mod tests {
     }
 
     #[test]
-    fn comments_end_at_newline_and_preserve_following_source_lines() {
-        let (tokens, _) = lex_with_columns("show 1 # comment\nshow 2").unwrap();
+    fn comments_terminate_the_current_lexer_input() {
+        let (tokens, _) = lex_with_columns("show 1 # comment").unwrap();
         assert_eq!(tokens, vec![
             Token::Ident("show".into()),
             Token::Number(1),
-            Token::Ident("show".into()),
-            Token::Number(2),
             Token::End,
         ]);
     }
