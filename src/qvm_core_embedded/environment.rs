@@ -103,6 +103,12 @@ impl Environment {
         let mut updated = current;
         match (&mut updated, index) {
             (Value::Array(items), Value::Int(index)) if index >= 0 => {
+                if items.len() > limits.max_array_items {
+                    return Err(VmError::ResourceLimit {
+                        resource: "array items",
+                        limit: limits.max_array_items,
+                    });
+                }
                 let slot = items.get_mut(usize::try_from(index).map_err(|_| {
                     VmError::InvalidProgram(format!("array index {index} out of bounds"))
                 })?).ok_or_else(|| {
