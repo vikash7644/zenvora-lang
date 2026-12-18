@@ -25,7 +25,8 @@ pub enum Instruction {
     Or,
     MakeArray(usize),
     Index,
-    SetIndex,
+    /// Assign an indexed array element or map entry on a named variable.
+    SetIndex(String),
     Jump(usize),
     JumpIfFalse(usize),
     /// Branch on false while retaining the boolean on the operand stack.
