@@ -46,11 +46,19 @@ impl Value {
         }
     }
     pub fn estimated_size(&self) -> usize {
+        // Size accounting must never wrap: a wrapped estimate could make an
+        // oversized nested value appear smaller than the VM's configured limit.
         match self {
             Self::Int(_) | Self::Bool(_) | Self::Null => 8,
             Self::String(v) => v.len(),
-            Self::Array(v) => v.iter().map(Self::estimated_size).sum(),
-            Self::Map(v) => v.iter().map(|(k, x)| k.len() + x.estimated_size()).sum(),
+            Self::Array(values) => values.iter().fold(0usize, |total, value| {
+                total.saturating_add(value.estimated_size())
+            }),
+            Self::Map(values) => values.iter().fold(0usize, |total, (key, value)| {
+                total
+                    .saturating_add(key.len())
+                    .saturating_add(value.estimated_size())
+            }),
         }
     }
 }
