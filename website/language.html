@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080b12">
+<meta name="description" content="QORVYNT is an early-stage programming language with a Rust-hosted compiler, command-line tool, stack-based virtual machine, examples and experimental tooling.">
+<link rel="canonical" href="https://vikash7644.github.io/zenvora-lang/language.html">
+<link rel="icon" href="qorvynt-mark.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="QORVYNT Lang — Build with .qv">
+<meta property="og:description" content="Explore the QORVYNT programming language, compiler, VM, documentation and prototype releases.">
+<meta property="og:url" content="https://vikash7644.github.io/zenvora-lang/language.html">
+<title>QORVYNT Lang — Build with .qv</title>
+<style>
+:root{color-scheme:dark;--bg:#080b12;--panel:#111a29;--line:#29364a;--text:#f3f6fc;--muted:#a4b1c4;--accent:#ff9e57;--blue:#9bb4ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#1a2a4a 0,transparent 42%),var(--bg);color:var(--text);font:16px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}.wrap{width:min(1050px,calc(100% - 36px));margin:auto}a{color:#bdccff}.nav{height:72px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff16}.brand{display:flex;gap:12px;align-items:center;font-weight:850;letter-spacing:.06em;color:white;text-decoration:none}.brand img{width:38px;height:38px;object-fit:contain}.nav a:last-child{font-size:14px}.hero{padding:78px 0 50px}.tag{color:var(--accent);font-size:12px;letter-spacing:.16em;font-weight:800;text-transform:uppercase}.hero h1{font-size:clamp(42px,7vw,76px);line-height:1.05;letter-spacing:-.06em;margin:14px 0}.hero p{max-width:760px;color:var(--muted);font-size:19px}.actions{display:flex;gap:12px;flex-wrap:wrap;margin:28px 0}.btn{display:inline-block;padding:12px 17px;border-radius:11px;border:1px solid #40516b;text-decoration:none;font-weight:750}.primary{background:linear-gradient(110deg,#ffd166,#ff9e57);color:#16131a;border-color:transparent}.section{padding:32px 0 56px}.section h2{font-size:30px;letter-spacing:-.04em}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card{background:linear-gradient(145deg,#121c2c,#0d131e);border:1px solid var(--line);border-radius:16px;padding:21px}.card h3{margin:0 0 8px}.card p{margin:0;color:var(--muted);font-size:14px}.status{border:1px solid #5d4b35;background:#211a13;color:#ffd3a5;padding:16px 18px;border-radius:14px;margin:26px 0}.code{background:#080e18;border:1px solid var(--line);padding:18px;border-radius:14px;overflow:auto;font:14px/1.8 ui-monospace,monospace}.foot{border-top:1px solid #ffffff16;padding:28px 0 40px;color:var(--muted);font-size:13px}@media(max-width:700px){.grid{grid-template-columns:1fr}.hero{padding-top:52px}.hero p{font-size:17px}}
+</style>
+</head>
+<body>
+<header class="wrap nav"><a class="brand" href="index.html"><img src="qorvynt-mark.svg" alt=""><span>QORVYNT LANG</span></a><a href="index.html">Ecosystem home ↗</a></header>
+<main class="wrap">
+<section class="hero">
+<div class="tag">Programming language · Early access</div>
+<h1>Build with <span style="color:var(--blue)">.qv</span></h1>
+<p>QORVYNT is an actively developed programming language project. Explore its Rust-hosted compiler, command-line tool, stack-based virtual machine, executable examples and experimental developer tooling.</p>
+<div class="actions"><a class="btn primary" href="https://github.com/vikash7644/zenvora-lang/releases/latest">Get latest prototype</a><a class="btn" href="learn-qorvynt.html">Start learning</a><a class="btn" href="playground.html">Open browser demo</a><a class="btn" href="https://github.com/vikash7644/zenvora-lang">View source</a></div>
+<div class="status"><strong>Honest project status:</strong> QORVYNT is in the v0.8.0-era prototype stage, not a stable v1.0 release. The compiler is Rust-hosted and not yet self-hosted. The browser playground is a limited syntax demo, not the canonical compiler. Experimental contract syntax is not a production smart-contract platform.</div>
+</section>
+<section class="section">
+<h2>What you can explore today</h2>
+<div class="grid">
+<article class="card"><h3>Compiler and CLI</h3><p>Run QORVYNT source files with the published prototype command-line binaries. Check release notes and platform assets before installing.</p></article>
+<article class="card"><h3>Virtual machine</h3><p>Explore the stack-based VM and experimental verified bytecode workflows. Bytecode compatibility is not yet a stable public guarantee.</p></article>
+<article class="card"><h3>Language examples</h3><p>Learn variables, expressions, strings, conditions, loops, functions, collections and current standard-library helpers.</p></article>
+</div>
+</section>
+<section class="section">
+<h2>Your first QORVYNT program</h2>
+<div class="code"># hello.qv
+define language := "QORVYNT"
+show "Hello, " + language</div>
+<p>Download the prototype CLI from <a href="https://github.com/vikash7644/zenvora-lang/releases/latest">GitHub Releases</a>, extract the archive for your operating system, and follow the current <a href="../docs/getting-started.md">getting-started guide</a>. The exact command and supported platforms are documented with each release.</p>
+</section>
+<section class="section">
+<h2>Build in the open</h2>
+<p>Read the <a href="../CONTRIBUTING.md">contribution guide</a>, report reproducible bugs through <a href="https://github.com/vikash7644/zenvora-lang/issues">GitHub Issues</a>, and review the <a href="../docs/PUBLIC_LAUNCH_CHECKLIST.md">public launch checklist</a>. Please do not use this prototype for real funds or production contracts.</p>
+</section>
+</main>
+<footer class="foot"><div class="wrap">QORVYNT Lang · Open development · Early-access prototype</div></footer>
+</body></html>
