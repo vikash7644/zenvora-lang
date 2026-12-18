@@ -1,0 +1,81 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker from "./index.mjs";
+
+const env = {};
+const request = (path, options = {}) => new Request(`https://api.example.test${path}`, options);
+
+test("health endpoint reports the API healthy", async () => {
+  const response = await worker.fetch(request("/health"), env);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true, service: "qorvynt-cloud-api", status: "healthy" });
+});
+
+test("info endpoint identifies .qv as the source extension", async () => {
+  const response = await worker.fetch(request("/v1/info"), env);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.sourceExtension, ".qv");
+  assert.equal(body.compilerExecution, "not-configured");
+});
+
+test("compile rejects invalid JSON and empty source", async () => {
+  const invalidJson = await worker.fetch(request("/v1/compile", { method: "POST", body: "{" }), env);
+  assert.equal(invalidJson.status, 400);
+  const empty = await worker.fetch(request("/v1/compile", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ source: "" }),
+  }), env);
+  assert.equal(empty.status, 400);
+});
+
+test("compile rejects oversized source and non-.qv filenames", async () => {
+  const large = await worker.fetch(request("/v1/compile", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ source: "x".repeat(65 * 1024) }),
+  }), env);
+  assert.equal(large.status, 413);
+  const wrongExtension = await worker.fetch(request("/v1/compile", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ source: "show 1", filename: "program.zv" }),
+  }), env);
+  assert.equal(wrongExtension.status, 400);
+});
+
+test("compile fails closed until a compiler service binding is configured", async () => {
+  const response = await worker.fetch(request("/v1/compile", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ source: 'show "hello"', filename: "hello.qv" }),
+  }), env);
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).error, "compiler_unavailable");
+});
+
+test("configured compiler service receives validated .qv source", async () => {
+  let forwarded;
+  const compilerEnv = {
+    COMPILER: {
+      async fetch(req) {
+        forwarded = await req.json();
+        return Response.json({ ok: true, output: "hello" });
+      },
+    },
+  };
+  const response = await worker.fetch(request("/v1/compile", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ source: 'show "hello"', filename: "hello.qv" }),
+  }), compilerEnv);
+  assert.equal(response.status, 200);
+  assert.deepEqual(forwarded, { source: 'show "hello"', filename: "hello.qv" });
+});
+
+test("CORS is limited to the published GitHub Pages origin", async () => {
+  const allowed = await worker.fetch(request("/health", { headers: { origin: "https://vikash7644.github.io" } }), env);
+  assert.equal(allowed.headers.get("access-control-allow-origin"), "https://vikash7644.github.io");
+  const denied = await worker.fetch(request("/health", { headers: { origin: "https://attacker.example" } }), env);
+  assert.equal(denied.headers.get("access-control-allow-origin"), null);
+});
+
+test("unknown routes return 404", async () => {
+  const response = await worker.fetch(request("/unknown"), env);
+  assert.equal(response.status, 404);
+});
