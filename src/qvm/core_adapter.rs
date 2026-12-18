@@ -103,10 +103,9 @@ pub(super) fn execute(code: &[Op]) -> Result<Option<Vec<String>>, String> {
                 Instruction::Call { target, argument_count: *arg_count }
             }
             Op::ReturnValue => Instruction::Return,
-            Op::SetIndex(_)
-            | Op::Call(_, _)
-            | Op::Builtin(_, _)
-            | Op::Return => return Ok(None),
+            Op::SetIndex(name) => Instruction::SetIndex(name.clone()),
+            Op::Builtin(name, count) if name == "array" => Instruction::MakeArray(*count),
+            Op::Call(_, _) | Op::Builtin(_, _) | Op::Return => return Ok(None),
         };
         relocated.push(instruction);
     }
@@ -292,6 +291,13 @@ mod tests {
             Op::Print,
         ];
         assert!(execute(&code).is_err());
+    }
+
+    #[test]
+    fn executes_compiler_generated_array_indexed_assignment_through_qvm_core() {
+        let source = "define numbers := array(10, 20, 30)\nnumbers[1] := 99\nshow numbers[1]\n";
+        let (code, _) = crate::compile_with_layout(source).expect("array assignment source should compile");
+        assert_eq!(execute(&code).unwrap(), Some(vec!["99".to_string()]));
     }
 
     #[test]
