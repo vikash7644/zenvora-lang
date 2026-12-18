@@ -354,8 +354,10 @@ impl Vm {
                     })?;
                     stack.push(value, &self.limits, current)?;
                 }
-                Instruction::SetIndex => {
-                    return Err(VmError::InvalidProgram("SetIndex requires a compiler-owned variable reference and is not enabled in the standalone core".into()));
+                Instruction::SetIndex(name) => {
+                    let value = stack.pop(current)?;
+                    let index = stack.pop(current)?;
+                    env.set_index(name, index, value, &self.limits, current)?;
                 }
                 Instruction::Jump(target) => {
                     ip = *target;
