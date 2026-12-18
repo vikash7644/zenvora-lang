@@ -7,6 +7,7 @@
 ## Official website
 
 - **QORVYNT website:** https://vikash7644.github.io/zenvora-lang/
+- **QORVYNT Lang overview:** https://vikash7644.github.io/zenvora-lang/language.html
 - **Beginner learning guide:** https://vikash7644.github.io/zenvora-lang/learn-qorvynt.html
 - **Browser playground:** https://vikash7644.github.io/zenvora-lang/playground.html
 - **Source repository:** https://github.com/vikash7644/zenvora-lang
