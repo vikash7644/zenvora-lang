@@ -24,3 +24,7 @@ serde_json = "1"
 [dependencies.qorvynt-frontend-core]
 version = "0.1.0"
 path = "qorvynt-frontend-core"
+
+[workspace]
+members = ["qorvynt-frontend-core"]
+resolver = "2"
