@@ -28,17 +28,34 @@ test("compile rejects invalid JSON and empty source", async () => {
   assert.equal(empty.status, 400);
 });
 
-test("compile rejects oversized source and non-.qv filenames", async () => {
+test("compile rejects oversized bodies even without a content-length header", async () => {
+  const body = JSON.stringify({ source: "x".repeat(65 * 1024) });
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(body));
+      controller.close();
+    },
+  });
+  const response = await worker.fetch(request("/v1/compile", {
+    method: "POST", body: stream, duplex: "half",
+  }), env);
+  assert.equal(response.status, 413);
+  assert.equal((await response.json()).error, "source_too_large");
+});
+
+test("compile rejects oversized source and unsafe filenames", async () => {
   const large = await worker.fetch(request("/v1/compile", {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ source: "x".repeat(65 * 1024) }),
   }), env);
   assert.equal(large.status, 413);
-  const wrongExtension = await worker.fetch(request("/v1/compile", {
-    method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ source: "show 1", filename: "program.zv" }),
-  }), env);
-  assert.equal(wrongExtension.status, 400);
+  for (const filename of ["program.zv", "../hello.qv", "folder/hello.qv", "folder\\\\hello.qv"]) {
+    const response = await worker.fetch(request("/v1/compile", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ source: "show 1", filename }),
+    }), env);
+    assert.equal(response.status, 400, filename);
+  }
 });
 
 test("compile fails closed until a compiler service binding is configured", async () => {
