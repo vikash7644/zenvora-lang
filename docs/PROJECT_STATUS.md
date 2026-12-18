@@ -123,3 +123,40 @@ Main CI passed on commit `b818e1dabd7b1ebfb2e0be4fcc8900fd5077e939` (run [393688
 ## Continuity note
 
 At each work session, read this file and inspect the latest Actions runs before choosing the next unfinished task. Update this ledger only when there is concrete evidence of progress. A queued run is not a passing run, and a code commit is not the same as a verified feature.
+
+
+## Current verification and engineering status (2026-12-18)
+
+This section supersedes older dated status snapshots above when they conflict. Historical entries are retained as historical evidence, not as current verification.
+
+### Verified main-branch changes
+
+- QVM bounded function calls and returns were merged in PR #131.
+- CI workflow deduplication and path filtering were merged in PRs #132 and #133.
+- Compiler API identity consistency was merged in PR #134.
+- Bounded string concatenation was merged in PR #135.
+- QVM short-circuit boolean execution was merged in PR #136 at commit `4849a09e93b391ab18e9f08b25effb8f5797aee8`.
+- Bounded indexed array and map mutation was merged in PR #138 at commit `f846a0a16e47b8e4d39491804c15f518db6dde3f`. The implementation covers standalone and embedded QVM runtime paths, verifier and artifact codec support, compiler adapter lowering, and runtime/limit/round-trip/compiler integration tests.
+- PR #138's six functional/release workflows and CodeQL completed successfully on head `565b762fe12d3ebbcbfab4f1e42593f322cd7212`. After merge, main-branch workflows were queued or running at the time of this audit; they must be checked again before claiming post-merge CI is green.
+- Older overlapping PR #137 was closed as superseded by #138. It was not merged.
+
+### Current technical boundaries
+
+- Canonical source files use `.qv`; `.zvb`, `.zvr`, and `.zv2b` are artifact/store extensions and must not be renamed as source files.
+- The self-hosted frontend at `compiler/parser.qv` is QORVYNT-written, but CI still invokes it through the Rust reference host and uses Rust tooling for plan translation and execution. A Rust-free Stage 1/Stage 2 bootstrap is **not complete**.
+- The browser playground remains a subset JavaScript demo runner, not the canonical Rust compiler/QVM.
+- The standalone QVM now covers bounded function calls, string concatenation, short-circuit boolean branches, and indexed array/map mutation. Builtin parity and complete compiler-to-QVM instruction coverage still require a systematic audit.
+- Bytecode v2 remains experimental; passing CI does not constitute a frozen format or independent security review.
+- Contract deployment/runtime, DAIO governance, desktop IDE/installer, and broader omni-domain APIs remain prototype or integration work. Do not describe them as production-ready.
+
+### Next engineering gates
+
+1. Verify every post-merge workflow on main commit `f846a0a16e47b8e4d39491804c15f518db6dde3f`; fix any regression before proceeding.
+2. Audit the compiler `Op` set against standalone QVM instructions and add bounded implementations plus differential tests for the highest-value unsupported builtins/operations.
+3. Review stale open PRs against current main before porting any useful isolated changes. Do not merge old-base branches wholesale.
+4. Complete the canonical `.qv` migration audit across source examples, CLI, modules, editor metadata, docs, and CI; preserve bytecode/store extensions.
+5. Replace the browser demo runner with a real compiler integration or keep its limitations prominent until parity exists.
+6. Complete a clean-runner Rust-free Stage 1/Stage 2 bootstrap before claiming self-hosting.
+7. Keep contract, DAIO, chain, and desktop release claims gated on independent tests, security boundaries, and end-to-end CI.
+
+A queued or running workflow is not a pass. A merged PR is not a release-readiness claim. Update this section only when new evidence is available.
