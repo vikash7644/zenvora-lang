@@ -22,4 +22,5 @@ getrandom = "0.2"
 serde_json = "1"
 
 [dependencies.qorvynt-frontend-core]
+version = "0.1.0"
 path = "qorvynt-frontend-core"
