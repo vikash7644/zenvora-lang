@@ -82,6 +82,7 @@ pub(super) fn execute(code: &[Op]) -> Result<Option<Vec<String>>, String> {
             Op::Gt => Instruction::Greater,
             Op::Ge => Instruction::GreaterEqual,
             Op::Index => Instruction::Index,
+            Op::Builtin(name, count) if name == "array" => Instruction::MakeArray(*count),
             Op::JumpIfFalse(target) => {
                 let Some(target) = ip_map.get(*target).copied() else { return Err("invalid branch target in compiler bytecode".into()); };
                 Instruction::JumpIfFalse(target)
