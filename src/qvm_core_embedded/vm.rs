@@ -316,17 +316,20 @@ impl Vm {
                     )?;
                 }
                 Instruction::MakeArray(count) => {
-                    let mut values = Vec::with_capacity(*count);
-                    for _ in 0..*count {
-                        values.push(stack.pop(current)?);
-                    }
-                    values.reverse();
-                    if values.len() > self.limits.max_array_items {
+                    // Enforce the configured bound before reserving attacker-controlled
+                    // capacity. Otherwise malformed bytecode can trigger a huge
+                    // allocation before the VM reports its resource-limit error.
+                    if *count > self.limits.max_array_items {
                         return Err(VmError::ResourceLimit {
                             resource: "array items",
                             limit: self.limits.max_array_items,
                         });
                     }
+                    let mut values = Vec::with_capacity(*count);
+                    for _ in 0..*count {
+                        values.push(stack.pop(current)?);
+                    }
+                    values.reverse();
                     stack.push(Value::Array(values), &self.limits, current)?;
                 }
                 Instruction::Index => {
