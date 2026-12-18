@@ -25,18 +25,20 @@ pub(super) fn execute(code: &[Op]) -> Result<Option<Vec<String>>, String> {
         }
     }
 
-    // The current artifact format does not persist return-kind metadata.
-    // Only lower functions whose bodies contain value returns exclusively;
-    // silently changing a void call into a value call would be unsound.
+    // Infer each function's return kind from compiler-emitted exits. Mixed
+    // value/void exits remain on the reference executor because the legacy
+    // artifact does not persist an explicit return-kind signature.
     let entries: Vec<usize> = function_params.keys().copied().collect();
+    let mut function_returns_value = BTreeMap::<usize, bool>::new();
     for (index, entry) in entries.iter().enumerate() {
         let end = entries.get(index + 1).copied().unwrap_or(code.len());
-        if code[*entry..end].iter().any(|op| matches!(op, Op::Return)) {
+        let body = &code[*entry..end];
+        let has_value_return = body.iter().any(|op| matches!(op, Op::ReturnValue));
+        let has_void_return = body.iter().any(|op| matches!(op, Op::Return));
+        if has_value_return == has_void_return {
             return Ok(None);
         }
-        if !code[*entry..end].iter().any(|op| matches!(op, Op::ReturnValue)) {
-            return Ok(None);
-        }
+        function_returns_value.insert(*entry, has_value_return);
     }
 
     // Each function parameter is initialized from the active QVM call frame.
@@ -100,14 +102,23 @@ pub(super) fn execute(code: &[Op]) -> Result<Option<Vec<String>>, String> {
                 Instruction::Jump(target)
             }
             Op::CallTarget { target, arg_count, .. } => {
-                let Some(target) = ip_map.get(*target).copied() else { return Err("invalid function target in compiler bytecode".into()); };
-                Instruction::Call { target, argument_count: *arg_count }
+                let Some(relocated_target) = ip_map.get(*target).copied() else { return Err("invalid function target in compiler bytecode".into()); };
+                match function_returns_value.get(target) {
+                    Some(true) => Instruction::Call { target: relocated_target, argument_count: *arg_count },
+                    Some(false) => Instruction::CallVoid { target: relocated_target, argument_count: *arg_count },
+                    None => return Ok(None),
+                }
             }
             Op::ReturnValue => Instruction::Return,
             Op::SetIndex(name) => Instruction::SetIndex(name.clone()),
-            Op::Call(_, _)
-            | Op::Builtin(_, _)
-            | Op::Return => return Ok(None),
+            Op::Call(_, _) | Op::Builtin(_, _) => return Ok(None),
+            Op::Return => {
+                let active_entry = entries.iter().rev().find(|entry| **entry <= old_ip);
+                match active_entry.and_then(|entry| function_returns_value.get(entry)) {
+                    Some(false) => Instruction::ReturnVoid,
+                    Some(true) | None => return Ok(None),
+                }
+            },
         };
         relocated.push(instruction);
     }
@@ -191,6 +202,13 @@ mod tests {
             Op::Add,
             Op::ReturnValue,
         ];
+        assert_eq!(execute(&code).unwrap(), Some(vec!["42".to_string()]));
+    }
+
+    #[test]
+    fn executes_compiled_void_function_through_qvm_core() {
+        let source = "fn announce() {\\n    show 42\\n}\\nannounce()\\n";
+        let (code, _layout) = crate::compile_with_layout(source).expect("source should compile");
         assert_eq!(execute(&code).unwrap(), Some(vec!["42".to_string()]));
     }
 
