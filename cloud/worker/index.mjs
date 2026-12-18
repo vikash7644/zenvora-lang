@@ -3,6 +3,7 @@ const ALLOWED_ORIGINS = new Set([
   "http://localhost:8787",
   "http://127.0.0.1:8787",
 ]);
+const MAX_REQUEST_BYTES = 64 * 1024;
 
 function json(body, status = 200, headers = {}) {
   return new Response(JSON.stringify(body, null, 2), {
@@ -20,6 +21,39 @@ function corsHeaders(origin) {
     "access-control-max-age": "86400",
     vary: "Origin",
   };
+}
+
+async function readJsonLimited(request) {
+  if (!request.body) return { error: "invalid_json" };
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_REQUEST_BYTES) {
+        await reader.cancel();
+        return { error: "source_too_large" };
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return { payload: JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) };
+  } catch {
+    return { error: "invalid_json" };
+  }
 }
 
 export default {
@@ -49,26 +83,28 @@ export default {
 
     if (url.pathname === "/v1/compile" && request.method === "POST") {
       const declaredLength = Number(request.headers.get("content-length") || 0);
-      if (declaredLength > 64 * 1024) {
+      if (declaredLength > MAX_REQUEST_BYTES) {
         return json({ error: "source_too_large", message: "Maximum request size is 64 KiB." }, 413, cors);
       }
 
-      let payload;
-      try {
-        payload = await request.json();
-      } catch {
-        return json({ error: "invalid_json", message: "Send a JSON request body." }, 400, cors);
+      const parsed = await readJsonLimited(request);
+      if (parsed.error === "source_too_large") {
+        return json({ error: "source_too_large", message: "Maximum request size is 64 KiB." }, 413, cors);
       }
+      if (parsed.error) {
+        return json({ error: "invalid_json", message: "Send a valid UTF-8 JSON request body." }, 400, cors);
+      }
+      const payload = parsed.payload;
 
       if (!payload || typeof payload.source !== "string" || payload.source.length === 0) {
         return json({ error: "invalid_source", message: "The source field must be a non-empty string." }, 400, cors);
       }
-      if (new TextEncoder().encode(payload.source).byteLength > 64 * 1024) {
+      if (new TextEncoder().encode(payload.source).byteLength > MAX_REQUEST_BYTES) {
         return json({ error: "source_too_large", message: "Maximum source size is 64 KiB." }, 413, cors);
       }
       if (payload.filename !== undefined &&
           (typeof payload.filename !== "string" || !payload.filename.endsWith(".qv") ||
-           payload.filename.includes("/") || payload.filename.includes("\\\\"))) {
+           payload.filename.includes("/") || payload.filename.includes("\\"))) {
         return json({ error: "invalid_filename", message: "Use a simple .qv source filename." }, 400, cors);
       }
 
