@@ -115,12 +115,25 @@ export default {
         }, 503, cors);
       }
 
-      const upstream = await env.COMPILER.fetch(new Request("https://compiler.internal/compile-run", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ source: payload.source, filename: payload.filename || "playground.qv" }),
-      }));
+      let upstream;
+      try {
+        upstream = await env.COMPILER.fetch(new Request("https://compiler.internal/compile-run", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ source: payload.source, filename: payload.filename || "playground.qv" }),
+        }));
+      } catch {
+        return json({
+          error: "compiler_upstream_failed",
+          message: "The compiler runtime could not process this request. Try again later.",
+        }, 502, cors);
+      }
+
       const headers = new Headers(upstream.headers);
+      for (const header of [
+        "connection", "keep-alive", "proxy-authenticate", "proxy-authorization",
+        "te", "trailer", "transfer-encoding", "upgrade", "content-length",
+      ]) headers.delete(header);
       for (const [key, value] of Object.entries(cors)) headers.set(key, value);
       headers.set("cache-control", "no-store");
       return new Response(upstream.body, { status: upstream.status, headers });
