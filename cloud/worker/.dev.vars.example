@@ -1,0 +1,4 @@
+# Safe local Worker variables template.
+# The current Worker does not read API keys from .dev.vars.
+# Do not add real credentials here. If a future Worker feature needs a secret,
+# document its exact variable name and store the real value in an ignored .dev.vars file.
