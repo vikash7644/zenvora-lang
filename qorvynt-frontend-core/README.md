@@ -1,7 +1,9 @@
 # QORVYNT Portable Frontend Core
 
 This crate contains the portable source lexer and expression AST parser shared
-by native QORVYNT compiler work and future browser/WASM frontend work.
+by native QORVYNT compiler work and future browser/WASM frontend work. The parser
+produces a host-independent expression tree; it does not yet replace the main
+compiler's production expression parser.
 
 ## Scope
 
