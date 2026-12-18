@@ -51,6 +51,22 @@ Example request:
 }
 ```
 
+## Reusable Rust library (implemented)
+
+The compiler/VM implementation now lives in `src/lib.rs`; `src/main.rs` is a thin CLI launcher. Existing command-line behavior remains behind the library's `cli_main()` entry point.
+
+External Rust applications can compile and execute source in-process:
+
+```rust
+let output = qorvynt::compile_and_run("show \\\"hello\\\"")?;
+```
+
+The library returns output lines on success and a compiler/runtime error as `Err(String)`. Existing compiler limits remain in force. The loopback development API is also exposed as `qorvynt::serve_compiler_api(port)`; it is not a public cloud server.
+
+An integration test in `tests/library_api.rs` exercises the public API from outside the crate. GitHub Actions must pass before treating the extraction as validated.
+
+**Important boundary:** this is a native reusable Rust library, not yet a WASM build. The crate currently includes native networking, filesystem, chain, and signing modules; these must be separated or feature-gated before a browser/Worker WASM target is safe and buildable. Do not bind the public Cloudflare Worker to the local API.
+
 ## Compiler runtime compatibility gate
 
 The existing Rust HTTP API is a **local development server**, not a Cloudflare service-binding target. It binds to `127.0.0.1`, uses `std::net::TcpListener`, and is started by the native CLI. A Cloudflare Worker service binding cannot reach a process running on a developer's phone or computer, and the current binary is not a Worker module.
