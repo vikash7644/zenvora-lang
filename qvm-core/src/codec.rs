@@ -151,8 +151,14 @@ pub fn encode_program(program: &Program) -> VmResult<Vec<u8>> {
             }
             Instruction::Print => out.push(26),
             Instruction::Halt => out.push(27),
-            Instruction::JumpIfFalseKeep(n) => { out.push(33); put_u32(&mut out, *n)?; }
-            Instruction::JumpIfTrueKeep(n) => { out.push(34); put_u32(&mut out, *n)?; }
+            Instruction::JumpIfFalseKeep(n) => {
+                out.push(33);
+                put_u32(&mut out, *n)?;
+            }
+            Instruction::JumpIfTrueKeep(n) => {
+                out.push(34);
+                put_u32(&mut out, *n)?;
+            }
             Instruction::Call {
                 target,
                 argument_count,
