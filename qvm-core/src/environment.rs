@@ -139,14 +139,14 @@ impl Environment {
                 return Err(VmError::TypeError {
                     expected: "string map key",
                     found: other.kind(),
-                    ip: 0,
+                    ip,
                 });
             }
             (other, _) => {
                 return Err(VmError::TypeError {
                     expected: "array or map",
                     found: other.kind(),
-                    ip: 0,
+                    ip,
                 });
             }
         }
