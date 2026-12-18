@@ -48,6 +48,25 @@ The verifier remains a conservative linear structural preflight, not a full
 control-flow-sensitive proof.
 
 
+## WebAssembly target status
+
+The standalone core library is kept free of host filesystem, process, network,
+and cryptographic-key dependencies. CI now checks the library target for
+`wasm32-unknown-unknown` in addition to native tests:
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo check --manifest-path qvm-core/Cargo.toml --target wasm32-unknown-unknown --lib
+```
+
+This is a **WASM compilation gate for the isolated QVM core only**. It does not
+compile QORVYNT `.qv` source in a browser, expose JavaScript bindings, or make
+the full compiler/CLI WASM-compatible. The main compiler's lexer/parser,
+legacy bytecode bridge, host built-ins, and the compiler API still need a
+separate portable frontend/runtime adapter and end-to-end tests before a web
+playground can execute programs safely.
+
+
 ## Standalone artifact runner
 
 The crate also builds a small host executable named `qvm-run`. It accepts
