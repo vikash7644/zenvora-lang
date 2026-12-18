@@ -69,11 +69,13 @@ test("compile fails closed until a compiler service binding is configured", asyn
 
 test("configured compiler service receives validated .qv source", async () => {
   let forwarded;
+  let upstreamPath;
   const compilerEnv = {
     COMPILER: {
       async fetch(req) {
+        upstreamPath = new URL(req.url).pathname;
         forwarded = await req.json();
-        return Response.json({ ok: true, output: "hello" });
+        return Response.json({ ok: true, output: "hello", lines: ["hello"] });
       },
     },
   };
@@ -82,7 +84,9 @@ test("configured compiler service receives validated .qv source", async () => {
     body: JSON.stringify({ source: 'show "hello"', filename: "hello.qv" }),
   }), compilerEnv);
   assert.equal(response.status, 200);
+  assert.equal(upstreamPath, "/compile-run");
   assert.deepEqual(forwarded, { source: 'show "hello"', filename: "hello.qv" });
+  assert.deepEqual(await response.json(), { ok: true, output: "hello", lines: ["hello"] });
 });
 
 test("CORS is limited to the published GitHub Pages origin", async () => {
