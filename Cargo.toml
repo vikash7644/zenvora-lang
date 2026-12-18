@@ -27,4 +27,5 @@ path = "qorvynt-frontend-core"
 
 [workspace]
 members = ["qorvynt-frontend-core"]
+exclude = ["compiler", "fuzz", "qvm-core"]
 resolver = "2"
