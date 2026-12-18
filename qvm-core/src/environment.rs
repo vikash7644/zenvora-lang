@@ -109,15 +109,19 @@ impl Environment {
                         limit: limits.max_array_items,
                     });
                 }
-                let slot = items.get_mut(usize::try_from(index).map_err(|_| {
-                    VmError::InvalidProgram(format!("array index {index} out of bounds"))
-                })?).ok_or_else(|| {
-                    VmError::InvalidProgram(format!("array index {index} out of bounds"))
-                })?;
+                let slot = items
+                    .get_mut(usize::try_from(index).map_err(|_| {
+                        VmError::InvalidProgram(format!("array index {index} out of bounds"))
+                    })?)
+                    .ok_or_else(|| {
+                        VmError::InvalidProgram(format!("array index {index} out of bounds"))
+                    })?;
                 *slot = value;
             }
             (Value::Array(_), Value::Int(index)) => {
-                return Err(VmError::InvalidProgram(format!("array index {index} out of bounds")));
+                return Err(VmError::InvalidProgram(format!(
+                    "array index {index} out of bounds"
+                )));
             }
             (Value::Array(_), other) => {
                 return Err(VmError::TypeError {
@@ -236,7 +240,8 @@ mod tests {
         let mut env = Environment::new();
         let mut limits = Limits::default();
         limits.max_string_bytes = 7;
-        env.declare("profile".into(), Value::Map(BTreeMap::new()), &limits).unwrap();
+        env.declare("profile".into(), Value::Map(BTreeMap::new()), &limits)
+            .unwrap();
 
         assert_eq!(
             env.set_index(
