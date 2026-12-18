@@ -103,8 +103,8 @@ pub(super) fn execute(code: &[Op]) -> Result<Option<Vec<String>>, String> {
                 Instruction::Call { target, argument_count: *arg_count }
             }
             Op::ReturnValue => Instruction::Return,
-            Op::SetIndex(_)
-            | Op::Call(_, _)
+            Op::SetIndex(name) => Instruction::SetIndex(name.clone()),
+            Op::Call(_, _)
             | Op::Builtin(_, _)
             | Op::Return => return Ok(None),
         };
