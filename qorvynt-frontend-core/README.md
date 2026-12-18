@@ -1,13 +1,15 @@
 # QORVYNT Portable Frontend Core
 
-This crate contains the source lexer shared by the native QORVYNT compiler and
-future browser/WASM frontend work.
+This crate contains the portable source lexer and expression AST parser shared
+by native QORVYNT compiler work and future browser/WASM frontend work.
 
 ## Scope
 
 - Tokenizes integer, string, boolean, identifier, logical, arithmetic,
   comparison, grouping, indexing, and comma tokens.
 - Preserves token columns for compiler diagnostics.
+- Parses expressions into a host-independent AST with explicit precedence,
+  calls, indexing, unary operators, and bounded nesting.
 - Handles escaped string literals and line comments.
 - Enforces token-count and string-size limits.
 - Has no third-party dependencies and does not access the filesystem,
@@ -25,7 +27,8 @@ cargo check --manifest-path qorvynt-frontend-core/Cargo.toml --target wasm32-unk
 
 ## Boundary
 
-This crate is the lexer only. The QORVYNT statement compiler, expression
-parser, language-level semantic checks, and lowering to the production
-Bytecode v1/v2 formats remain in the main crate. Passing the WASM check does
+This crate is the lexer only. The statement compiler, language-level semantic checks, source-location-aware
+error mapping, and lowering from the portable AST to production Bytecode v1/v2
+remain in the main crate. The native compiler still uses its existing parser
+until AST lowering and conformance parity are wired in. Passing the WASM check does
 not mean browser-side `.qv` compilation is available yet.
