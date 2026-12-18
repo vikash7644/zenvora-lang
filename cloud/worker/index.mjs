@@ -115,7 +115,7 @@ export default {
         }, 503, cors);
       }
 
-      const upstream = await env.COMPILER.fetch(new Request("https://compiler.internal/v1/compile", {
+      const upstream = await env.COMPILER.fetch(new Request("https://compiler.internal/compile-run", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ source: payload.source, filename: payload.filename || "playground.qv" }),
