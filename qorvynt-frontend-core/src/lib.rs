@@ -106,6 +106,125 @@ pub fn lex_with_columns(input: &str) -> Result<(Vec<Token>, Vec<usize>), String>
 }
 
 
+/// Portable expression tree with no VM or host-specific bytecode instructions.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Expr {
+    Number(i64), String(String), Bool(bool), Variable(String),
+    Unary { op: UnaryOp, value: Box<Expr> },
+    Binary { op: BinaryOp, left: Box<Expr>, right: Box<Expr> },
+    Call { name: String, args: Vec<Expr> },
+    Index { value: Box<Expr>, index: Box<Expr> },
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UnaryOp { Negate, Not }
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BinaryOp { Or, And, Eq, NotEq, Less, LessEq, Greater, GreaterEq, Add, Subtract, Multiply, Divide }
+
+const MAX_EXPRESSION_NESTING: usize = 256;
+
+/// Parse one complete token stream, including its terminal End token.
+pub fn parse_expression(tokens: &[Token]) -> Result<Expr, String> {
+    let mut parser = ExpressionParser { tokens, pos: 0, depth: 0 };
+    let expression = parser.logical_or()?;
+    if parser.peek() != &Token::End { return Err(format!("unexpected token {:?}", parser.peek())); }
+    Ok(expression)
+}
+struct ExpressionParser<'a> { tokens: &'a [Token], pos: usize, depth: usize }
+impl<'a> ExpressionParser<'a> {
+    fn peek(&self) -> &Token { self.tokens.get(self.pos).unwrap_or(&Token::End) }
+    fn take(&mut self) -> Token {
+        let token = self.peek().clone();
+        if self.pos < self.tokens.len() { self.pos += 1; }
+        token
+    }
+    fn logical_or(&mut self) -> Result<Expr, String> {
+        let mut left = self.logical_and()?;
+        while self.peek() == &Token::Or {
+            self.take(); let right = self.logical_and()?;
+            left = Expr::Binary { op: BinaryOp::Or, left: Box::new(left), right: Box::new(right) };
+        }
+        Ok(left)
+    }
+    fn logical_and(&mut self) -> Result<Expr, String> {
+        let mut left = self.comparison()?;
+        while self.peek() == &Token::And {
+            self.take(); let right = self.comparison()?;
+            left = Expr::Binary { op: BinaryOp::And, left: Box::new(left), right: Box::new(right) };
+        }
+        Ok(left)
+    }
+    fn comparison(&mut self) -> Result<Expr, String> {
+        let left = self.additive()?;
+        let op = match self.peek() {
+            Token::EqEq => BinaryOp::Eq, Token::NotEq => BinaryOp::NotEq,
+            Token::Less => BinaryOp::Less, Token::LessEq => BinaryOp::LessEq,
+            Token::Greater => BinaryOp::Greater, Token::GreaterEq => BinaryOp::GreaterEq,
+            _ => return Ok(left),
+        };
+        self.take(); let right = self.additive()?;
+        Ok(Expr::Binary { op, left: Box::new(left), right: Box::new(right) })
+    }
+    fn additive(&mut self) -> Result<Expr, String> {
+        let mut left = self.term()?;
+        loop {
+            let op = match self.peek() { Token::Plus => BinaryOp::Add, Token::Minus => BinaryOp::Subtract, _ => break };
+            self.take(); let right = self.term()?;
+            left = Expr::Binary { op, left: Box::new(left), right: Box::new(right) };
+        }
+        Ok(left)
+    }
+    fn term(&mut self) -> Result<Expr, String> {
+        let mut left = self.factor()?;
+        loop {
+            let op = match self.peek() { Token::Star => BinaryOp::Multiply, Token::Slash => BinaryOp::Divide, _ => break };
+            self.take(); let right = self.factor()?;
+            left = Expr::Binary { op, left: Box::new(left), right: Box::new(right) };
+        }
+        Ok(left)
+    }
+    fn factor(&mut self) -> Result<Expr, String> {
+        if self.depth >= MAX_EXPRESSION_NESTING {
+            return Err(format!("expression nesting exceeds safety limit ({MAX_EXPRESSION_NESTING})"));
+        }
+        self.depth += 1; let result = self.factor_inner(); self.depth -= 1; result
+    }
+    fn factor_inner(&mut self) -> Result<Expr, String> {
+        let expression = match self.take() {
+            Token::Number(v) => Expr::Number(v), Token::String(v) => Expr::String(v), Token::Bool(v) => Expr::Bool(v),
+            Token::Ident(name) if self.peek() == &Token::LParen => {
+                self.take(); let mut args = Vec::new();
+                if self.peek() != &Token::RParen {
+                    loop {
+                        args.push(self.logical_or()?);
+                        match self.take() {
+                            Token::Comma => continue, Token::RParen => break,
+                            other => return Err(format!("expected ',' or ')' in function call, found {other:?}")),
+                        }
+                    }
+                } else { self.take(); }
+                Expr::Call { name, args }
+            }
+            Token::Ident(name) => Expr::Variable(name),
+            Token::Minus => Expr::Unary { op: UnaryOp::Negate, value: Box::new(self.factor()?) },
+            Token::Not => Expr::Unary { op: UnaryOp::Not, value: Box::new(self.factor()?) },
+            Token::LParen => {
+                let inner = self.logical_or()?;
+                if self.take() != Token::RParen { return Err("expected ')'".into()); }
+                inner
+            }
+            other => return Err(format!("expected a number, variable, or '(', found {other:?}")),
+        };
+        let mut value = expression;
+        while self.peek() == &Token::LBracket {
+            self.take(); let index = self.logical_or()?;
+            if self.take() != Token::RBracket { return Err("expected ']' after index expression".into()); }
+            value = Expr::Index { value: Box::new(value), index: Box::new(index) };
+        }
+        Ok(value)
+    }
+}
+
+
 #[cfg(test)]
 mod tests {
     use super::{lex_with_columns, Token};
