@@ -373,6 +373,24 @@ impl Vm {
                         ip = *target;
                     }
                 }
+                Instruction::JumpIfFalseKeep(target) | Instruction::JumpIfTrueKeep(target) => {
+                    let condition = stack.peek(current)?;
+                    let Some(value) = condition.as_bool() else {
+                        return Err(VmError::TypeError {
+                            expected: "boolean",
+                            found: condition.kind(),
+                            ip: current,
+                        });
+                    };
+                    let should_jump = match &code[current] {
+                        Instruction::JumpIfFalseKeep(_) => !value,
+                        Instruction::JumpIfTrueKeep(_) => value,
+                        _ => unreachable!(),
+                    };
+                    if should_jump {
+                        ip = *target;
+                    }
+                }
                 Instruction::Print => {
                     let value = stack.pop(current)?;
                     output.push(value.to_string());
