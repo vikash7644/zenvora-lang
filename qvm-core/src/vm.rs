@@ -170,10 +170,30 @@ impl Vm {
                 | Instruction::Remainder => {
                     let right = stack.pop(current)?;
                     let left = stack.pop(current)?;
+                    if matches!(&code[current], Instruction::Add) {
+                        if let (Some(a), Some(b)) = (left.as_str(), right.as_str()) {
+                            let size = a
+                                .len()
+                                .checked_add(b.len())
+                                .ok_or(VmError::ArithmeticOverflow("string concatenation"))?;
+                            if size > self.limits.max_string_bytes {
+                                return Err(VmError::ResourceLimit {
+                                    resource: "string bytes",
+                                    limit: self.limits.max_string_bytes,
+                                });
+                            }
+                            stack.push(Value::String(format!("{a}{b}")), &self.limits, current)?;
+                            continue;
+                        }
+                    }
                     let (Some(a), Some(b)) = (left.as_int(), right.as_int()) else {
                         return Err(VmError::TypeError {
-                            expected: "integers",
-                            found: if left.as_int().is_none() {
+                            expected: if matches!(&code[current], Instruction::Add) {
+                                "integers or strings"
+                            } else {
+                                "integers"
+                            },
+                            found: if left.as_int().is_none() && left.as_str().is_none() {
                                 left.kind()
                             } else {
                                 right.kind()
