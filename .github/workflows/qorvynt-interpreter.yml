@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "compiler/**"
+      - "Cargo.toml"
       - "examples/**"
       - ".github/workflows/qorvynt-interpreter.yml"
       - ".github/workflows/rust.yml"
