@@ -121,17 +121,25 @@ pub enum UnaryOp { Negate, Not }
 pub enum BinaryOp { Or, And, Eq, NotEq, Less, LessEq, Greater, GreaterEq, Add, Subtract, Multiply, Divide }
 
 const MAX_EXPRESSION_NESTING: usize = 256;
+const MAX_EXPRESSION_NODES: usize = 4096;
 
 /// Parse one complete token stream, including its terminal End token.
 pub fn parse_expression(tokens: &[Token]) -> Result<Expr, String> {
-    let mut parser = ExpressionParser { tokens, pos: 0, depth: 0 };
+    let mut parser = ExpressionParser { tokens, pos: 0, depth: 0, nodes: 0 };
     let expression = parser.logical_or()?;
     if parser.peek() != &Token::End { return Err(format!("unexpected token {:?}", parser.peek())); }
     Ok(expression)
 }
-struct ExpressionParser<'a> { tokens: &'a [Token], pos: usize, depth: usize }
+struct ExpressionParser<'a> { tokens: &'a [Token], pos: usize, depth: usize, nodes: usize }
 impl<'a> ExpressionParser<'a> {
     fn peek(&self) -> &Token { self.tokens.get(self.pos).unwrap_or(&Token::End) }
+    fn account_node(&mut self) -> Result<(), String> {
+        self.nodes += 1;
+        if self.nodes > MAX_EXPRESSION_NODES {
+            return Err(format!("expression node count exceeds safety limit ({MAX_EXPRESSION_NODES})"));
+        }
+        Ok(())
+    }
     fn take(&mut self) -> Token {
         let token = self.peek().clone();
         if self.pos < self.tokens.len() { self.pos += 1; }
@@ -141,6 +149,7 @@ impl<'a> ExpressionParser<'a> {
         let mut left = self.logical_and()?;
         while self.peek() == &Token::Or {
             self.take(); let right = self.logical_and()?;
+            self.account_node()?;
             left = Expr::Binary { op: BinaryOp::Or, left: Box::new(left), right: Box::new(right) };
         }
         Ok(left)
@@ -149,6 +158,7 @@ impl<'a> ExpressionParser<'a> {
         let mut left = self.comparison()?;
         while self.peek() == &Token::And {
             self.take(); let right = self.comparison()?;
+            self.account_node()?;
             left = Expr::Binary { op: BinaryOp::And, left: Box::new(left), right: Box::new(right) };
         }
         Ok(left)
@@ -162,6 +172,7 @@ impl<'a> ExpressionParser<'a> {
             _ => return Ok(left),
         };
         self.take(); let right = self.additive()?;
+        self.account_node()?;
         Ok(Expr::Binary { op, left: Box::new(left), right: Box::new(right) })
     }
     fn additive(&mut self) -> Result<Expr, String> {
@@ -169,6 +180,7 @@ impl<'a> ExpressionParser<'a> {
         loop {
             let op = match self.peek() { Token::Plus => BinaryOp::Add, Token::Minus => BinaryOp::Subtract, _ => break };
             self.take(); let right = self.term()?;
+            self.account_node()?;
             left = Expr::Binary { op, left: Box::new(left), right: Box::new(right) };
         }
         Ok(left)
@@ -190,7 +202,9 @@ impl<'a> ExpressionParser<'a> {
     }
     fn factor_inner(&mut self) -> Result<Expr, String> {
         let expression = match self.take() {
-            Token::Number(v) => Expr::Number(v), Token::String(v) => Expr::String(v), Token::Bool(v) => Expr::Bool(v),
+            Token::Number(v) => { self.account_node()?; Expr::Number(v) },
+            Token::String(v) => { self.account_node()?; Expr::String(v) },
+            Token::Bool(v) => { self.account_node()?; Expr::Bool(v) },
             Token::Ident(name) if self.peek() == &Token::LParen => {
                 self.take(); let mut args = Vec::new();
                 if self.peek() != &Token::RParen {
@@ -202,11 +216,12 @@ impl<'a> ExpressionParser<'a> {
                         }
                     }
                 } else { self.take(); }
+                self.account_node()?;
                 Expr::Call { name, args }
             }
-            Token::Ident(name) => Expr::Variable(name),
-            Token::Minus => Expr::Unary { op: UnaryOp::Negate, value: Box::new(self.factor()?) },
-            Token::Not => Expr::Unary { op: UnaryOp::Not, value: Box::new(self.factor()?) },
+            Token::Ident(name) => { self.account_node()?; Expr::Variable(name) },
+            Token::Minus => { let value = self.factor()?; self.account_node()?; Expr::Unary { op: UnaryOp::Negate, value: Box::new(value) } },
+            Token::Not => { let value = self.factor()?; self.account_node()?; Expr::Unary { op: UnaryOp::Not, value: Box::new(value) } },
             Token::LParen => {
                 let inner = self.logical_or()?;
                 if self.take() != Token::RParen { return Err("expected ')'".into()); }
@@ -218,6 +233,7 @@ impl<'a> ExpressionParser<'a> {
         while self.peek() == &Token::LBracket {
             self.take(); let index = self.logical_or()?;
             if self.take() != Token::RBracket { return Err("expected ']' after index expression".into()); }
+            self.account_node()?;
             value = Expr::Index { value: Box::new(value), index: Box::new(index) };
         }
         Ok(value)
@@ -294,6 +310,13 @@ mod tests {
         assert!(super::parse_expression(&trailing).unwrap_err().contains("unexpected token"));
         let (unclosed, _) = lex_with_columns("(1 + 2").unwrap();
         assert!(super::parse_expression(&unclosed).unwrap_err().contains("expected ')'"));
+    }
+
+    #[test]
+    fn limits_left_associative_ast_growth() {
+        let source = std::iter::repeat("1").take(5000).collect::<Vec<_>>().join(" + ");
+        let (tokens, _) = lex_with_columns(&source).unwrap();
+        assert!(super::parse_expression(&tokens).unwrap_err().contains("node count exceeds safety limit"));
     }
 
     #[test]
