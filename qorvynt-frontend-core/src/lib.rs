@@ -253,6 +253,56 @@ mod tests {
         assert!(lex_with_columns(r#""bad\q""#).unwrap_err().contains("unsupported string escape"));
     }
 
+
+    #[test]
+    fn parses_operator_precedence_into_portable_ast() {
+        let (tokens, _) = lex_with_columns("1 + 2 * 3 == 7 and true").unwrap();
+        let ast = super::parse_expression(&tokens).unwrap();
+        assert_eq!(ast, super::Expr::Binary {
+            op: super::BinaryOp::And,
+            left: Box::new(super::Expr::Binary {
+                op: super::BinaryOp::Eq,
+                left: Box::new(super::Expr::Binary {
+                    op: super::BinaryOp::Add,
+                    left: Box::new(super::Expr::Number(1)),
+                    right: Box::new(super::Expr::Binary {
+                        op: super::BinaryOp::Multiply,
+                        left: Box::new(super::Expr::Number(2)),
+                        right: Box::new(super::Expr::Number(3)),
+                    }),
+                }),
+                right: Box::new(super::Expr::Number(7)),
+            }),
+            right: Box::new(super::Expr::Bool(true)),
+        });
+    }
+
+    #[test]
+    fn parses_calls_nested_arguments_and_index_expressions() {
+        let (tokens, _) = lex_with_columns("sum(items[1 + 2], -value, not false)").unwrap();
+        let ast = super::parse_expression(&tokens).unwrap();
+        assert!(matches!(ast, super::Expr::Call { name, args }
+            if name == "sum" && args.len() == 3
+                && matches!(&args[0], super::Expr::Index { .. })
+                && matches!(&args[1], super::Expr::Unary { op: super::UnaryOp::Negate, .. })
+                && matches!(&args[2], super::Expr::Unary { op: super::UnaryOp::Not, .. })));
+    }
+
+    #[test]
+    fn rejects_trailing_tokens_and_unclosed_groups() {
+        let (trailing, _) = lex_with_columns("1 2").unwrap();
+        assert!(super::parse_expression(&trailing).unwrap_err().contains("unexpected token"));
+        let (unclosed, _) = lex_with_columns("(1 + 2").unwrap();
+        assert!(super::parse_expression(&unclosed).unwrap_err().contains("expected ')'"));
+    }
+
+    #[test]
+    fn limits_expression_nesting() {
+        let source = format!("{}1{}", "(".repeat(300), ")".repeat(300));
+        let (tokens, _) = lex_with_columns(&source).unwrap();
+        assert!(super::parse_expression(&tokens).unwrap_err().contains("nesting exceeds safety limit"));
+    }
+
     #[test]
     fn enforces_token_limit_before_unbounded_growth() {
         let source = "x ".repeat(1_000_001);
