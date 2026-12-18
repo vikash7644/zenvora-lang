@@ -25,7 +25,8 @@ pub enum Instruction {
     Or,
     MakeArray(usize),
     Index,
-    /// Assign the top value into an indexed element of a named variable.\n    SetIndex(String),
+    /// Assign the top value into an indexed element of a named variable.
+    SetIndex(String),
     Jump(usize),
     JumpIfFalse(usize),
     /// Branch on false while retaining the boolean on the operand stack.
