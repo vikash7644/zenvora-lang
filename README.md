@@ -297,3 +297,15 @@ Sponsorship supports ongoing language engineering, compiler/VM testing, document
 ## License
 
 MIT.
+
+
+## Security, installation, and API documentation
+
+- [Security policy](SECURITY.md) — vulnerability reporting and secret-handling rules.
+- [Installation guide](docs/INSTALLATION.md) — release downloads and source builds.
+- [Cloud API reference](docs/API_REFERENCE.md) — current experimental Worker endpoints and limits.
+- [Release policy](docs/RELEASE_POLICY.md) — requirements before stable releases.
+- [Compatibility policy](docs/COMPATIBILITY.md) — source extension, bytecode, and platform compatibility.
+- [Known limitations](docs/KNOWN_LIMITATIONS.md) — current implementation boundaries.
+- [Cloud Worker setup](cloud/README.md) — local development and deployment safety.
+- [.env.example](.env.example) and [Cloudflare local vars template](cloud/worker/.dev.vars.example) — placeholders only; never put real credentials in these files.
