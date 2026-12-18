@@ -94,6 +94,7 @@ impl Environment {
         index: Value,
         value: Value,
         limits: &Limits,
+        ip: usize,
     ) -> VmResult<()> {
         let current = self
             .get(name)
@@ -116,7 +117,7 @@ impl Environment {
                 return Err(VmError::TypeError {
                     expected: "integer array index",
                     found: other.kind(),
-                    ip: 0,
+                    ip,
                 });
             }
             (Value::Map(items), Value::String(key)) => {
