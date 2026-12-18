@@ -36,4 +36,4 @@ jobs:
       - name: Run compiler tests
         run: cargo test --locked --all-targets
       - name: Verify distributable package
-        run: cargo package --locked
+        run: cargo package --workspace --locked
