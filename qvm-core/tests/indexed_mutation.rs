@@ -112,9 +112,9 @@ fn enforces_array_item_limit_before_indexed_update() {
 }
 
 #[test]
-fn enforces_map_key_byte_limit_before_inserting() {
+fn enforces_updated_map_value_size_limit() {
     let mut limits = Limits::default();
-    limits.max_string_bytes = 8;
+    limits.max_string_bytes = 15;
     let verified = verify(Program::new(vec![
         Instruction::Constant(Value::Map(BTreeMap::new())),
         Instruction::Declare("profile".into()),
@@ -124,7 +124,7 @@ fn enforces_map_key_byte_limit_before_inserting() {
         Instruction::Halt,
     ])).unwrap();
     let error = Vm::new(limits).execute(&verified).unwrap_err();
-    assert!(matches!(error, VmError::ResourceLimit { resource: "map key bytes", .. }));
+    assert!(matches!(error, VmError::ResourceLimit { resource: "value bytes", .. }));
 }
 
 #[test]
