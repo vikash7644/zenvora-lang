@@ -136,10 +136,9 @@ pub fn encode_program(program: &Program) -> VmResult<Vec<u8>> {
                 put_u32(&mut out, *n)?;
             }
             Instruction::Index => out.push(22),
-            Instruction::SetIndex => {
-                return Err(invalid(
-                    "SetIndex is not supported by standalone QVM runtime",
-                ))
+            Instruction::SetIndex(name) => {
+                out.push(23);
+                put_bytes(&mut out, name.as_bytes())?;
             }
             Instruction::Jump(n) => {
                 out.push(24);
@@ -324,11 +323,7 @@ pub fn decode_program(bytes: &[u8]) -> VmResult<Program> {
                 Instruction::MakeArray(n)
             }
             22 => Instruction::Index,
-            23 => {
-                return Err(invalid(
-                    "SetIndex is not supported by standalone QVM runtime",
-                ))
-            }
+            23 => Instruction::SetIndex(r.string()?),
             24 => Instruction::Jump(r.u32()?),
             25 => Instruction::JumpIfFalse(r.u32()?),
             26 => Instruction::Print,
