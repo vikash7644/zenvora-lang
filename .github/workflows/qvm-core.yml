@@ -8,16 +8,20 @@ on:
     paths: ["qvm-core/**", ".github/workflows/qvm-core.yml"]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
       - name: Check standalone QVM core
         run: cargo check --manifest-path qvm-core/Cargo.toml --all-targets
       - name: Test standalone QVM core
         run: cargo test --manifest-path qvm-core/Cargo.toml --all-targets
+      - name: Check standalone QVM core for WebAssembly
+        run: cargo check --manifest-path qvm-core/Cargo.toml --target wasm32-unknown-unknown --lib
       - name: Check formatting
         run: cargo fmt --manifest-path qvm-core/Cargo.toml --all -- --check
