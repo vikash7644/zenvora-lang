@@ -1,6 +1,7 @@
 //! Portable QORVYNT source lexer shared by native and WebAssembly builds.
 //! This crate intentionally has no host, filesystem, network, or crypto dependencies.
 
+const MAX_SOURCE_BYTES: usize = 16 * 1024 * 1024;
 const MAX_SOURCE_TOKENS: usize = 1_000_000;
 const MAX_BYTECODE_STRING_BYTES: usize = 1024 * 1024;
 
@@ -11,6 +12,9 @@ pub enum Token {
 }
 
 pub fn lex_with_columns(input: &str) -> Result<(Vec<Token>, Vec<usize>), String> {
+    if input.len() > MAX_SOURCE_BYTES {
+        return Err(format!("source exceeds safety limit ({MAX_SOURCE_BYTES} bytes)"));
+    }
     let mut out = Vec::new();
     let mut columns = Vec::new();
     let chars: Vec<char> = input.chars().collect();
@@ -326,6 +330,12 @@ mod tests {
         let source = format!("{}1{}", "(".repeat(300), ")".repeat(300));
         let (tokens, _) = lex_with_columns(&source).unwrap();
         assert!(super::parse_expression(&tokens).unwrap_err().contains("nesting exceeds safety limit"));
+    }
+
+    #[test]
+    fn rejects_oversized_source_before_character_buffer_allocation() {
+        let source = " ".repeat(16 * 1024 * 1024 + 1);
+        assert!(lex_with_columns(&source).unwrap_err().contains("source exceeds safety limit"));
     }
 
     #[test]
