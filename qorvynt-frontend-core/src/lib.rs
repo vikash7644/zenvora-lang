@@ -103,3 +103,41 @@ pub fn lex_with_columns(input: &str) -> Result<(Vec<Token>, Vec<usize>), String>
     columns.push(chars.len() + 1);
     Ok((out, columns))
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::{lex_with_columns, Token};
+
+    #[test]
+    fn lexes_strings_without_interpreting_language_punctuation() {
+        let (tokens, _) = lex_with_columns(r#""x := [1, 2] # text" show 7"#).unwrap();
+        assert_eq!(tokens[0], Token::String("x := [1, 2] # text".into()));
+        assert_eq!(tokens[1], Token::Ident("show".into()));
+        assert_eq!(tokens[2], Token::Number(7));
+    }
+
+    #[test]
+    fn comments_end_at_newline_and_preserve_following_source_lines() {
+        let (tokens, _) = lex_with_columns("show 1 # comment\nshow 2").unwrap();
+        assert_eq!(tokens, vec![
+            Token::Ident("show".into()),
+            Token::Number(1),
+            Token::Ident("show".into()),
+            Token::Number(2),
+            Token::End,
+        ]);
+    }
+
+    #[test]
+    fn reports_unterminated_string_and_invalid_escape() {
+        assert!(lex_with_columns(r#""unfinished"#).unwrap_err().contains("unterminated string"));
+        assert!(lex_with_columns(r#""bad\q""#).unwrap_err().contains("unsupported string escape"));
+    }
+
+    #[test]
+    fn enforces_token_limit_before_unbounded_growth() {
+        let source = "x ".repeat(1_000_001);
+        assert!(lex_with_columns(&source).unwrap_err().contains("token count exceeds safety limit"));
+    }
+}
