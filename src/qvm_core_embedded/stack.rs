@@ -8,10 +8,19 @@ use super::{
 pub struct ValueStack {
     values: Vec<Value>,
 }
+
 impl ValueStack {
-    pub fn new() -> Self { Self::default() }
-    pub fn len(&self) -> usize { self.values.len() }
-    pub fn is_empty(&self) -> bool { self.values.is_empty() }
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn len(&self) -> usize {
+        self.values.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.values.is_empty()
+    }
 
     pub fn push(&mut self, value: Value, limits: &Limits, ip: usize) -> VmResult<()> {
         if self.values.len() >= limits.max_stack {
@@ -20,6 +29,7 @@ impl ValueStack {
                 limit: limits.max_stack,
             });
         }
+
         let (estimated_size, nesting_depth) = value.estimated_size_and_depth();
         if nesting_depth > MAX_VALUE_DEPTH {
             return Err(VmError::ResourceLimit {
@@ -33,6 +43,7 @@ impl ValueStack {
                 limit: limits.max_string_bytes,
             });
         }
+
         self.values.push(value);
         let _ = ip;
         Ok(())
@@ -40,21 +51,29 @@ impl ValueStack {
 
     pub fn pop(&mut self, ip: usize) -> VmResult<Value> {
         self.values.pop().ok_or(VmError::StackUnderflow {
-            needed: 1, available: 0, ip,
+            needed: 1,
+            available: 0,
+            ip,
         })
     }
+
     pub fn peek(&self, ip: usize) -> VmResult<&Value> {
         self.values.last().ok_or(VmError::StackUnderflow {
-            needed: 1, available: 0, ip,
+            needed: 1,
+            available: 0,
+            ip,
         })
     }
-    pub fn truncate(&mut self, len: usize) { self.values.truncate(len); }
+
+    pub fn truncate(&mut self, len: usize) {
+        self.values.truncate(len);
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::super::error::VmError;
+    use super::*;
 
     #[test]
     fn rejects_values_over_the_runtime_nesting_limit() {
@@ -64,10 +83,13 @@ mod tests {
         }
         let mut stack = ValueStack::new();
         let error = stack.push(value, &Limits::default(), 0).unwrap_err();
-        assert_eq!(error, VmError::ResourceLimit {
-            resource: "value nesting depth",
-            limit: MAX_VALUE_DEPTH,
-        });
+        assert_eq!(
+            error,
+            VmError::ResourceLimit {
+                resource: "value nesting depth",
+                limit: MAX_VALUE_DEPTH,
+            }
+        );
     }
 
     #[test]
