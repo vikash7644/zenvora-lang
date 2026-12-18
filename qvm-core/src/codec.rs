@@ -151,6 +151,14 @@ pub fn encode_program(program: &Program) -> VmResult<Vec<u8>> {
             }
             Instruction::Print => out.push(26),
             Instruction::Halt => out.push(27),
+            Instruction::JumpIfFalseKeep(n) => {
+                out.push(33);
+                put_u32(&mut out, *n)?;
+            }
+            Instruction::JumpIfTrueKeep(n) => {
+                out.push(34);
+                put_u32(&mut out, *n)?;
+            }
             Instruction::Call {
                 target,
                 argument_count,
@@ -336,6 +344,8 @@ pub fn decode_program(bytes: &[u8]) -> VmResult<Program> {
                 argument_count: r.u32()?,
             },
             32 => Instruction::ReturnVoid,
+            33 => Instruction::JumpIfFalseKeep(r.u32()?),
+            34 => Instruction::JumpIfTrueKeep(r.u32()?),
             tag => return Err(invalid(format!("unknown opcode {tag}"))),
         };
         instructions.push(instruction);

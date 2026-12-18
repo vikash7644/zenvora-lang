@@ -86,6 +86,14 @@ pub(super) fn execute(code: &[Op]) -> Result<Option<Vec<String>>, String> {
                 let Some(target) = ip_map.get(*target).copied() else { return Err("invalid branch target in compiler bytecode".into()); };
                 Instruction::JumpIfFalse(target)
             }
+            Op::JumpIfFalseKeep(target) => {
+                let Some(target) = ip_map.get(*target).copied() else { return Err("invalid branch target in compiler bytecode".into()); };
+                Instruction::JumpIfFalseKeep(target)
+            }
+            Op::JumpIfTrueKeep(target) => {
+                let Some(target) = ip_map.get(*target).copied() else { return Err("invalid branch target in compiler bytecode".into()); };
+                Instruction::JumpIfTrueKeep(target)
+            }
             Op::Jump(target) => {
                 let Some(target) = ip_map.get(*target).copied() else { return Err("invalid branch target in compiler bytecode".into()); };
                 Instruction::Jump(target)
@@ -96,8 +104,6 @@ pub(super) fn execute(code: &[Op]) -> Result<Option<Vec<String>>, String> {
             }
             Op::ReturnValue => Instruction::Return,
             Op::SetIndex(_)
-            | Op::JumpIfFalseKeep(_)
-            | Op::JumpIfTrueKeep(_)
             | Op::Call(_, _)
             | Op::Builtin(_, _)
             | Op::Return => return Ok(None),
@@ -223,6 +229,69 @@ mod tests {
         let source = "show \"QOR\" + \"VYNT\"\n";
         let (code, _layout) = crate::compile_with_layout(source).expect("source should compile");
         assert_eq!(execute(&code).unwrap(), Some(vec!["QORVYNT".to_string()]));
+    }
+
+    #[test]
+    fn executes_short_circuit_and_without_evaluating_rhs() {
+        let code = vec![
+            Op::PushBool(false),
+            Op::JumpIfFalseKeep(6),
+            Op::Push(1),
+            Op::Push(0),
+            Op::Div,
+            Op::And,
+            Op::Print,
+        ];
+        assert_eq!(execute(&code).unwrap(), Some(vec!["false".to_string()]));
+    }
+
+    #[test]
+    fn executes_short_circuit_or_without_evaluating_rhs() {
+        let code = vec![
+            Op::PushBool(true),
+            Op::JumpIfTrueKeep(6),
+            Op::Push(1),
+            Op::Push(0),
+            Op::Div,
+            Op::Or,
+            Op::Print,
+        ];
+        assert_eq!(execute(&code).unwrap(), Some(vec!["true".to_string()]));
+    }
+
+    #[test]
+    fn executes_compiler_generated_short_circuit_and_through_qvm_core() {
+        let source = "show false and (1 / 0 == 0)\n";
+        let (code, _) = crate::compile_with_layout(source).expect("source should compile");
+        assert_eq!(execute(&code).unwrap(), Some(vec!["false".to_string()]));
+    }
+
+    #[test]
+    fn executes_compiler_generated_short_circuit_or_through_qvm_core() {
+        let source = "show true or (1 / 0 == 0)\n";
+        let (code, _) = crate::compile_with_layout(source).expect("source should compile");
+        assert_eq!(execute(&code).unwrap(), Some(vec!["true".to_string()]));
+    }
+
+    #[test]
+    fn evaluates_rhs_for_non_short_circuit_and_and_or() {
+        let and_source = "show true and true\n";
+        let (and_code, _) = crate::compile_with_layout(and_source).expect("AND source should compile");
+        assert_eq!(execute(&and_code).unwrap(), Some(vec!["true".to_string()]));
+
+        let or_source = "show false or true\n";
+        let (or_code, _) = crate::compile_with_layout(or_source).expect("OR source should compile");
+        assert_eq!(execute(&or_code).unwrap(), Some(vec!["true".to_string()]));
+    }
+
+    #[test]
+    fn rejects_non_boolean_short_circuit_operands_in_core() {
+        let code = vec![
+            Op::Push(1),
+            Op::JumpIfFalseKeep(2),
+            Op::Print,
+        ];
+        assert!(execute(&code).is_err());
     }
 
     #[test]
