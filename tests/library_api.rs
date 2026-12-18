@@ -2,7 +2,7 @@ use qorvynt::compile_and_run;
 
 #[test]
 fn library_compiles_and_executes_qv_source_without_cli_process() {
-    let output = compile_and_run("show \\\"hello from library\\\"").unwrap();
+    let output = compile_and_run("show \"hello from library\"").unwrap();
     assert_eq!(output, vec!["hello from library".to_string()]);
 }
 
