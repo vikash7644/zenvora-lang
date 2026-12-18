@@ -5,7 +5,6 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 static NEXT_BYTECODE_TEST_ID: AtomicUsize = AtomicUsize::new(0);
 
 #[test]
-#[test]
 fn native_run_subcommand_executes_qv_source() {
     let id = NEXT_BYTECODE_TEST_ID.fetch_add(1, Ordering::Relaxed);
     let path = std::env::temp_dir().join(format!("qorvynt_native_run_{}_{}.qv", std::process::id(), id));
@@ -39,6 +38,7 @@ fn native_run_subcommand_accepts_check_mode() {
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
 }
 
+#[test]
 fn runs_arithmetic_program() {
     let path = std::env::temp_dir().join("qorvynt_lang_test.qv");
     fs::write(&path, "define a := 10\ndefine b := 20\nshow a + b * 2\n").unwrap();
