@@ -1,4 +1,4 @@
-use qvm_core::{decode_program, encode_program, verify, Instruction, Program, Value, Vm};
+use qorvynt_qvm_core::{decode_program, encode_program, verify, Instruction, Program, Value, Vm};
 
 #[test]
 fn false_and_skips_the_right_hand_side_and_preserves_false() {
