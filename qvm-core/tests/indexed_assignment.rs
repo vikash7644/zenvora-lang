@@ -1,6 +1,4 @@
-use qorvynt_qvm_core::{
-    decode_program, encode_program, verify, Instruction, Program, Value, Vm,
-};
+use qorvynt_qvm_core::{decode_program, encode_program, verify, Instruction, Program, Value, Vm};
 use std::collections::BTreeMap;
 
 #[test]
@@ -14,9 +12,7 @@ fn updates_array_element_and_reads_it_back() {
         Instruction::Load("items".into()),
         Instruction::Print,
     ]);
-    let result = Vm::default()
-        .execute(&verify(program).unwrap())
-        .unwrap();
+    let result = Vm::default().execute(&verify(program).unwrap()).unwrap();
     assert_eq!(result.output, vec!["[10, 42]"]);
 }
 
