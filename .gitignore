@@ -278,6 +278,10 @@ htmlcov/
 *.pem
 *.key
 
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
 # Editors and operating systems
 .vscode/*
 !.vscode/settings.json
