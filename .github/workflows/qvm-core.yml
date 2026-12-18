@@ -2,7 +2,7 @@ name: QORVYNT Standalone QVM Core
 on:
   push:
     branches: [qorvynt-master-agent/bootstrap]
-    paths: ["qvm-core/**", ".github/workflows/qvm-core.yml"]
+    paths: ["qvm-core/**", "qorvynt-frontend-core/**", ".github/workflows/qvm-core.yml"]
   pull_request:
     branches: [main]
     paths: ["qvm-core/**", ".github/workflows/qvm-core.yml"]
@@ -23,5 +23,11 @@ jobs:
         run: cargo test --manifest-path qvm-core/Cargo.toml --all-targets
       - name: Check standalone QVM core for WebAssembly
         run: cargo check --manifest-path qvm-core/Cargo.toml --target wasm32-unknown-unknown --lib
+      - name: Check portable frontend lexer
+        run: cargo check --manifest-path qorvynt-frontend-core/Cargo.toml --all-targets
+      - name: Test portable frontend lexer
+        run: cargo test --manifest-path qorvynt-frontend-core/Cargo.toml --all-targets
+      - name: Check portable frontend lexer for WebAssembly
+        run: cargo check --manifest-path qorvynt-frontend-core/Cargo.toml --target wasm32-unknown-unknown --lib
       - name: Check formatting
         run: cargo fmt --manifest-path qvm-core/Cargo.toml --all -- --check
