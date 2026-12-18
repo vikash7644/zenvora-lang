@@ -207,7 +207,7 @@ mod tests {
 
     #[test]
     fn executes_compiled_void_function_through_qvm_core() {
-        let source = "fn announce() {\\n    show 42\\n}\\nannounce()\\n";
+        let source = "fn announce() {\n    show 42\n}\nannounce()\n";
         let (code, _layout) = crate::compile_with_layout(source).expect("source should compile");
         assert_eq!(execute(&code).unwrap(), Some(vec!["42".to_string()]));
     }
