@@ -126,15 +126,18 @@ fn binary_artifact_rejects_unknown_version_and_opcode() {
 }
 
 #[test]
-fn binary_artifact_rejects_runtime_unsupported_set_index() {
+fn binary_artifact_encodes_named_set_index_instruction() {
     let program = Program::new(vec![
-        I::Constant(Value::Int(1)),
+        I::Constant(Value::Array(vec![Value::Int(1)])),
+        I::Declare("items".into()),
         I::Constant(Value::Int(0)),
         I::Constant(Value::Int(2)),
-        I::SetIndex,
+        I::SetIndex("items".into()),
         I::Halt,
     ]);
-    assert!(qorvynt_qvm_core::encode_program(&program).is_err());
+    let encoded = qorvynt_qvm_core::encode_program(&program).unwrap();
+    let decoded = qorvynt_qvm_core::decode_program(&encoded).unwrap();
+    assert_eq!(decoded.instructions, program.instructions);
 }
 
 #[test]
