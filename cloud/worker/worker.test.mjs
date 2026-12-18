@@ -89,6 +89,24 @@ test("configured compiler service receives validated .qv source", async () => {
   assert.deepEqual(await response.json(), { ok: true, output: "hello", lines: ["hello"] });
 });
 
+test("compiler binding failures return a sanitized 502 response", async () => {
+  const compilerEnv = {
+    COMPILER: {
+      async fetch() {
+        throw new Error("internal host, token, or stack details must not leak");
+      },
+    },
+  };
+  const response = await worker.fetch(request("/v1/compile", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ source: "show 1", filename: "hello.qv" }),
+  }), compilerEnv);
+  assert.equal(response.status, 502);
+  const body = await response.json();
+  assert.equal(body.error, "compiler_upstream_failed");
+  assert.equal(JSON.stringify(body).includes("internal host"), false);
+});
+
 test("CORS is limited to the published GitHub Pages origin", async () => {
   const allowed = await worker.fetch(request("/health", { headers: { origin: "https://vikash7644.github.io" } }), env);
   assert.equal(allowed.headers.get("access-control-allow-origin"), "https://vikash7644.github.io");
