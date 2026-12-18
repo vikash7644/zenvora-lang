@@ -82,6 +82,7 @@ pub(super) fn execute(code: &[Op]) -> Result<Option<Vec<String>>, String> {
             Op::Gt => Instruction::Greater,
             Op::Ge => Instruction::GreaterEqual,
             Op::Index => Instruction::Index,
+            Op::Builtin(name, count) if name == "array" => Instruction::MakeArray(*count),
             Op::JumpIfFalse(target) => {
                 let Some(target) = ip_map.get(*target).copied() else { return Err("invalid branch target in compiler bytecode".into()); };
                 Instruction::JumpIfFalse(target)
@@ -103,8 +104,8 @@ pub(super) fn execute(code: &[Op]) -> Result<Option<Vec<String>>, String> {
                 Instruction::Call { target, argument_count: *arg_count }
             }
             Op::ReturnValue => Instruction::Return,
-            Op::SetIndex(_)
-            | Op::Call(_, _)
+            Op::SetIndex(name) => Instruction::SetIndex(name.clone()),
+            Op::Call(_, _)
             | Op::Builtin(_, _)
             | Op::Return => return Ok(None),
         };
@@ -292,6 +293,20 @@ mod tests {
             Op::Print,
         ];
         assert!(execute(&code).is_err());
+    }
+
+    #[test]
+    fn executes_compiler_generated_array_indexed_assignment_through_qvm_core() {
+        let source = "define items := array(10, 20, 30)\nitems[1] := 99\nshow items[1]\n";
+        let (code, _) = crate::compile_with_layout(source).expect("source should compile");
+        assert_eq!(execute(&code).unwrap(), Some(vec!["99".to_string()]));
+    }
+
+    #[test]
+    fn executes_compiler_generated_array_indexed_assignment_and_preserves_other_items() {
+        let source = "define items := array(10, 20, 30)\nitems[1] := 99\nshow items\n";
+        let (code, _) = crate::compile_with_layout(source).expect("source should compile");
+        assert_eq!(execute(&code).unwrap(), Some(vec!["[10, 99, 30]".to_string()]));
     }
 
     #[test]
