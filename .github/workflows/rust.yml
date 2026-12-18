@@ -2,7 +2,7 @@ name: QORVYNT CI
 
 on:
   push:
-    branches: [main, chain-lang-integration]
+    branches: [main, chain-lang-integration, feat/qorvynt-free-cloud-foundation]
   pull_request:
     branches: [main]
   workflow_dispatch:
