@@ -4,6 +4,8 @@ const ALLOWED_ORIGINS = new Set([
   "http://127.0.0.1:8787",
 ]);
 const MAX_REQUEST_BYTES = 64 * 1024;
+const MAX_RESPONSE_BYTES = 256 * 1024;
+const COMPILER_TIMEOUT_MS = 10_000;
 
 function json(body, status = 200, headers = {}) {
   return new Response(JSON.stringify(body, null, 2), {
@@ -56,6 +58,30 @@ async function readJsonLimited(request) {
   }
 }
 
+async function readResponseLimited(response) {
+  if (!response.body) return { body: new Uint8Array() };
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_RESPONSE_BYTES) {
+        await reader.cancel();
+        return { error: "response_too_large" };
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const body = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { body.set(chunk, offset); offset += chunk.byteLength; }
+  return { body };
+}
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -121,12 +147,18 @@ export default {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ source: payload.source, filename: payload.filename || "playground.qv" }),
+          signal: AbortSignal.timeout(COMPILER_TIMEOUT_MS),
         }));
       } catch {
         return json({
           error: "compiler_upstream_failed",
           message: "The compiler runtime could not process this request. Try again later.",
         }, 502, cors);
+      }
+
+      const limited = await readResponseLimited(upstream);
+      if (limited.error === "response_too_large") {
+        return json({ error: "compiler_response_too_large", message: "The compiler runtime returned a response larger than the 256 KiB limit." }, 502, cors);
       }
 
       const headers = new Headers(upstream.headers);
@@ -136,7 +168,7 @@ export default {
       ]) headers.delete(header);
       for (const [key, value] of Object.entries(cors)) headers.set(key, value);
       headers.set("cache-control", "no-store");
-      return new Response(upstream.body, { status: upstream.status, headers });
+      return new Response(limited.body, { status: upstream.status, headers });
     }
 
     if (url.pathname === "/v1/compile") {
