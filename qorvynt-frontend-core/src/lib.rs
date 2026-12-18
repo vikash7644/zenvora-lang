@@ -120,7 +120,8 @@ pub enum UnaryOp { Negate, Not }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BinaryOp { Or, And, Eq, NotEq, Less, LessEq, Greater, GreaterEq, Add, Subtract, Multiply, Divide }
 
-const MAX_EXPRESSION_NESTING: usize = 256;
+// Keep the recursive-descent parser below conservative test-thread stack limits.
+const MAX_EXPRESSION_NESTING: usize = 64;
 const MAX_EXPRESSION_NODES: usize = 4096;
 
 /// Parse one complete token stream, including its terminal End token.
