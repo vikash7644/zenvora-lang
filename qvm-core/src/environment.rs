@@ -232,6 +232,29 @@ mod tests {
     }
 
     #[test]
+    fn indexed_map_key_limit_is_checked_before_mutation() {
+        let mut env = Environment::new();
+        let mut limits = Limits::default();
+        limits.max_string_bytes = 7;
+        env.declare("profile".into(), Value::Map(BTreeMap::new()), &limits).unwrap();
+
+        assert_eq!(
+            env.set_index(
+                "profile",
+                Value::String("long-key".into()),
+                Value::Int(1),
+                &limits,
+                12,
+            ),
+            Err(VmError::ResourceLimit {
+                resource: "map key bytes",
+                limit: 7,
+            })
+        );
+        assert_eq!(env.get("profile"), Some(&Value::Map(BTreeMap::new())));
+    }
+
+    #[test]
     fn root_scope_cannot_be_popped() {
         let mut env = Environment::new();
         assert!(matches!(env.leave_scope(), Err(VmError::InvalidProgram(_))));
