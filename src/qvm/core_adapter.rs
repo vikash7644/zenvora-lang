@@ -260,6 +260,20 @@ mod tests {
     }
 
     #[test]
+    fn executes_compiler_generated_short_circuit_and_through_qvm_core() {
+        let source = "show false and (1 / 0 == 0)\\n";
+        let (code, _) = crate::compile_with_layout(source).expect("source should compile");
+        assert_eq!(execute(&code).unwrap(), Some(vec!["false".to_string()]));
+    }
+
+    #[test]
+    fn executes_compiler_generated_short_circuit_or_through_qvm_core() {
+        let source = "show true or (1 / 0 == 0)\\n";
+        let (code, _) = crate::compile_with_layout(source).expect("source should compile");
+        assert_eq!(execute(&code).unwrap(), Some(vec!["true".to_string()]));
+    }
+
+    #[test]
     fn rejects_non_boolean_short_circuit_operands_in_core() {
         let code = vec![
             Op::Push(1),
