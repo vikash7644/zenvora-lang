@@ -1,7 +1,7 @@
 name: QORVYNT Standalone QVM Core
 on:
   push:
-    branches: [qorvynt-master-agent/bootstrap]
+    branches: [qorvynt-master-agent/bootstrap, feat/qorvynt-free-cloud-foundation]
     paths: ["Cargo.toml", "qvm-core/**", "qorvynt-frontend-core/**", "qorvynt-frontend-core/README.md", ".github/workflows/qvm-core.yml"]
   pull_request:
     branches: [main]
