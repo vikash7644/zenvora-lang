@@ -1,6 +1,8 @@
 use std::collections::BTreeMap;
 
-use qorvynt_qvm_core::{decode_program, encode_program, verify, Instruction, Program, Value, Vm, VmError, Limits};
+use qorvynt_qvm_core::{
+    decode_program, encode_program, verify, Instruction, Limits, Program, Value, Vm, VmError,
+};
 
 fn run(instructions: Vec<Instruction>) -> Result<qorvynt_qvm_core::Execution, VmError> {
     let verified = verify(Program::new(instructions))?;
@@ -21,11 +23,17 @@ fn mutates_array_element_and_keeps_other_elements() {
         Instruction::Load("items".into()),
         Instruction::Print,
         Instruction::Halt,
-    ]).unwrap();
+    ])
+    .unwrap();
     assert_eq!(execution.output, vec!["[10, 99, 30]"]);
-    assert_eq!(execution.variables.get("items"), Some(&Value::Array(vec![
-        Value::Int(10), Value::Int(99), Value::Int(30),
-    ])));
+    assert_eq!(
+        execution.variables.get("items"),
+        Some(&Value::Array(vec![
+            Value::Int(10),
+            Value::Int(99),
+            Value::Int(30),
+        ]))
+    );
 }
 
 #[test]
@@ -44,7 +52,8 @@ fn inserts_and_updates_map_entries() {
         Instruction::Load("profile".into()),
         Instruction::Print,
         Instruction::Halt,
-    ]).unwrap();
+    ])
+    .unwrap();
     assert_eq!(execution.output, vec!["{level: 9, name: QOR}"]);
 }
 
@@ -58,7 +67,8 @@ fn rejects_array_index_out_of_bounds_without_changing_binding() {
         Instruction::Constant(Value::Int(5)),
         Instruction::SetIndex("items".into()),
         Instruction::Halt,
-    ]).unwrap_err();
+    ])
+    .unwrap_err();
     assert!(error.to_string().contains("out of bounds"));
 }
 
@@ -72,7 +82,8 @@ fn rejects_invalid_index_types() {
         Instruction::Constant(Value::Int(5)),
         Instruction::SetIndex("items".into()),
         Instruction::Halt,
-    ]).unwrap_err();
+    ])
+    .unwrap_err();
     assert!(matches!(error, VmError::TypeError { .. }));
 }
 
@@ -90,9 +101,16 @@ fn enforces_map_entry_limit_before_inserting() {
         Instruction::Constant(Value::Int(2)),
         Instruction::SetIndex("profile".into()),
         Instruction::Halt,
-    ])).unwrap();
+    ]))
+    .unwrap();
     let error = Vm::new(limits).execute(&verified).unwrap_err();
-    assert!(matches!(error, VmError::ResourceLimit { resource: "map entries", .. }));
+    assert!(matches!(
+        error,
+        VmError::ResourceLimit {
+            resource: "map entries",
+            ..
+        }
+    ));
 }
 
 #[test]
@@ -106,9 +124,16 @@ fn enforces_array_item_limit_before_indexed_update() {
         Instruction::Constant(Value::Int(9)),
         Instruction::SetIndex("items".into()),
         Instruction::Halt,
-    ])).unwrap();
+    ]))
+    .unwrap();
     let error = Vm::new(limits).execute(&verified).unwrap_err();
-    assert!(matches!(error, VmError::ResourceLimit { resource: "array items", .. }));
+    assert!(matches!(
+        error,
+        VmError::ResourceLimit {
+            resource: "array items",
+            ..
+        }
+    ));
 }
 
 #[test]
@@ -122,9 +147,16 @@ fn enforces_updated_map_value_size_limit() {
         Instruction::Constant(Value::Int(1)),
         Instruction::SetIndex("profile".into()),
         Instruction::Halt,
-    ])).unwrap();
+    ]))
+    .unwrap();
     let error = Vm::new(limits).execute(&verified).unwrap_err();
-    assert!(matches!(error, VmError::ResourceLimit { resource: "value bytes", .. }));
+    assert!(matches!(
+        error,
+        VmError::ResourceLimit {
+            resource: "value bytes",
+            ..
+        }
+    ));
 }
 
 #[test]
@@ -144,5 +176,8 @@ fn indexed_assignment_round_trips_through_qvm_artifact_codec() {
     let decoded = decode_program(&encoded).unwrap();
     assert_eq!(decoded, program);
     let verified = verify(decoded).unwrap();
-    assert_eq!(Vm::default().execute(&verified).unwrap().output, vec!["[42]"]);
+    assert_eq!(
+        Vm::default().execute(&verified).unwrap().output,
+        vec!["[42]"]
+    );
 }
