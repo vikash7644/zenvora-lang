@@ -87,6 +87,77 @@ impl Environment {
         Ok(())
     }
 
+    /// Mutate an indexed array element or map entry in the nearest visible binding.
+    pub fn set_index(
+        &mut self,
+        name: &str,
+        index: Value,
+        value: Value,
+        limits: &Limits,
+    ) -> VmResult<()> {
+        let current = self
+            .get(name)
+            .cloned()
+            .ok_or_else(|| VmError::UnknownVariable(name.to_owned()))?;
+        let mut updated = current;
+        match (&mut updated, index) {
+            (Value::Array(items), Value::Int(index)) if index >= 0 => {
+                let slot = items.get_mut(usize::try_from(index).map_err(|_| {
+                    VmError::InvalidProgram(format!("array index {index} out of bounds"))
+                })?).ok_or_else(|| {
+                    VmError::InvalidProgram(format!("array index {index} out of bounds"))
+                })?;
+                *slot = value;
+            }
+            (Value::Array(_), Value::Int(index)) => {
+                return Err(VmError::InvalidProgram(format!("array index {index} out of bounds")));
+            }
+            (Value::Array(_), other) => {
+                return Err(VmError::TypeError {
+                    expected: "integer array index",
+                    found: other.kind(),
+                    ip: 0,
+                });
+            }
+            (Value::Map(items), Value::String(key)) => {
+                if key.len() > limits.max_string_bytes {
+                    return Err(VmError::ResourceLimit {
+                        resource: "map key bytes",
+                        limit: limits.max_string_bytes,
+                    });
+                }
+                if !items.contains_key(&key) && items.len() >= limits.max_array_items {
+                    return Err(VmError::ResourceLimit {
+                        resource: "map entries",
+                        limit: limits.max_array_items,
+                    });
+                }
+                items.insert(key, value);
+            }
+            (Value::Map(_), other) => {
+                return Err(VmError::TypeError {
+                    expected: "string map key",
+                    found: other.kind(),
+                    ip: 0,
+                });
+            }
+            (other, _) => {
+                return Err(VmError::TypeError {
+                    expected: "array or map",
+                    found: other.kind(),
+                    ip: 0,
+                });
+            }
+        }
+        if updated.estimated_size() > limits.max_string_bytes {
+            return Err(VmError::ResourceLimit {
+                resource: "value bytes",
+                limit: limits.max_string_bytes,
+            });
+        }
+        self.store(name, updated)
+    }
+
     /// Return the visible variable view, with inner declarations shadowing
     /// outer declarations of the same name.
     pub fn snapshot(&self) -> BTreeMap<String, Value> {
