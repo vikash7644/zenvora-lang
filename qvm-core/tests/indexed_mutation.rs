@@ -96,6 +96,38 @@ fn enforces_map_entry_limit_before_inserting() {
 }
 
 #[test]
+fn enforces_array_item_limit_before_indexed_update() {
+    let mut limits = Limits::default();
+    limits.max_array_items = 1;
+    let verified = verify(Program::new(vec![
+        Instruction::Constant(Value::Array(vec![Value::Int(1), Value::Int(2)])),
+        Instruction::Declare("items".into()),
+        Instruction::Constant(Value::Int(0)),
+        Instruction::Constant(Value::Int(9)),
+        Instruction::SetIndex("items".into()),
+        Instruction::Halt,
+    ])).unwrap();
+    let error = Vm::new(limits).execute(&verified).unwrap_err();
+    assert!(matches!(error, VmError::ResourceLimit { resource: "array items", .. }));
+}
+
+#[test]
+fn enforces_map_key_byte_limit_before_inserting() {
+    let mut limits = Limits::default();
+    limits.max_string_bytes = 8;
+    let verified = verify(Program::new(vec![
+        Instruction::Constant(Value::Map(BTreeMap::new())),
+        Instruction::Declare("profile".into()),
+        Instruction::Constant(Value::String("long-key".into())),
+        Instruction::Constant(Value::Int(1)),
+        Instruction::SetIndex("profile".into()),
+        Instruction::Halt,
+    ])).unwrap();
+    let error = Vm::new(limits).execute(&verified).unwrap_err();
+    assert!(matches!(error, VmError::ResourceLimit { resource: "map key bytes", .. }));
+}
+
+#[test]
 fn indexed_assignment_round_trips_through_qvm_artifact_codec() {
     let program = Program::new(vec![
         Instruction::Constant(Value::Int(7)),
