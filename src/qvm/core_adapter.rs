@@ -274,6 +274,17 @@ mod tests {
     }
 
     #[test]
+    fn evaluates_rhs_for_non_short_circuit_and_and_or() {
+        let and_source = "show true and true\n";
+        let (and_code, _) = crate::compile_with_layout(and_source).expect("AND source should compile");
+        assert_eq!(execute(&and_code).unwrap(), Some(vec!["true".to_string()]));
+
+        let or_source = "show false or true\n";
+        let (or_code, _) = crate::compile_with_layout(or_source).expect("OR source should compile");
+        assert_eq!(execute(&or_code).unwrap(), Some(vec!["true".to_string()]));
+    }
+
+    #[test]
     fn rejects_non_boolean_short_circuit_operands_in_core() {
         let code = vec![
             Op::Push(1),
