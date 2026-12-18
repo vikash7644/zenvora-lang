@@ -89,6 +89,29 @@ test("configured compiler service receives validated .qv source", async () => {
   assert.deepEqual(await response.json(), { ok: true, output: "hello", lines: ["hello"] });
 });
 
+
+test("compiler responses are capped at 256 KiB", async () => {
+  const compilerEnv = {
+    COMPILER: {
+      async fetch() {
+        const stream = new ReadableStream({
+          start(controller) {
+            controller.enqueue(new Uint8Array(257 * 1024));
+            controller.close();
+          },
+        });
+        return new Response(stream, { headers: { "content-type": "application/json" } });
+      },
+    },
+  };
+  const response = await worker.fetch(request("/v1/compile", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ source: "show 1", filename: "hello.qv" }),
+  }), compilerEnv);
+  assert.equal(response.status, 502);
+  assert.equal((await response.json()).error, "compiler_response_too_large");
+});
+
 test("compiler binding failures return a sanitized 502 response", async () => {
   const compilerEnv = {
     COMPILER: {
