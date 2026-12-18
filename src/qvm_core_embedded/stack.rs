@@ -54,7 +54,7 @@ impl ValueStack {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{error::VmError, limits::MAX_VALUE_DEPTH};
+    use super::super::error::VmError;
 
     #[test]
     fn rejects_values_over_the_runtime_nesting_limit() {
