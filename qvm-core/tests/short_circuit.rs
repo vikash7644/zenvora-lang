@@ -14,7 +14,7 @@ fn false_and_skips_the_right_hand_side_and_preserves_false() {
     ]);
     let verified = verify(program).expect("short-circuit CFG should verify");
     let execution = Vm::default().execute(&verified).expect("RHS must be skipped");
-    assert_eq!(execution.output, vec!["false"]);
+    assert_eq!(execution.output, vec!["false".to_string()]);
 }
 
 #[test]
@@ -31,7 +31,7 @@ fn true_or_skips_the_right_hand_side_and_preserves_true() {
     ]);
     let verified = verify(program).expect("short-circuit CFG should verify");
     let execution = Vm::default().execute(&verified).expect("RHS must be skipped");
-    assert_eq!(execution.output, vec!["true"]);
+    assert_eq!(execution.output, vec!["true".to_string()]);
 }
 
 #[test]
