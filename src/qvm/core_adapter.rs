@@ -297,7 +297,7 @@ mod tests {
 
     #[test]
     fn executes_compiler_generated_array_indexed_assignment_through_qvm_core() {
-        let source = "define items := array(10, 20, 30)\\nitems[1] := 99\\nshow items[1]\\n";
+        let source = "define items := array(10, 20, 30)\nitems[1] := 99\nshow items[1]\n";
         let (code, _) = crate::compile_with_layout(source).expect("source should compile");
         assert_eq!(execute(&code).unwrap(), Some(vec!["99".to_string()]));
     }
