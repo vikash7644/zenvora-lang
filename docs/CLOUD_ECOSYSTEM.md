@@ -65,7 +65,11 @@ The library returns output lines on success and a compiler/runtime error as `Err
 
 An integration test in `tests/library_api.rs` exercises the public API from outside the crate. GitHub Actions must pass before treating the extraction as validated.
 
-**Important boundary:** this is a native reusable Rust library, not yet a WASM build. The crate currently includes native networking, filesystem, chain, and signing modules; these must be separated or feature-gated before a browser/Worker WASM target is safe and buildable. Do not bind the public Cloudflare Worker to the local API.
+**Important boundary:** the main `qorvynt` crate is a native reusable Rust library, not yet a WASM build. It still includes native networking, filesystem, chain, and signing modules.
+
+The repository also contains a separate dependency-free `qorvynt-qvm-core` crate under `qvm-core/`. A new CI gate checks that isolated VM library against `wasm32-unknown-unknown`. That is useful progress toward a browser runtime, but it is not the full QORVYNT compiler: it does not parse/compile `.qv` source, and its experimental QVM-core binary format is not the existing Bytecode v2 format. A portable lexer/parser/compiler adapter, compatible artifact bridge, JS-facing API, and browser-level integration tests remain required.
+
+Do not bind the public Cloudflare Worker to the local API or claim browser compilation is available until those pieces pass end-to-end tests.
 
 ## Compiler runtime compatibility gate
 
