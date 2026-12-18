@@ -354,8 +354,65 @@ impl Vm {
                     })?;
                     stack.push(value, &self.limits, current)?;
                 }
-                Instruction::SetIndex => {
-                    return Err(VmError::InvalidProgram("SetIndex requires a compiler-owned variable reference and is not enabled in the standalone core".into()));
+                Instruction::SetIndex(name) => {
+                    let value = stack.pop(current)?;
+                    let index = stack.pop(current)?;
+                    let collection = env
+                        .get(name)
+                        .cloned()
+                        .ok_or_else(|| VmError::UnknownVariable(name.clone()))?;
+                    let updated = match collection {
+                        Value::Array(mut values) => {
+                            let Some(index) = index.as_int() else {
+                                return Err(VmError::TypeError {
+                                    expected: "integer array index",
+                                    found: index.kind(),
+                                    ip: current,
+                                });
+                            };
+                            let index = usize::try_from(index).map_err(|_| {
+                                VmError::InvalidProgram("array index out of bounds".into())
+                            })?;
+                            let slot = values.get_mut(index).ok_or_else(|| {
+                                VmError::InvalidProgram("array index out of bounds".into())
+                            })?;
+                            *slot = value;
+                            Value::Array(values)
+                        }
+                        Value::Map(mut values) => {
+                            let Some(key) = index.as_str() else {
+                                return Err(VmError::TypeError {
+                                    expected: "string map key",
+                                    found: index.kind(),
+                                    ip: current,
+                                });
+                            };
+                            if !values.contains_key(key)
+                                && values.len() >= self.limits.max_array_items
+                            {
+                                return Err(VmError::ResourceLimit {
+                                    resource: "map entries",
+                                    limit: self.limits.max_array_items,
+                                });
+                            }
+                            values.insert(key.to_owned(), value);
+                            Value::Map(values)
+                        }
+                        other => {
+                            return Err(VmError::TypeError {
+                                expected: "array or map",
+                                found: other.kind(),
+                                ip: current,
+                            });
+                        }
+                    };
+                    if updated.estimated_size() > self.limits.max_string_bytes {
+                        return Err(VmError::ResourceLimit {
+                            resource: "value bytes",
+                            limit: self.limits.max_string_bytes,
+                        });
+                    }
+                    env.store(name, updated)?;
                 }
                 Instruction::Jump(target) => {
                     ip = *target;
