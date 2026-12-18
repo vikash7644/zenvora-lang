@@ -24,14 +24,29 @@ impl Value {
             Self::Null => "null",
         }
     }
+
     pub fn as_int(&self) -> Option<i64> {
-        if let Self::Int(v) = self { Some(*v) } else { None }
+        if let Self::Int(v) = self {
+            Some(*v)
+        } else {
+            None
+        }
     }
+
     pub fn as_bool(&self) -> Option<bool> {
-        if let Self::Bool(v) = self { Some(*v) } else { None }
+        if let Self::Bool(v) = self {
+            Some(*v)
+        } else {
+            None
+        }
     }
+
     pub fn as_str(&self) -> Option<&str> {
-        if let Self::String(v) = self { Some(v) } else { None }
+        if let Self::String(v) = self {
+            Some(v)
+        } else {
+            None
+        }
     }
 
     /// Computes a saturating byte estimate and maximum nesting depth without
@@ -81,7 +96,9 @@ impl Display for Value {
             Self::Array(items) => {
                 f.write_str("[")?;
                 for (index, item) in items.iter().enumerate() {
-                    if index > 0 { f.write_str(", ")?; }
+                    if index > 0 {
+                        f.write_str(", ")?;
+                    }
                     write!(f, "{item}")?;
                 }
                 f.write_str("]")
@@ -89,7 +106,9 @@ impl Display for Value {
             Self::Map(items) => {
                 f.write_str("{")?;
                 for (index, (key, value)) in items.iter().enumerate() {
-                    if index > 0 { f.write_str(", ")?; }
+                    if index > 0 {
+                        f.write_str(", ")?;
+                    }
                     write!(f, "{key}: {value}")?;
                 }
                 f.write_str("}")
