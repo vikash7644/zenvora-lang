@@ -11,6 +11,7 @@ on:
   push:
     branches:
       - "main"
+      - "feat/qorvynt-free-cloud-foundation"
     paths:
       - "src/bytecode_v2.rs"
       - "src/main.rs"
