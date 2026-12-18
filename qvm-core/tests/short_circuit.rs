@@ -32,7 +32,9 @@ fn true_or_skips_the_right_hand_side_and_preserves_true() {
         Instruction::Halt,
     ]);
     let verified = verify(program).expect("short-circuit CFG should verify");
-    let execution = Vm::default().execute(&verified).expect("RHS must be skipped");
+    let execution = Vm::default()
+        .execute(&verified)
+        .expect("RHS must be skipped");
     assert_eq!(execution.output, vec!["true".to_string()]);
 }
 
