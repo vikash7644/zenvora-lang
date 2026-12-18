@@ -296,6 +296,20 @@ mod tests {
     }
 
     #[test]
+    fn executes_compiler_generated_array_indexed_assignment_through_qvm_core() {
+        let source = "define items := array(10, 20, 30)\\nitems[1] := 99\\nshow items[1]\\n";
+        let (code, _) = crate::compile_with_layout(source).expect("source should compile");
+        assert_eq!(execute(&code).unwrap(), Some(vec!["99".to_string()]));
+    }
+
+    #[test]
+    fn executes_compiler_generated_array_indexed_assignment_and_preserves_other_items() {
+        let source = "define items := array(10, 20, 30)\\nitems[1] := 99\\nshow items\\n";
+        let (code, _) = crate::compile_with_layout(source).expect("source should compile");
+        assert_eq!(execute(&code).unwrap(), Some(vec!["[10, 99, 30]".to_string()]));
+    }
+
+    #[test]
     fn reports_checked_runtime_errors_from_core() {
         let code = vec![Op::Push(9), Op::Push(0), Op::Div, Op::Print];
         assert!(execute(&code).is_err());
