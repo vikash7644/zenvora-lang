@@ -1,19 +1,19 @@
-# Zenvora Ecosystem Website
+# QORVYNT Website
 
-A responsive, dependency-free landing page for the Zenvora project.
+A responsive, dependency-free static website for the QORVYNT project.
 
-## Contents
-- `index.html` — layout, styling and small navigation/reveal interactions in one static file.
-- No package manager, framework build, API key or database is required for this landing page.
+## Pages
+- `index.html` — ecosystem overview and project status.
+- `language.html` — dedicated QORVYNT Lang introduction, current capabilities, prototype download and launch status.
+- `learn-qorvynt.html` — beginner language guide.
+- `playground.html` — limited browser syntax demo; it is not the canonical compiler or QVM.
+- `developers.html` — developer resources.
 
 ## Local preview
-Open `index.html` in a browser, or serve the `website` directory with any static HTTP server.
+Open `index.html` in a browser, or serve this directory with any static HTTP server. No package manager, framework build, API key or database is required.
 
-## Vercel
-Configure the Vercel project root directory as `website`. The site is static HTML and does not require a build command. After a successful deployment, verify the production URL from a logged-out/private browser window.
+## GitHub Pages
+The repository's `.github/workflows/pages.yml` workflow publishes the `website/` directory from the default branch. A change on a feature branch is not live until it is merged to the default branch and the Pages deployment succeeds. Verify the production URL in a logged-out/private browser window.
 
 ## Accuracy and safety
-The page intentionally labels chain and language features by their current maturity. Do not change roadmap labels to “live” until the relevant implementation has been tested and verified. Never place private keys, API secrets or wallet seed phrases in this directory.
-
-## Source
-https://github.com/vikash7644/zenvora-lang/tree/main/website
+The language is an early-stage prototype. Keep implemented, experimental and planned features clearly separated. Do not describe the browser syntax demo as the canonical compiler. Never put private keys, API secrets or wallet seed phrases in this directory.
