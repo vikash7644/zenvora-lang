@@ -28,6 +28,10 @@ pub enum Instruction {
     SetIndex,
     Jump(usize),
     JumpIfFalse(usize),
+    /// Branch on false while retaining the boolean on the operand stack.
+    JumpIfFalseKeep(usize),
+    /// Branch on true while retaining the boolean on the operand stack.
+    JumpIfTrueKeep(usize),
     /// Call a function entry with the given number of arguments.
     Call {
         target: usize,
