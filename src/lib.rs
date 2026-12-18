@@ -193,13 +193,14 @@ enum BlockFrame {
     Repeat { start: usize, exit_jump: usize, breaks: Vec<usize> },
 }
 
-fn split_arguments(input: &str) -> Vec<&str> {
+fn split_arguments(input: &str) -> Result<Vec<&str>, &'static str> {
     let mut args = Vec::new();
-    let mut depth = 0i32;
+    let mut delimiters = Vec::new();
     let mut start = 0usize;
     let mut in_string = false;
     let mut escaped = false;
-    for (i, ch) in input.char_indices() {
+
+    for (index, ch) in input.char_indices() {
         if in_string {
             if escaped {
                 escaped = false;
@@ -210,16 +211,34 @@ fn split_arguments(input: &str) -> Vec<&str> {
             }
             continue;
         }
+
         match ch {
             '"' => in_string = true,
-            '(' => depth += 1,
-            ')' => depth -= 1,
-            ',' if depth == 0 => { args.push(input[start..i].trim()); start = i + ch.len_utf8(); }
+            '(' | '[' => delimiters.push(ch),
+            ')' | ']' => {
+                let expected = if ch == ')' { '(' } else { '[' };
+                if delimiters.pop() != Some(expected) {
+                    return Err("unmatched closing delimiter in function arguments");
+                }
+            }
+            ',' if delimiters.is_empty() => {
+                args.push(input[start..index].trim());
+                start = index + ch.len_utf8();
+            }
             _ => {}
         }
     }
-    if start < input.len() { args.push(input[start..].trim()); }
-    args
+
+    if in_string {
+        return Err("unterminated string in function arguments");
+    }
+    if !delimiters.is_empty() {
+        return Err("unclosed delimiter in function arguments");
+    }
+    if start < input.len() {
+        args.push(input[start..].trim());
+    }
+    Ok(args)
 }
 
 fn append_code(code: &mut Vec<Op>, mut appended: Vec<Op>) -> Result<(), String> {
@@ -328,8 +347,12 @@ fn compile_core(source: &str) -> Result<Vec<Op>, String> {
             if !valid_identifier(name) {
                 return Err(format!("line {}: invalid function name", line_no + 1));
             }
-            let args = split_arguments(args_text);
-            let args: Vec<&str> = if args_text.trim().is_empty() { Vec::new() } else { args };
+            let args = if args_text.trim().is_empty() {
+                Vec::new()
+            } else {
+                split_arguments(args_text)
+                    .map_err(|error| format!("line {}: {error}", line_no + 1))?
+            };
             for arg in &args {
                 let (tokens, columns) = lex_with_columns(arg.trim()).map_err(|e| format!("line {}: {}", line_no + 1, with_source_column(raw, line, arg.trim(), e)))?;
                 let mut parser = Parser { tokens, columns, pos: 0, nesting_depth: 0, error_column_override: None, code: Vec::new() };
@@ -4021,6 +4044,23 @@ pub fn cli_main() {
 mod tests {
     use super::{compile, compile_core, lex, read_chain_key, run_chain_command, run_with_output, Op};
     use ed25519_dalek::Signer;
+
+
+    #[test]
+    fn function_argument_splitter_respects_nested_brackets_and_quoted_commas() {
+        let args = super::split_arguments(r#"array(1, 2), "left,right", values[call_index(3, 4)]"#).unwrap();
+        assert_eq!(
+            args,
+            vec!["array(1, 2)", r#""left,right""#, "values[call_index(3, 4)]"]
+        );
+    }
+
+    #[test]
+    fn function_argument_splitter_rejects_unbalanced_delimiters_and_strings() {
+        assert!(super::split_arguments("value), next").unwrap_err().contains("unmatched closing"));
+        assert!(super::split_arguments("array(1, 2").unwrap_err().contains("unclosed delimiter"));
+        assert!(super::split_arguments(r#""unterminated"#).unwrap_err().contains("unterminated string"));
+    }
 
     #[test]
     fn failed_artifact_write_preserves_preexisting_temp_file() {
