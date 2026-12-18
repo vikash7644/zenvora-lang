@@ -23,10 +23,19 @@ jobs:
         with:
           python-version: "3.x"
       - name: Fetch and archive clone statistics
+        id: archive_traffic
+        continue-on-error: true
         env:
           TRAFFIC_TOKEN: ${{ secrets.TRAFFIC_TOKEN }}
         run: python scripts/archive-github-clones.py
+      - name: Report unavailable traffic archive
+        if: steps.archive_traffic.outcome != 'success'
+        run: |
+          echo '::warning::Clone traffic was not archived. Check that the TRAFFIC_TOKEN secret is valid and has repository traffic read access.'
+          echo '## Clone traffic archive skipped' >> "$GITHUB_STEP_SUMMARY"
+          echo 'The GitHub traffic API request failed. The language build and test workflows are independent; refresh the TRAFFIC_TOKEN secret with repository traffic read access to resume archival.' >> "$GITHUB_STEP_SUMMARY"
       - name: Commit archive
+        if: steps.archive_traffic.outcome == 'success'
         run: |
           if git diff --quiet -- traffic/clones.csv; then
             echo "No clone traffic changes to archive."
