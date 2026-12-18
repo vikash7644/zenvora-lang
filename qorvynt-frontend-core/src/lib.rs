@@ -4,6 +4,7 @@
 const MAX_SOURCE_TOKENS: usize = 1_000_000;
 const MAX_BYTECODE_STRING_BYTES: usize = 1024 * 1024;
 
+#[derive(Debug, Clone, PartialEq)]
 pub enum Token {
     Number(i64), String(String), Bool(bool), Ident(String), And, Or, Not, Plus, Minus, Star, Slash,
     LParen, RParen, LBracket, RBracket, Comma, EqEq, NotEq, Less, LessEq, Greater, GreaterEq, End,
