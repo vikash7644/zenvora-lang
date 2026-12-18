@@ -32,9 +32,7 @@ fn inserts_and_updates_map_entries() {
         Instruction::Load("profile".into()),
         Instruction::Print,
     ]);
-    let result = Vm::default()
-        .execute(&verify(program).unwrap())
-        .unwrap();
+    let result = Vm::default().execute(&verify(program).unwrap()).unwrap();
     assert_eq!(result.output, vec!["{level: 9, name: QVM}"]);
 }
 
