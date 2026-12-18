@@ -41,7 +41,11 @@ pub fn verify(program: Program) -> VmResult<VerifiedProgram> {
 
     // Validate even unreachable jump operands.
     for instruction in &program.instructions {
-        if let Instruction::Jump(target) | Instruction::JumpIfFalse(target) | Instruction::JumpIfFalseKeep(target) | Instruction::JumpIfTrueKeep(target) = instruction {
+        if let Instruction::Jump(target)
+        | Instruction::JumpIfFalse(target)
+        | Instruction::JumpIfFalseKeep(target)
+        | Instruction::JumpIfTrueKeep(target) = instruction
+        {
             if *target > len {
                 return Err(VmError::InvalidJump {
                     target: *target,
@@ -90,7 +94,9 @@ pub fn verify(program: Program) -> VmResult<VerifiedProgram> {
                 successor_depths[0] = 0;
                 successors[1] = Some(ip + 1);
             }
-            Instruction::JumpIfFalse(target) | Instruction::JumpIfFalseKeep(target) | Instruction::JumpIfTrueKeep(target) => {
+            Instruction::JumpIfFalse(target)
+            | Instruction::JumpIfFalseKeep(target)
+            | Instruction::JumpIfTrueKeep(target) => {
                 successors[0] = Some(*target);
                 successors[1] = Some(ip + 1);
             }
