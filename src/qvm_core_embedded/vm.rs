@@ -381,6 +381,19 @@ impl Vm {
                     })?;
                     stack.push(value, &self.limits, current)?;
                 }
+                Instruction::Get => {
+                    let key = stack.pop(current)?;
+                    let collection = stack.pop(current)?;
+                    let value = match (collection, key) {
+                        (Value::Array(items), Value::Int(index)) if index >= 0 => items.get(index as usize).cloned().ok_or_else(|| VmError::InvalidProgram("array index out of bounds".into()))?,
+                        (Value::Array(_), Value::Int(_)) => return Err(VmError::InvalidProgram("negative array index".into())),
+                        (Value::Array(_), other) => return Err(VmError::TypeError { expected: "integer array index", found: other.kind(), ip: current }),
+                        (Value::Map(items), Value::String(key)) => items.get(&key).cloned().ok_or_else(|| VmError::InvalidProgram("map key not found".into()))?,
+                        (Value::Map(_), other) => return Err(VmError::TypeError { expected: "string map key", found: other.kind(), ip: current }),
+                        (other, _) => return Err(VmError::TypeError { expected: "array or map", found: other.kind(), ip: current }),
+                    };
+                    stack.push(value, &self.limits, current)?;
+                }
                 Instruction::Length => {
                     let value = stack.pop(current)?;
                     let length = match &value {
