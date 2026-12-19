@@ -354,6 +354,24 @@ impl Vm {
                     })?;
                     stack.push(value, &self.limits, current)?;
                 }
+                Instruction::Length => {
+                    let value = stack.pop(current)?;
+                    let length = match &value {
+                        Value::String(text) => text.chars().count(),
+                        Value::Array(items) => items.len(),
+                        Value::Map(items) => items.len(),
+                        _ => {
+                            return Err(VmError::TypeError {
+                                expected: "string, array, or map",
+                                found: value.kind(),
+                                ip: current,
+                            });
+                        }
+                    };
+                    let length = i64::try_from(length)
+                        .map_err(|_| VmError::ArithmeticOverflow("collection length"))?;
+                    stack.push(Value::Int(length), &self.limits, current)?;
+                }
                 Instruction::SetIndex(name) => {
                     let value = stack.pop(current)?;
                     let index = stack.pop(current)?;
