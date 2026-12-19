@@ -1,9 +1,8 @@
 //! Compatibility bridge from legacy compiler bytecode into the standalone QVM core.
 //!
-//! Function lowering is supported for value-returning functions whose every
-//! reachable exit returns a value. Void functions and other legacy-only
-//! instructions remain on the reference executor until their contracts are
-//! represented in the serialized program layout.
+//! Value-returning and void functions are lowered when compiler-emitted call
+//! metadata and return instructions agree. Mixed-return functions and
+//! legacy-only instructions remain on the reference executor.
 
 use std::collections::BTreeMap;
 
@@ -207,13 +206,13 @@ mod tests {
 
     #[test]
     fn executes_compiled_void_function_through_qvm_core() {
-        let source = "fn announce() {\n    show 42\n}\nannounce()\n";
+        let source = "call announce()\nfn announce() {\n    show 42\n}\n";
         let (code, _layout) = crate::compile_with_layout(source).expect("source should compile");
         assert_eq!(execute(&code).unwrap(), Some(vec!["42".to_string()]));
     }
 
     #[test]
-    fn leaves_void_functions_on_legacy_executor() {
+    fn lowers_void_function_without_a_value_result() {
         let code = vec![
             Op::CallTarget {
                 target: 2,
@@ -223,7 +222,7 @@ mod tests {
             Op::Jump(3),
             Op::Return,
         ];
-        assert_eq!(execute(&code).unwrap(), None);
+        assert_eq!(execute(&code).unwrap(), Some(vec![]));
     }
 
     #[test]
