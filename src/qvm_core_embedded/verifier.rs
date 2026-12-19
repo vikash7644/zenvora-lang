@@ -152,7 +152,8 @@ fn stack_effect(instruction: &Instruction) -> (usize, usize, usize) {
         | Instruction::GreaterEqual
         | Instruction::And
         | Instruction::Or
-        | Instruction::Index => (2, 2, 1),
+        | Instruction::Index
+        | Instruction::Get => (2, 2, 1),
         Instruction::MakeArray(count) => (*count, *count, 1),
         Instruction::MakeMap(count) => (*count, *count, 1),
         Instruction::SetIndex(_) => (2, 2, 0),
