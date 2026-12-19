@@ -248,7 +248,11 @@ mod tests {
 
     #[test]
     fn executes_contains_builtin_for_arrays_and_maps_in_qvm_core() {
-        let source = "show contains(array(10, 20, 30), 20)\\nshow contains(array(10, 20, 30), 99)\\nshow contains(map(\\\"a\\\", 7, \\\"b\\\", 9), \\\"b\\\")\\nshow contains(map(\\\"a\\\", 7), \\\"missing\\\")\\n";
+        let source = r#"show contains(array(10, 20, 30), 20)
+show contains(array(10, 20, 30), 99)
+show contains(map("a", 7, "b", 9), "b")
+show contains(map("a", 7), "missing")
+"#;
         let (code, _layout) = crate::compile_with_layout(source).expect("source should compile");
         assert_eq!(execute(&code).unwrap(), Some(vec!["true".to_string(), "false".to_string(), "true".to_string(), "false".to_string()]));
     }
