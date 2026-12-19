@@ -29,6 +29,8 @@ pub enum Instruction {
     Index,
     /// Read an array element or map value without mutating the collection.
     Get,
+    /// Test whether an array contains a value or a map contains a string key.
+    Contains,
     /// Push the length of a string, array, or map.
     Length,
     /// Assign an indexed array element or map entry on a named variable.
