@@ -394,6 +394,17 @@ impl Vm {
                     };
                     stack.push(value, &self.limits, current)?;
                 }
+                Instruction::Contains => {
+                    let needle = stack.pop(current)?;
+                    let collection = stack.pop(current)?;
+                    let found = match (collection, needle) {
+                        (Value::Array(items), needle) => items.contains(&needle),
+                        (Value::Map(items), Value::String(key)) => items.contains_key(&key),
+                        (Value::Map(_), other) => return Err(VmError::TypeError { expected: "string map key", found: other.kind(), ip: current }),
+                        (other, _) => return Err(VmError::TypeError { expected: "array or map", found: other.kind(), ip: current }),
+                    };
+                    stack.push(Value::Bool(found), &self.limits, current)?;
+                }
                 Instruction::Length => {
                     let value = stack.pop(current)?;
                     let length = match &value {
