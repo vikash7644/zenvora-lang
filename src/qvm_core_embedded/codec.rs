@@ -137,6 +137,7 @@ pub fn encode_program(program: &Program) -> VmResult<Vec<u8>> {
             }
             Instruction::Index => out.push(22),
             Instruction::Get => out.push(37),
+            Instruction::Contains => out.push(38),
             Instruction::MakeMap(n) => { out.push(36); put_u32(&mut out, *n)?; }
             Instruction::Length => out.push(35),
             Instruction::SetIndex(name) => {
@@ -327,6 +328,7 @@ pub fn decode_program(bytes: &[u8]) -> VmResult<Program> {
             }
             22 => Instruction::Index,
             37 => Instruction::Get,
+            38 => Instruction::Contains,
             36 => { let n = r.u32()?; if n > MAX_COLLECTION_ITEMS.saturating_mul(2) { return Err(invalid("map pair count exceeds limit")); } Instruction::MakeMap(n) },
             35 => Instruction::Length,
             23 => Instruction::SetIndex(r.string()?),
