@@ -553,7 +553,7 @@ fn lex(source) {
               i := i + 1
               col := col + 1
             } otherwise {
-              if c == "\\" {
+              if c == "\" {
                 i := i + 1
                 col := col + 1
                 if i >= n {
@@ -569,7 +569,7 @@ fn lex(source) {
                       if d == "r" {
                         v := v + "\r"
                       } otherwise {
-                        if d == "\"" or d == "\\" {
+                        if d == "\"" or d == "\" {
                           v := v + d
                         } otherwise {
                           err := "unsupported escape"
@@ -924,9 +924,9 @@ fn emit_statements(ir) {
 }
 
 fn json_quote(value) {
-  define escaped := replace(value, "\\", "\\\\")
-  escaped := replace(escaped, "\"", "\\\"")
-  escaped := replace(escaped, "\n", "\\n")
+  define escaped := replace(value, "\", "\\\")
+  escaped := replace(escaped, "\"", "\\"")
+  escaped := replace(escaped, "\n", "\n")
   escaped := replace(escaped, "\r", "\\r")
   escaped := replace(escaped, "\t", "\\t")
   return "\"" + escaped + "\""
@@ -2437,10 +2437,10 @@ define valid_semantic_result := validate_program(get(valid_semantic_ast, "ast"))
 define bad_call_lexed := lex("fn one(a) {\nreturn a\n}\nshow missing(1)\n")
 define bad_call_ast := parse_program(get(bad_call_lexed, "tokens"))
 define bad_call_result := validate_program(get(bad_call_ast, "ast"))
-define bad_variable_lexed := lex("show missing_value\\n")
+define bad_variable_lexed := lex("show missing_value\n")
 define bad_variable_ast := parse_program(get(bad_variable_lexed, "tokens"))
 define bad_variable_result := validate_program(get(bad_variable_ast, "ast"))
-define bad_assignment_lexed := lex("ghost := 3\\n")
+define bad_assignment_lexed := lex("ghost := 3\n")
 define bad_assignment_ast := parse_program(get(bad_assignment_lexed, "tokens"))
 define bad_assignment_result := validate_program(get(bad_assignment_ast, "ast"))
 define builtin_call_lexed := lex("show len(array(1, 2))\nshow sum(array(3, 4))\nshow char_at(\"zv\", 1)\nshow starts_with(\"qorvynt\", \"qor\")\nshow upper(\"zv\")\nshow char_count(\"zv\")\nshow index_of(\"qorvynt\", \"v\")\nshow contains(array(1, 2, 3), 2)\nshow get(map(\"answer\", 42), \"answer\")\nshow len(push(array(1), 2))\n")
@@ -2679,4 +2679,15 @@ if get(otherwise_if_program, "ok") and get(otherwise_if_run, "ok") and get(get(o
   show "QORVYNT_OTHERWISE_IF_FRONTEND_FAIL"
   show otherwise_if_program
   show otherwise_if_run
+}
+
+# Regression: multiple otherwise-if branches select the matching nested branch.
+define chained_otherwise_program := compile_source("define branch_value := 3\nif branch_value == 1 {\nshow \"one\"\n} otherwise if branch_value == 2 {\nshow \"two\"\n} otherwise if branch_value == 3 {\nshow \"three\"\n}\n")
+define chained_otherwise_run := execute_bytecode_plan(get(chained_otherwise_program, "plan"))
+if get(chained_otherwise_program, "ok") and get(chained_otherwise_run, "ok") and get(get(chained_otherwise_run, "output"), 0) == "three" {
+  show "QORVYNT_CHAINED_OTHERWISE_IF_PASS"
+} otherwise {
+  show "QORVYNT_CHAINED_OTHERWISE_IF_FAIL"
+  show chained_otherwise_program
+  show chained_otherwise_run
 }
