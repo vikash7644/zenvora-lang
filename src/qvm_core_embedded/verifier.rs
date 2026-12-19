@@ -154,6 +154,7 @@ fn stack_effect(instruction: &Instruction) -> (usize, usize, usize) {
         | Instruction::Or
         | Instruction::Index => (2, 2, 1),
         Instruction::MakeArray(count) => (*count, *count, 1),
+        Instruction::MakeMap(count) => (*count, *count, 1),
         Instruction::SetIndex(_) => (2, 2, 0),
         Instruction::Call { argument_count, .. } => (*argument_count, *argument_count, 1),
         Instruction::CallVoid { argument_count, .. } => (*argument_count, *argument_count, 0),
