@@ -138,6 +138,7 @@ fn stack_effect(instruction: &Instruction) -> (usize, usize, usize) {
         | Instruction::JumpIfFalse(_) => (1, 1, 0),
         Instruction::JumpIfFalseKeep(_) | Instruction::JumpIfTrueKeep(_) => (1, 0, 0),
         Instruction::Negate | Instruction::Not => (1, 0, 0),
+        Instruction::Length => (1, 1, 1),
         Instruction::Duplicate => (1, 0, 1),
         Instruction::Add
         | Instruction::Subtract
