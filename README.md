@@ -103,7 +103,7 @@ The latest cross-platform CLI build is published as a **pre-release**: [QORVYNT 
 - macOS Apple Silicon ARM64: [tar.gz](https://github.com/vikash7644/zenvora-lang/releases/download/v0.8.0-prototype.1/zenvora-lang-macos-aarch64.tar.gz)
 - Windows x86-64: [ZIP](https://github.com/vikash7644/zenvora-lang/releases/download/v0.8.0-prototype.1/zenvora-lang-windows-x86_64.zip)
 
-Each archive includes the `qorvynt` CLI, README, and MIT license. These binaries were built by GitHub Actions for the listed platforms; they do not require compiling the project on your phone.
+Each archive includes the `qorvynt` CLI and README. These binaries were built by GitHub Actions for the listed platforms; they do not require compiling the project on your phone.
 
 **Prototype warning:** this is not a production smart-contract toolchain. Do not use real funds or deploy production contracts with it.
 
@@ -292,7 +292,3 @@ QORVYNT is developed in the open. If the language, compiler, VM, documentation, 
 Suggested voluntary support levels, if enabled on the GitHub Sponsors profile, are **$1, $5, $10, $25, or $100**. These are suggestions only—not configured or guaranteed payment tiers. A small contribution is appreciated, but never required.
 
 Sponsorship supports ongoing language engineering, compiler/VM testing, documentation, examples, and release infrastructure. It does not buy equity, ownership, tokens, investment returns, or guaranteed features. No tax-deductible or charitable status is claimed. See [SUPPORT.md](docs/SUPPORT.md) for details and transparency principles.
-
-## License
-
-MIT.
