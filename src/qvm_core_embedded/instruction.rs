@@ -24,6 +24,8 @@ pub enum Instruction {
     And,
     Or,
     MakeArray(usize),
+    /// Build a map from alternating string keys and values.
+    MakeMap(usize),
     Index,
     /// Push the length of a string, array, or map.
     Length,
