@@ -228,7 +228,7 @@ mod tests {
 
     #[test]
     fn executes_len_builtin_for_unicode_strings_arrays_and_maps_in_qvm_core() {
-        let source = "show len(\"hé🙂\")\\nshow len(array(10, 20, 30))\\nshow len(map(\"a\", 1, \"b\", 2))\\n";
+        let source = "show len(\"hé🙂\")\nshow len(array(10, 20, 30))\nshow len(map(\"a\", 1, \"b\", 2))\n";
         let (code, _layout) = crate::compile_with_layout(source).expect("source should compile");
         assert_eq!(
             execute(&code).unwrap(),
