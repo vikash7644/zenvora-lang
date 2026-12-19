@@ -25,6 +25,8 @@ pub enum Instruction {
     Or,
     MakeArray(usize),
     Index,
+    /// Push the length of a string, array, or map.
+    Length,
     /// Assign an indexed array element or map entry on a named variable.
     SetIndex(String),
     Jump(usize),
