@@ -25,6 +25,8 @@ pub enum Instruction {
     Or,
     MakeArray(usize),
     Index,
+    /// Push the number of Unicode scalar values, array items, or map entries.
+    Length,
     /// Assign an indexed array element or map entry on a named variable.
     SetIndex(String),
     Jump(usize),
