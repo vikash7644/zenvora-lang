@@ -329,6 +329,33 @@ impl Vm {
                     }
                     stack.push(Value::Array(values), &self.limits, current)?;
                 }
+                Instruction::MakeMap(count) => {
+                    if count % 2 != 0 {
+                        return Err(VmError::InvalidProgram("map expects alternating key/value pairs".into()));
+                    }
+                    let mut values = Vec::with_capacity(*count);
+                    for _ in 0..*count {
+                        values.push(stack.pop(current)?);
+                    }
+                    values.reverse();
+                    let mut map = std::collections::BTreeMap::new();
+                    let mut iter = values.into_iter();
+                    while let Some(key) = iter.next() {
+                        let Value::String(key) = key else {
+                            return Err(VmError::TypeError {
+                                expected: "string map key",
+                                found: key.kind(),
+                                ip: current,
+                            });
+                        };
+                        let value = iter.next().ok_or_else(|| VmError::InvalidProgram("missing map value".into()))?;
+                        map.insert(key, value);
+                    }
+                    if map.len() > self.limits.max_array_items {
+                        return Err(VmError::ResourceLimit { resource: "map entries", limit: self.limits.max_array_items });
+                    }
+                    stack.push(Value::Map(map), &self.limits, current)?;
+                }
                 Instruction::Index => {
                     let index = stack.pop(current)?;
                     let collection = stack.pop(current)?;
