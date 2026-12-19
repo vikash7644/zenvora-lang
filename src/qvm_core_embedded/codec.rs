@@ -136,6 +136,7 @@ pub fn encode_program(program: &Program) -> VmResult<Vec<u8>> {
                 put_u32(&mut out, *n)?;
             }
             Instruction::Index => out.push(22),
+            Instruction::Length => out.push(35),
             Instruction::SetIndex(name) => {
                 out.push(23);
                 put_bytes(&mut out, name.as_bytes())?;
@@ -323,6 +324,7 @@ pub fn decode_program(bytes: &[u8]) -> VmResult<Program> {
                 Instruction::MakeArray(n)
             }
             22 => Instruction::Index,
+            35 => Instruction::Length,
             23 => Instruction::SetIndex(r.string()?),
             24 => Instruction::Jump(r.u32()?),
             25 => Instruction::JumpIfFalse(r.u32()?),
