@@ -27,6 +27,8 @@ pub enum Instruction {
     /// Build a map from alternating string keys and values.
     MakeMap(usize),
     Index,
+    /// Read an array element or map value without mutating the collection.
+    Get,
     /// Push the length of a string, array, or map.
     Length,
     /// Assign an indexed array element or map entry on a named variable.
