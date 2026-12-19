@@ -84,6 +84,7 @@ pub(super) fn execute(code: &[Op]) -> Result<Option<Vec<String>>, String> {
             Op::Ge => Instruction::GreaterEqual,
             Op::Index => Instruction::Index,
             Op::Builtin(name, count) if name == "array" => Instruction::MakeArray(*count),
+            Op::Builtin(name, 1) if name == "len" => Instruction::Length,
             Op::JumpIfFalse(target) => {
                 let Some(target) = ip_map.get(*target).copied() else { return Err("invalid branch target in compiler bytecode".into()); };
                 Instruction::JumpIfFalse(target)
@@ -226,8 +227,18 @@ mod tests {
     }
 
     #[test]
-    fn leaves_builtin_programs_on_legacy_executor() {
-        let code = vec![Op::Push(1), Op::Builtin("len".into(), 1), Op::Print];
+    fn executes_len_builtin_for_unicode_strings_arrays_and_maps_in_qvm_core() {
+        let source = "show len(\"hé🙂\")\\nshow len(array(10, 20, 30))\\nshow len(map(\"a\", 1, \"b\", 2))\\n";
+        let (code, _layout) = crate::compile_with_layout(source).expect("source should compile");
+        assert_eq!(
+            execute(&code).unwrap(),
+            Some(vec!["3".to_string(), "3".to_string(), "2".to_string()])
+        );
+    }
+
+    #[test]
+    fn leaves_unsupported_builtin_arities_on_legacy_executor() {
+        let code = vec![Op::Push(1), Op::Builtin("len".into(), 2), Op::Print];
         assert_eq!(execute(&code).unwrap(), None);
     }
 
