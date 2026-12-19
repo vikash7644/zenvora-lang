@@ -239,6 +239,13 @@ mod tests {
     }
 
     #[test]
+    fn executes_get_builtin_for_arrays_and_maps_in_qvm_core() {
+        let source = "show get(array(10, 20, 30), 1)\nshow get(map(\"a\", 7, \"b\", 9), \"b\")\n";
+        let (code, _layout) = crate::compile_with_layout(source).expect("source should compile");
+        assert_eq!(execute(&code).unwrap(), Some(vec!["20".to_string(), "9".to_string()]));
+    }
+
+    #[test]
     fn leaves_unsupported_builtin_arities_on_legacy_executor() {
         let code = vec![Op::Push(1), Op::Builtin("len".into(), 2), Op::Print];
         assert_eq!(execute(&code).unwrap(), None);
