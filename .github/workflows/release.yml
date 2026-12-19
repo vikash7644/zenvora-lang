@@ -108,9 +108,8 @@ jobs:
           mkdir -p dist
           cp "target/${{ matrix.target }}/release/qorvynt" dist/qorvynt
           cp README.md dist/README.md
-          cp LICENSE dist/LICENSE
-          tar -czf "dist/qorvynt-${{ matrix.name }}.tar.gz" -C dist qorvynt README.md LICENSE
-          rm dist/qorvynt dist/README.md dist/LICENSE
+          tar -czf "dist/qorvynt-${{ matrix.name }}.tar.gz" -C dist qorvynt README.md
+          rm dist/qorvynt dist/README.md
 
       - name: Package Windows binary
         if: runner.os == 'Windows'
@@ -119,9 +118,8 @@ jobs:
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item "target/${{ matrix.target }}/release/qorvynt.exe" "dist/qorvynt.exe"
           Copy-Item README.md "dist/README.md"
-          Copy-Item LICENSE "dist/LICENSE"
-          Compress-Archive -Path dist/qorvynt.exe,dist/README.md,dist/LICENSE -DestinationPath "dist/qorvynt-${{ matrix.name }}.zip" -Force
-          Remove-Item dist/qorvynt.exe,dist/README.md,dist/LICENSE
+          Compress-Archive -Path dist/qorvynt.exe,dist/README.md -DestinationPath "dist/qorvynt-${{ matrix.name }}.zip" -Force
+          Remove-Item dist/qorvynt.exe,dist/README.md
 
       - name: Upload packaged artifact
         uses: actions/upload-artifact@v4
